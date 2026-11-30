@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export default function DetailModal({ modal, onClose, onSelectPreset }) {
+export default function DetailModal({ modal, onClose, onSelectPreset, onNavigateLink }) {
   useEffect(() => {
     if (!modal) return;
     document.body.style.overflow = 'hidden';
@@ -57,8 +57,13 @@ export default function DetailModal({ modal, onClose, onSelectPreset }) {
 
         {modal.type === 'service' && (
           <>
-            <span className="modal-eyebrow">Service Scope</span>
+            <span className="modal-eyebrow">
+              {modal.data.num ? `${modal.data.num} · ${modal.data.tag}` : 'Service Scope'}
+            </span>
             <h3 id="modalTitle" className="modal-title">{modal.data.title}</h3>
+            {modal.data.image && (
+              <img className="modal-img" src={modal.data.image} alt={modal.data.title} />
+            )}
             <div className="modal-meta-grid">
               <div><strong>Indicative Cost</strong><span>{modal.data.cost}</span></div>
               <div><strong>Typical Duration</strong><span>{modal.data.timeline}</span></div>
@@ -97,7 +102,18 @@ export default function DetailModal({ modal, onClose, onSelectPreset }) {
                 {modal.data.links.map((lk) => (
                   <li key={lk.href}>
                     <i className="fa fa-arrow-right" />
-                    <a href={lk.href} onClick={onClose}>{lk.label}</a>
+                    <a
+                      href={lk.href}
+                      onClick={(e) => {
+                        if (onNavigateLink) {
+                          e.preventDefault();
+                          onNavigateLink(lk.href);
+                        }
+                        onClose();
+                      }}
+                    >
+                      {lk.label}
+                    </a>
                   </li>
                 ))}
               </ul>

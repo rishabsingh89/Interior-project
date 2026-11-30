@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { HERO_SLIDES } from '../data/studioData';
 
-export default function Hero() {
+export default function Hero({ onOpenPage }) {
   const [current, setCurrent] = useState(0);
   const touchStartX = useRef(0);
 
@@ -46,8 +46,30 @@ export default function Hero() {
         </p>
 
         <div className="hero-actions">
-          <a href="#contact" className="btn btn-hero-dark">Submit Your Enquiry</a>
-          <a href="#projects" className="btn btn-outline-light">Explore Our Work</a>
+          <a
+            href="#construction-calculator"
+            className="btn btn-hero-dark btn-hero-calc"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPage('construction-calculator');
+            }}
+          >
+            <i className="fa fa-calculator" />
+            <span>Construction Cost Calculator</span>
+            <i className="fa fa-arrow-right hero-btn-arrow" />
+          </a>
+          <a
+            href="#vastu-calculator"
+            className="btn btn-outline-light btn-hero-calc btn-hero-vastu"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPage('vastu-calculator');
+            }}
+          >
+            <i className="fa fa-compass" />
+            <span>Vastu Cost Calculator</span>
+            <i className="fa fa-arrow-right hero-btn-arrow" />
+          </a>
         </div>
       </div>
 

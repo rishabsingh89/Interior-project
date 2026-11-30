@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-export default function Navbar({ activeSection }) {
+export default function Navbar({ activeSection, activePage, onNavigateHome }) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -14,6 +14,7 @@ export default function Navbar({ activeSection }) {
       else if (y < lastY - 4) setHidden(false);
       lastY = y;
     };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -27,10 +28,21 @@ export default function Navbar({ activeSection }) {
     { href: '#why-us', id: 'why-us', label: 'Why Us' },
   ];
 
+  const handleNavClick = (e, sectionId) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    onNavigateHome(sectionId);
+  };
+
   return (
     <header id="navbar" className={`${scrolled ? 'scrolled' : ''} ${hidden ? 'nav-hidden' : ''}`}>
       <div className="nav-container">
-        <a href="#hero" className="logo" aria-label="Efive Studio Home">
+        <a
+          href="#hero"
+          className="logo"
+          aria-label="Efive Studio Home"
+          onClick={(e) => handleNavClick(e, 'hero')}
+        >
           <img src="/efivestudio.png" alt="Efive Studio" className="logo-img" />
         </a>
 
@@ -39,13 +51,13 @@ export default function Navbar({ activeSection }) {
             <a
               key={lk.id}
               href={lk.href}
-              className={activeSection === lk.id ? 'nav-active' : ''}
-              onClick={() => setMenuOpen(false)}
+              className={activePage === 'home' && activeSection === lk.id ? 'nav-active' : ''}
+              onClick={(e) => handleNavClick(e, lk.id)}
             >
               {lk.label}
             </a>
           ))}
-          <a href="#contact" className="nav-cta" onClick={() => setMenuOpen(false)}>
+          <a href="#contact" className="nav-cta" onClick={(e) => handleNavClick(e, 'contact')}>
             Start a Project
           </a>
         </nav>

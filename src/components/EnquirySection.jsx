@@ -1,25 +1,36 @@
 import { useState, useEffect } from 'react';
 
-export default function EnquirySection({ selectedPackage, onClearPackage }) {
+export default function EnquirySection({ selectedPackage, enquiryPrefill, onClearPackage }) {
   const [form, setForm] = useState({
     name: '',
     email: '',
     phone: '',
-    budget: '',
+    budget: enquiryPrefill?.budget || '',
     timeline: 'As soon as possible',
-    kind: '',
-    city: '',
-    service: selectedPackage || '',
-    brief: '',
+    kind: enquiryPrefill?.kind || '',
+    city: enquiryPrefill?.city || '',
+    service: enquiryPrefill?.service || selectedPackage || '',
+    brief: enquiryPrefill?.brief || '',
     source: '',
   });
   const [submitted, setSubmitted] = useState(null);
 
   useEffect(() => {
-    if (selectedPackage) {
+    if (enquiryPrefill) {
+      setSubmitted(null);
+      setForm((prev) => ({
+        ...prev,
+        budget: enquiryPrefill.budget || prev.budget,
+        kind: enquiryPrefill.kind || prev.kind,
+        city: enquiryPrefill.city || prev.city,
+        service: enquiryPrefill.service || prev.service,
+        brief: enquiryPrefill.brief || prev.brief,
+      }));
+    } else if (selectedPackage) {
+      setSubmitted(null);
       setForm((prev) => ({ ...prev, service: selectedPackage }));
     }
-  }, [selectedPackage]);
+  }, [selectedPackage, enquiryPrefill]);
 
   const handleChange = (field) => (e) => {
     setForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -120,15 +131,15 @@ export default function EnquirySection({ selectedPackage, onClearPackage }) {
           <div className="enquiry-card">
             {!submitted ? (
               <form className="contact-form" onSubmit={handleSubmit}>
-                {selectedPackage && (
+                {(selectedPackage || enquiryPrefill) && (
                   <div className="selected-plan-banner">
-                    <span>Selected: <strong>{selectedPackage}</strong></span>
+                    <span>Selected: <strong>{enquiryPrefill?.bannerLabel || selectedPackage}</strong></span>
                     <button
                       type="button"
                       aria-label="Clear selection"
                       onClick={() => {
                         onClearPackage();
-                        setForm((p) => ({ ...p, service: '' }));
+                        setForm((p) => ({ ...p, service: '', budget: '', kind: '', city: '', brief: '' }));
                       }}
                     >
                       &times;
@@ -159,6 +170,8 @@ export default function EnquirySection({ selectedPackage, onClearPackage }) {
                   <label htmlFor="projectBudget">What is your estimated total project budget (Design + Execution)? *</label>
                   <select id="projectBudget" value={form.budget} onChange={handleChange('budget')} required>
                     <option value="">Select your budget range</option>
+                    <option>Under ₹5 Lakhs (Design / Vastu Consultation)</option>
+                    <option>₹5 Lakhs – ₹15 Lakhs</option>
                     <option>₹15 Lakhs – ₹35 Lakhs</option>
                     <option>₹35 Lakhs – ₹75 Lakhs</option>
                     <option>₹75 Lakhs – ₹1.5 Crore</option>
@@ -194,6 +207,8 @@ export default function EnquirySection({ selectedPackage, onClearPackage }) {
                       <option>Foundational (₹850/sq ft — Design &amp; Drawings)</option>
                       <option>Prestige (₹1,450/sq ft — Design, 3D &amp; Supervision)</option>
                       <option>Elite (₹2,200/sq ft — Complete Turnkey)</option>
+                      <option>Construction Cost Consultation</option>
+                      <option>Vastu Consultation &amp; Audit</option>
                       <option>Architecture Design (Custom Quote)</option>
                       <option>Commercial Workplace Design &amp; Build</option>
                       <option>Resort / Hospitality Planning</option>

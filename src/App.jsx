@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { LEGAL_DOCS } from './data/studioData';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -13,14 +13,54 @@ import Standards from './components/Standards';
 import EnquirySection from './components/EnquirySection';
 import Footer from './components/Footer';
 import DetailModal from './components/DetailModal';
+import ConstructionCalculator from './components/ConstructionCalculator';
+import VastuCalculator from './components/VastuCalculator';
+
+const PAGE_TITLES = {
+  home: 'Efive Studio — Architecture, Interior Design & Turnkey Execution',
+  'construction-calculator': 'Construction Cost Calculator — Efive Studio',
+  'vastu-calculator': 'Vastu Cost Calculator & Zone Audit — Efive Studio',
+};
+
+function getPageFromHash(hash) {
+  if (hash === '#construction-calculator') return 'construction-calculator';
+  if (hash === '#vastu-calculator') return 'vastu-calculator';
+  return 'home';
+}
 
 export default function App() {
+  const [activePage, setActivePage] = useState(() => getPageFromHash(window.location.hash));
   const [activeSection, setActiveSection] = useState('hero');
   const [selectedPackage, setSelectedPackage] = useState('');
+  const [enquiryPrefill, setEnquiryPrefill] = useState(null);
   const [modal, setModal] = useState(null);
   const [showBackTop, setShowBackTop] = useState(false);
 
   useEffect(() => {
+    document.title = PAGE_TITLES[activePage] || PAGE_TITLES.home;
+  }, [activePage]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = getPageFromHash(window.location.hash);
+      setActivePage(next);
+      if (next !== 'home') {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setShowBackTop(window.scrollY > 400);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (activePage !== 'home') return;
+
     const sections = document.querySelectorAll('section[id]');
     const obs = new IntersectionObserver(
       (entries) => {
@@ -53,45 +93,128 @@ export default function App() {
     );
     revealTargets.forEach((el) => revealObs.observe(el));
 
-    const onScroll = () => setShowBackTop(window.scrollY > 400);
-    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       obs.disconnect();
       revealObs.disconnect();
-      window.removeEventListener('scroll', onScroll);
     };
+  }, [activePage]);
+
+  const openPage = useCallback((page) => {
+    setModal(null);
+    setActivePage(page);
+    const targetHash = page === 'home' ? '' : `#${page}`;
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(null, '', targetHash || window.location.pathname);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  const navigateHomeSection = useCallback((sectionId) => {
+    setModal(null);
+    const scrollTarget = () => {
+      if (!sectionId || sectionId === 'hero') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    };
+
+    if (activePage !== 'home') {
+      setActivePage('home');
+      const nextHash = sectionId && sectionId !== 'hero' ? `#${sectionId}` : '';
+      window.history.pushState(null, '', nextHash || window.location.pathname);
+      setTimeout(scrollTarget, 60);
+    } else {
+      scrollTarget();
+    }
+  }, [activePage]);
 
   const handleSelectPreset = (preset) => {
     setModal(null);
+    setEnquiryPrefill(null);
     setSelectedPackage(preset);
-    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    navigateHomeSection('contact');
+  };
+
+  const handleProceedFromCalculator = (prefill) => {
+    setSelectedPackage('');
+    setEnquiryPrefill(prefill);
+    navigateHomeSection('contact');
+  };
+
+  const handleNavigateLink = (href) => {
+    if (href === '#construction-calculator') {
+      openPage('construction-calculator');
+    } else if (href === '#vastu-calculator') {
+      openPage('vastu-calculator');
+    } else if (href.startsWith('#')) {
+      navigateHomeSection(href.slice(1));
+    }
   };
 
   return (
     <>
-      <Navbar activeSection={activeSection} />
+      <Navbar
+        activeSection={activeSection}
+        activePage={activePage}
+        onNavigateHome={navigateHomeSection}
+      />
+
       <main>
-        <Hero />
-        <StatsStrip />
-        <About />
-        <Services onOpenService={(data) => setModal({ type: 'service', data })} />
-        <Projects onOpenProject={(data) => setModal({ type: 'project', data })} />
-        <Process />
-        <Pricing onSelectPackage={handleSelectPreset} />
-        <WhyChooseUs />
-        <Standards />
-        <EnquirySection
-          selectedPackage={selectedPackage}
-          onClearPackage={() => setSelectedPackage('')}
-        />
+        {activePage === 'construction-calculator' && (
+          <ConstructionCalculator
+            onBackHome={() => openPage('home')}
+            onSwitchPage={openPage}
+            onProceedToEnquiry={handleProceedFromCalculator}
+          />
+        )}
+
+        {activePage === 'vastu-calculator' && (
+          <VastuCalculator
+            onBackHome={() => openPage('home')}
+            onSwitchPage={openPage}
+            onProceedToEnquiry={handleProceedFromCalculator}
+          />
+        )}
+
+        {activePage === 'home' && (
+          <>
+            <Hero onOpenPage={openPage} />
+            <StatsStrip />
+            <About />
+            <Services
+              onOpenService={(data) => setModal({ type: 'service', data })}
+              onOpenPage={openPage}
+              onNavigateSection={navigateHomeSection}
+            />
+            <Projects onOpenProject={(data) => setModal({ type: 'project', data })} />
+            <Process />
+            <Pricing onSelectPackage={handleSelectPreset} />
+            <WhyChooseUs />
+            <Standards />
+            <EnquirySection
+              selectedPackage={selectedPackage}
+              enquiryPrefill={enquiryPrefill}
+              onClearPackage={() => {
+                setSelectedPackage('');
+                setEnquiryPrefill(null);
+              }}
+            />
+          </>
+        )}
       </main>
-      <Footer onOpenLegal={(key) => setModal({ type: 'legal', data: LEGAL_DOCS[key] })} />
+
+      <Footer
+        onOpenLegal={(key) => setModal({ type: 'legal', data: LEGAL_DOCS[key] })}
+        onOpenPage={openPage}
+        onNavigateHome={navigateHomeSection}
+      />
 
       <DetailModal
         modal={modal}
         onClose={() => setModal(null)}
         onSelectPreset={handleSelectPreset}
+        onNavigateLink={handleNavigateLink}
       />
 
       <button
