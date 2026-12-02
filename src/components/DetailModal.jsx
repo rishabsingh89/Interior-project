@@ -33,7 +33,9 @@ export default function DetailModal({ modal, onClose, onSelectPreset, onNavigate
           <>
             <span className="modal-eyebrow">{modal.data.tag}</span>
             <h3 id="modalTitle" className="modal-title">{modal.data.title}</h3>
-            <img className="modal-img" src={modal.data.image} alt={modal.data.title} />
+            {modal.data.image && (
+              <img className="modal-img" src={modal.data.image} alt={modal.data.title} />
+            )}
             <div className="modal-meta-grid">
               <div><strong>Typical Scale</strong><span>{modal.data.area}</span></div>
               <div><strong>Timeline</strong><span>{modal.data.timeline}</span></div>

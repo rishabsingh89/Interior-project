@@ -1,9 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { LEGAL_DOCS } from './data/studioData';
+import {
+  DEFAULT_LATEST_PROJECTS,
+  loadLatestProjects,
+  saveLatestProjects,
+} from './data/latestProjectsStore';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import StatsStrip from './components/StatsStrip';
-import About from './components/About';
+import LatestProjects from './components/LatestProjects';
 import Services from './components/Services';
 import Projects from './components/Projects';
 import Process from './components/Process';
@@ -15,41 +19,78 @@ import Footer from './components/Footer';
 import DetailModal from './components/DetailModal';
 import ConstructionCalculator from './components/ConstructionCalculator';
 import VastuCalculator from './components/VastuCalculator';
+import AboutUsPage from './components/AboutUsPage';
+import AdminDashboard from './components/AdminDashboard';
 
 const PAGE_TITLES = {
   home: 'Efive Studio — Architecture, Interior Design & Turnkey Execution',
+  'about-us': 'About Us — Efive Studio',
   'construction-calculator': 'Construction Cost Calculator — Efive Studio',
   'vastu-calculator': 'Vastu Cost Calculator & Zone Audit — Efive Studio',
+  admin: 'Admin Dashboard · Our Latest Project — Efive Studio',
 };
 
-function getPageFromHash(hash) {
+function getPageFromLocation() {
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  if (
+    path === '/admin' ||
+    path === '/admin-dashboard' ||
+    hash === '#admin' ||
+    hash === '#admin-dashboard'
+  ) {
+    return 'admin';
+  }
+  if (hash === '#about-us') return 'about-us';
   if (hash === '#construction-calculator') return 'construction-calculator';
   if (hash === '#vastu-calculator') return 'vastu-calculator';
   return 'home';
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState(() => getPageFromHash(window.location.hash));
+  const [activePage, setActivePage] = useState(() => getPageFromLocation());
   const [activeSection, setActiveSection] = useState('hero');
   const [selectedPackage, setSelectedPackage] = useState('');
   const [enquiryPrefill, setEnquiryPrefill] = useState(null);
   const [modal, setModal] = useState(null);
   const [showBackTop, setShowBackTop] = useState(false);
+  const [latestProjects, setLatestProjects] = useState(DEFAULT_LATEST_PROJECTS);
+
+  useEffect(() => {
+    let mounted = true;
+    loadLatestProjects().then((stored) => {
+      if (mounted && Array.isArray(stored)) {
+        setLatestProjects(stored);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleUpdateLatestProjects = useCallback(async (nextList) => {
+    setLatestProjects(nextList);
+    await saveLatestProjects(nextList);
+  }, []);
 
   useEffect(() => {
     document.title = PAGE_TITLES[activePage] || PAGE_TITLES.home;
   }, [activePage]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      const next = getPageFromHash(window.location.hash);
+    const syncRoute = () => {
+      const next = getPageFromLocation();
       setActivePage(next);
       if (next !== 'home') {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
   }, []);
 
   useEffect(() => {
@@ -102,9 +143,11 @@ export default function App() {
   const openPage = useCallback((page) => {
     setModal(null);
     setActivePage(page);
-    const targetHash = page === 'home' ? '' : `#${page}`;
-    if (window.location.hash !== targetHash) {
-      window.history.pushState(null, '', targetHash || window.location.pathname);
+    const targetUrl =
+      page === 'home' ? '/' : page === 'admin' ? '/admin' : `/#${page}`;
+    const currentUrl = window.location.pathname + window.location.hash;
+    if (currentUrl !== targetUrl) {
+      window.history.pushState(null, '', targetUrl);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
@@ -121,8 +164,8 @@ export default function App() {
 
     if (activePage !== 'home') {
       setActivePage('home');
-      const nextHash = sectionId && sectionId !== 'hero' ? `#${sectionId}` : '';
-      window.history.pushState(null, '', nextHash || window.location.pathname);
+      const nextUrl = sectionId && sectionId !== 'hero' ? `/#${sectionId}` : '/';
+      window.history.pushState(null, '', nextUrl);
       setTimeout(scrollTarget, 60);
     } else {
       scrollTarget();
@@ -143,10 +186,14 @@ export default function App() {
   };
 
   const handleNavigateLink = (href) => {
-    if (href === '#construction-calculator') {
+    if (href === '#about-us') {
+      openPage('about-us');
+    } else if (href === '#construction-calculator') {
       openPage('construction-calculator');
     } else if (href === '#vastu-calculator') {
       openPage('vastu-calculator');
+    } else if (href === '#admin' || href === '#admin-dashboard') {
+      openPage('admin');
     } else if (href.startsWith('#')) {
       navigateHomeSection(href.slice(1));
     }
@@ -158,9 +205,27 @@ export default function App() {
         activeSection={activeSection}
         activePage={activePage}
         onNavigateHome={navigateHomeSection}
+        onOpenPage={openPage}
       />
 
       <main>
+        {activePage === 'admin' && (
+          <AdminDashboard
+            projects={latestProjects}
+            onUpdateProjects={handleUpdateLatestProjects}
+            onBackHome={() => openPage('home')}
+            onViewLatestSection={() => navigateHomeSection('latest-projects')}
+          />
+        )}
+
+        {activePage === 'about-us' && (
+          <AboutUsPage
+            onBackHome={() => openPage('home')}
+            onSwitchPage={openPage}
+            onStartProject={() => navigateHomeSection('contact')}
+          />
+        )}
+
         {activePage === 'construction-calculator' && (
           <ConstructionCalculator
             onBackHome={() => openPage('home')}
@@ -180,8 +245,7 @@ export default function App() {
         {activePage === 'home' && (
           <>
             <Hero onOpenPage={openPage} />
-            <StatsStrip />
-            <About />
+            <LatestProjects projects={latestProjects} />
             <Services
               onOpenService={(data) => setModal({ type: 'service', data })}
               onOpenPage={openPage}

@@ -56,7 +56,7 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
       service: form.service || 'General Enquiry',
       budget: form.budget,
       waHref: `https://wa.me/918690020072?text=${message}`,
-      mailHref: `mailto:hello@efivestudio.in?subject=${encodeURIComponent('Project Enquiry — ' + (form.service || 'Efive Studio'))}&body=${message}`,
+      mailHref: `mailto:abhimanyu@efivestudio.in?subject=${encodeURIComponent('Project Enquiry — ' + (form.service || 'Efive Studio'))}&body=${message}`,
     });
   };
 
@@ -100,8 +100,13 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
               <div className="contact-item">
                 <i className="fa fa-map-marker-alt" />
                 <div>
-                  <strong>Studio Address</strong>
-                  <span>Level 7, Prestige Trade Tower, Palace Road, Bangalore – 560001</span>
+                  <strong>Studio Locations</strong>
+                  <div className="studio-location-pills" aria-label="Service Locations">
+                    <span>Gurgaon</span>
+                    <span>Noida</span>
+                    <span>Greater Noida</span>
+                  </div>
+                  <span className="studio-location-sub">Delhi NCR · Architecture, Vastu &amp; Interior Practice</span>
                 </div>
               </div>
               <div className="contact-item">
@@ -115,7 +120,7 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
                 <i className="fa fa-envelope" />
                 <div>
                   <strong>Studio Email</strong>
-                  <a href="mailto:hello@efivestudio.in">hello@efivestudio.in</a>
+                  <a href="mailto:abhimanyu@efivestudio.in">abhimanyu@efivestudio.in</a>
                 </div>
               </div>
             </div>

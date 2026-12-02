@@ -25,7 +25,8 @@ export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
           <div className="footer-links-group">
             <h4>Studio</h4>
             <ul>
-              <li><a href="#about" onClick={(e) => handleSection(e, 'about')}>About Efive Studio</a></li>
+              <li><a href="#about-us" onClick={(e) => handlePage(e, 'about-us')}>About Us &amp; Team</a></li>
+              <li><a href="#latest-projects" onClick={(e) => handleSection(e, 'latest-projects')}>Our Latest Project</a></li>
               <li><a href="#services" onClick={(e) => handleSection(e, 'services')}>Services</a></li>
               <li><a href="#projects" onClick={(e) => handleSection(e, 'projects')}>Portfolio</a></li>
               <li><a href="#process" onClick={(e) => handleSection(e, 'process')}>Our Process</a></li>
@@ -56,9 +57,15 @@ export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
             <h4>Contact</h4>
             <ul>
               <li><a href="tel:+918690020072">+91 86900 20072</a></li>
-              <li><a href="mailto:hello@efivestudio.in">hello@efivestudio.in</a></li>
-              <li>Bangalore · Mumbai · Delhi</li>
-              <li>Hyderabad · Pune · Goa</li>
+              <li><a href="mailto:abhimanyu@efivestudio.in">abhimanyu@efivestudio.in</a></li>
+              <li className="footer-locations-row">
+                <span className="footer-location-pills">
+                  <span>Gurgaon</span>
+                  <span>Noida</span>
+                  <span>Greater Noida</span>
+                </span>
+              </li>
+              <li className="footer-location-note">Delhi NCR · Design &amp; Vastu Studio</li>
             </ul>
           </div>
         </div>

@@ -19,9 +19,10 @@ export default function Projects({ onOpenProject }) {
               onClick={() => onOpenProject(item)}
               aria-label={`View ${item.title} project details`}
             >
-              <div className="project-circle-frame">
-                <img loading="lazy" src={item.image} alt={item.title} />
+              <div className="project-circle-frame project-circle-frame--medallion">
+                <div className="project-circle-ring" />
                 <div className="project-circle-overlay">
+                  <i className={`fa ${item.icon || 'fa-building'} project-circle-icon`} aria-hidden="true" />
                   <span>{item.title}</span>
                 </div>
               </div>

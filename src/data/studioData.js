@@ -36,7 +36,6 @@ export const SERVICES = [
     icon: 'fa-drafting-compass',
     title: 'Architecture Design',
     desc: 'Concept-to-GFC architectural drawings, structural coordination, and climate-responsive facade planning for villas and bespoke builds.',
-    image: 'https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=800&q=80',
     cost: 'Custom Fee / sq ft',
     timeline: '6–10 Weeks',
     deliverable: 'Concept to GFC',
@@ -61,7 +60,6 @@ export const SERVICES = [
     icon: 'fa-couch',
     title: 'Interior Design',
     desc: 'Thoughtful space planning, custom joinery, layered lighting layouts, material schedules, and curated furnishings tailored to your lifestyle.',
-    image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=800&q=80',
     cost: '₹850 – ₹1,450 / sq ft',
     timeline: '4–8 Weeks',
     deliverable: 'Design + BOQ',
@@ -86,7 +84,6 @@ export const SERVICES = [
     icon: 'fa-compass',
     title: 'Vastu Design',
     desc: '81-Pada Vastu Purusha Mandala zoning, directional light & energy alignment, and non-destructive spatial remedies woven seamlessly into modern architecture.',
-    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80',
     cost: 'From ₹11,000',
     timeline: '5–14 Days',
     deliverable: 'Mandala + Remedies',
@@ -110,7 +107,7 @@ export const PROJECT_TYPES = [
   {
     id: 'villa',
     title: 'Villa',
-    image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=600&q=80',
+    icon: 'fa-home',
     tag: 'Residential',
     area: '3,500 – 10,000+ sq ft',
     timeline: '6–12 Months',
@@ -122,19 +119,19 @@ export const PROJECT_TYPES = [
   {
     id: 'cafe',
     title: 'Cafe',
-    image: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=600&q=80',
+    icon: 'fa-coffee',
     tag: 'Hospitality & F&B',
     area: '800 – 3,000 sq ft',
     timeline: '8–12 Weeks',
     scope: 'F&B Concept & Fast-Track Fit-Out',
-    desc: 'Instagram-worthy specialty coffee bars and neighborhood cafes designed for high seat turnover and warm acoustic comfort.',
+    desc: 'Specialty coffee bars and neighborhood cafes designed for high seat turnover and warm acoustic comfort.',
     points: ['Bar counter ergonomics & back-of-house MEP', 'Custom seating, lighting & brand signage integration', 'Fast-track execution to meet launch timelines'],
     preset: 'Commercial Workplace Design & Build',
   },
   {
     id: 'sports-complex',
     title: 'Sports Complex',
-    image: 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=600&q=80',
+    icon: 'fa-futbol',
     tag: 'Institutional & Recreation',
     area: '15,000 – 80,000+ sq ft',
     timeline: '6–14 Months',
@@ -146,7 +143,7 @@ export const PROJECT_TYPES = [
   {
     id: 'clinic',
     title: 'Clinic',
-    image: 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=600&q=80',
+    icon: 'fa-clinic-medical',
     tag: 'Healthcare',
     area: '1,200 – 6,000 sq ft',
     timeline: '10–14 Weeks',
@@ -158,7 +155,7 @@ export const PROJECT_TYPES = [
   {
     id: 'healing-centre',
     title: 'Healing Centre',
-    image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=600&q=80',
+    icon: 'fa-spa',
     tag: 'Wellness',
     area: '3,000 – 20,000 sq ft',
     timeline: '4–8 Months',
@@ -170,7 +167,7 @@ export const PROJECT_TYPES = [
   {
     id: 'retail-outlet',
     title: 'Retail Outlet',
-    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600&q=80',
+    icon: 'fa-store',
     tag: 'Retail',
     area: '600 – 8,000 sq ft',
     timeline: '6–10 Weeks',
@@ -182,7 +179,7 @@ export const PROJECT_TYPES = [
   {
     id: 'resort',
     title: 'Resort',
-    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80',
+    icon: 'fa-umbrella-beach',
     tag: 'Hospitality',
     area: '1 – 15+ Acres',
     timeline: '8–18 Months',
@@ -194,7 +191,7 @@ export const PROJECT_TYPES = [
   {
     id: 'bungalow',
     title: 'Bungalow',
-    image: 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=600&q=80',
+    icon: 'fa-landmark',
     tag: 'Residential',
     area: '4,000 – 9,000 sq ft',
     timeline: '7–10 Months',
@@ -206,7 +203,7 @@ export const PROJECT_TYPES = [
   {
     id: 'experience-centre',
     title: 'Experience Centre',
-    image: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=600&q=80',
+    icon: 'fa-cube',
     tag: 'Brand & Real Estate',
     area: '3,000 – 15,000 sq ft',
     timeline: '10–16 Weeks',
@@ -218,7 +215,7 @@ export const PROJECT_TYPES = [
   {
     id: 'hotels',
     title: 'Hotels',
-    image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=600&q=80',
+    icon: 'fa-hotel',
     tag: 'Hospitality',
     area: '15 – 120+ Keys',
     timeline: '9–16 Months',
@@ -230,7 +227,7 @@ export const PROJECT_TYPES = [
   {
     id: 'farm-house',
     title: 'Farm House',
-    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600&q=80',
+    icon: 'fa-tree',
     tag: 'Residential Retreat',
     area: '3,000 – 12,000 sq ft',
     timeline: '6–11 Months',
@@ -242,7 +239,7 @@ export const PROJECT_TYPES = [
   {
     id: 'office',
     title: 'Office',
-    image: 'https://images.unsplash.com/photo-1497215842964-222b430dc094?w=600&q=80',
+    icon: 'fa-building',
     tag: 'Commercial Workplace',
     area: '2,000 – 50,000+ sq ft',
     timeline: '10–18 Weeks',
@@ -254,7 +251,7 @@ export const PROJECT_TYPES = [
   {
     id: 'restaurant',
     title: 'Restaurant',
-    image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=600&q=80',
+    icon: 'fa-utensils',
     tag: 'Hospitality & F&B',
     area: '2,000 – 8,000 sq ft',
     timeline: '10–16 Weeks',
@@ -266,7 +263,7 @@ export const PROJECT_TYPES = [
   {
     id: 'flat',
     title: 'Flat',
-    image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600&q=80',
+    icon: 'fa-city',
     tag: 'Residential Apartment',
     area: '1,000 – 4,500 sq ft',
     timeline: '12–20 Weeks',
@@ -278,7 +275,7 @@ export const PROJECT_TYPES = [
   {
     id: 'hospital',
     title: 'Hospital',
-    image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?w=600&q=80',
+    icon: 'fa-hospital',
     tag: 'Healthcare Infrastructure',
     area: '10,000 – 60,000+ sq ft',
     timeline: '6–14 Months',
@@ -290,7 +287,7 @@ export const PROJECT_TYPES = [
   {
     id: 'educational-institute',
     title: 'Educational Institute',
-    image: 'https://images.unsplash.com/photo-1562774053-701939374585?w=600&q=80',
+    icon: 'fa-graduation-cap',
     tag: 'Institutional',
     area: '10,000 – 1,00,000+ sq ft',
     timeline: '8–18 Months',
@@ -362,28 +359,24 @@ export const PACKAGES = [
 
 export const TESTIMONIALS = [
   {
-    text: '"Efive Studio transformed our Goa villa with remarkable discipline. Every finish matched the approved 3D renders, and their weekly site reports meant we never had to chase contractors."',
+    text: '"Efive Studio transformed our villa with remarkable discipline. Every finish matched the approved 3D renders, and their weekly site reports meant we never had to chase contractors."',
     author: 'Rohan Mehta',
-    meta: 'The Cliffside Villa, Goa · 4,200 sq ft Turnkey',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&q=80',
+    meta: 'The Cliffside Villa · 4,200 sq ft Turnkey',
   },
   {
-    text: '"We engaged Efive Studio for our 22,000 sq ft Mumbai workspace. Locking the BOQ and 3D layouts upfront prevented mid-project cost overruns, and they handed over right on schedule in 16 weeks."',
+    text: '"We engaged Efive Studio for our 22,000 sq ft workspace. Locking the BOQ and 3D layouts upfront prevented mid-project cost overruns, and they handed over right on schedule in 16 weeks."',
     author: 'Priya Sharma',
-    meta: 'BKC Corporate Workspace, Mumbai · 22,000 sq ft',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&h=100&fit=crop&q=80',
+    meta: 'Corporate Workspace · 22,000 sq ft',
   },
   {
-    text: '"Our Coorg eco-retreat needed local stone, timber, and low-maintenance finishes that still felt elevated. Efive Studio understood hospitality operations from day one."',
+    text: '"Our eco-retreat needed local stone, timber, and low-maintenance finishes that still felt elevated. Efive Studio understood hospitality operations from day one."',
     author: 'Arjun Nair',
-    meta: 'Green Valley Eco Retreat, Coorg · 14 Cottages',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&q=80',
+    meta: 'Green Valley Eco Retreat · 14 Cottages',
   },
   {
-    text: '"Renovating a 1980s Pune bungalow is tricky, especially around plumbing and structural walls. Efive Studio preserved its character while bringing in modern lighting and clean joinery."',
+    text: '"Renovating an older bungalow is tricky, especially around plumbing and structural walls. Efive Studio preserved its character while bringing in modern lighting and clean joinery."',
     author: 'Kavita Joshi',
-    meta: 'Koregaon Park Bungalow, Pune · 6,500 sq ft',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&q=80',
+    meta: 'Heritage Bungalow · 6,500 sq ft',
   },
 ];
 
@@ -402,7 +395,7 @@ export const LEGAL_DOCS = {
     points: [
       'We do not sell, rent, or share client contact details with third-party marketers.',
       'Floor plans and architectural briefs shared during consultation are treated as confidential.',
-      'To request deletion of your inquiry data, write to hello@efivestudio.in.',
+      'To request deletion of your inquiry data, write to abhimanyu@efivestudio.in.',
     ],
   },
   terms: {
@@ -421,9 +414,10 @@ export const LEGAL_DOCS = {
     desc: 'Quickly jump to any section of the Efive Studio website:',
     links: [
       { label: 'Home & Showcase', href: '#hero' },
+      { label: 'Our Latest Project', href: '#latest-projects' },
       { label: 'Construction Cost Calculator', href: '#construction-calculator' },
       { label: 'Vastu Cost Calculator', href: '#vastu-calculator' },
-      { label: 'About Efive Studio', href: '#about' },
+      { label: 'About Us & Leadership Team', href: '#about-us' },
       { label: 'Core Services', href: '#services' },
       { label: 'Featured Projects & Case Studies', href: '#projects' },
       { label: '5-Step Process', href: '#process' },

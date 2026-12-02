@@ -39,7 +39,13 @@ export default function Testimonials() {
                 <div className="testi-stars">★★★★★</div>
                 <p className="testi-text">{t.text}</p>
                 <div className="testi-author">
-                  <img loading="lazy" src={t.avatar} alt={t.author} />
+                  {t.avatar ? (
+                    <img loading="lazy" src={t.avatar} alt={t.author} />
+                  ) : (
+                    <span className="testi-avatar-badge" aria-hidden="true">
+                      {t.author.split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                    </span>
+                  )}
                   <div>
                     <strong>{t.author}</strong>
                     <span>{t.meta}</span>

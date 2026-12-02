@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-export default function Navbar({ activeSection, activePage, onNavigateHome }) {
+export default function Navbar({ activeSection, activePage, onNavigateHome, onOpenPage }) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -20,7 +20,7 @@ export default function Navbar({ activeSection, activePage, onNavigateHome }) {
   }, []);
 
   const links = [
-    { href: '#about', id: 'about', label: 'About' },
+    { href: '#about-us', id: 'about', label: 'About Us', page: 'about-us' },
     { href: '#services', id: 'services', label: 'Services' },
     { href: '#projects', id: 'projects', label: 'Projects' },
     { href: '#process', id: 'process', label: 'Process' },
@@ -28,9 +28,14 @@ export default function Navbar({ activeSection, activePage, onNavigateHome }) {
     { href: '#why-us', id: 'why-us', label: 'Why Us' },
   ];
 
-  const handleNavClick = (e, sectionId) => {
+  const handleNavClick = (e, linkOrSectionId) => {
     e.preventDefault();
     setMenuOpen(false);
+    if (typeof linkOrSectionId === 'object' && linkOrSectionId.page && onOpenPage) {
+      onOpenPage(linkOrSectionId.page);
+      return;
+    }
+    const sectionId = typeof linkOrSectionId === 'string' ? linkOrSectionId : linkOrSectionId.id;
     onNavigateHome(sectionId);
   };
 
@@ -47,16 +52,21 @@ export default function Navbar({ activeSection, activePage, onNavigateHome }) {
         </a>
 
         <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
-          {links.map((lk) => (
-            <a
-              key={lk.id}
-              href={lk.href}
-              className={activePage === 'home' && activeSection === lk.id ? 'nav-active' : ''}
-              onClick={(e) => handleNavClick(e, lk.id)}
-            >
-              {lk.label}
-            </a>
-          ))}
+          {links.map((lk) => {
+            const isActive = lk.page
+              ? activePage === lk.page || (activePage === 'home' && activeSection === lk.id)
+              : activePage === 'home' && activeSection === lk.id;
+            return (
+              <a
+                key={lk.id}
+                href={lk.href}
+                className={isActive ? 'nav-active' : ''}
+                onClick={(e) => handleNavClick(e, lk)}
+              >
+                {lk.label}
+              </a>
+            );
+          })}
           <a href="#contact" className="nav-cta" onClick={(e) => handleNavClick(e, 'contact')}>
             Start a Project
           </a>

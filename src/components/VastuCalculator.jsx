@@ -36,7 +36,7 @@ export default function VastuCalculator({ onBackHome, onSwitchPage, onProceedToE
   const [areaSqFt, setAreaSqFt] = useState(2200);
   const [scopeId, setScopeId] = useState('audit-remedy');
   const [modeId, setModeId] = useState('onsite');
-  const [cityId, setCityId] = useState('bangalore');
+  const [cityId, setCityId] = useState('gurgaon');
   const [entranceDir, setEntranceDir] = useState('E');
   const [roomZones, setRoomZones] = useState({
     kitchen: 'SE',

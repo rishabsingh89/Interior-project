@@ -14,7 +14,7 @@ import {
 } from '../data/calculatorData';
 
 export default function ConstructionCalculator({ onBackHome, onSwitchPage, onProceedToEnquiry }) {
-  const [cityId, setCityId] = useState('bangalore');
+  const [cityId, setCityId] = useState('gurgaon');
   const [typeId, setTypeId] = useState('villa');
   const [areaPerFloor, setAreaPerFloor] = useState(1400);
   const [floors, setFloors] = useState(2);

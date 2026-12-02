@@ -24,12 +24,12 @@ export const formatINRCompact = (amount) => {
 /* ─── CONSTRUCTION COST CALCULATOR DATA ─── */
 
 export const CONSTRUCTION_CITIES = [
+  { id: 'gurgaon', label: 'Gurgaon', factor: 1.08, note: 'NCR Prime Hub' },
+  { id: 'noida', label: 'Noida', factor: 1.02, note: 'NCR Metro Standard' },
+  { id: 'greater-noida', label: 'Greater Noida', factor: 0.98, note: '-2% NCR Expansion Zone' },
+  { id: 'delhi', label: 'Delhi', factor: 1.12, note: '+12% Municipal Norms' },
   { id: 'bangalore', label: 'Bangalore', factor: 1.0, note: 'Base Metro Standard' },
   { id: 'mumbai', label: 'Mumbai / MMR', factor: 1.22, note: '+22% Metro & Logistics' },
-  { id: 'delhi', label: 'Delhi NCR', factor: 1.1, note: '+10% NCR Compliance' },
-  { id: 'hyderabad', label: 'Hyderabad', factor: 0.98, note: '-2% Local Material Hub' },
-  { id: 'pune', label: 'Pune', factor: 1.02, note: '+2% Standard Metro' },
-  { id: 'goa', label: 'Goa', factor: 1.12, note: '+12% Coastal Weatherproofing' },
   { id: 'other', label: 'Tier-2 / Other Cities', factor: 0.9, note: '-10% Regional Labour' },
 ];
 
