@@ -39,11 +39,11 @@ export default function Navbar({ activeSection, activePage, onNavigateHome }) {
       <div className="nav-container">
         <a
           href="#hero"
-          className="logo"
+          className="logo brand-lockup"
           aria-label="Efive Studio Home"
           onClick={(e) => handleNavClick(e, 'hero')}
         >
-          <img src="/efivestudio.png" alt="Efive Studio" className="logo-img" />
+          <img src="/efive-symbol.svg" alt="Efive Studio" className="brand-symbol" />
         </a>
 
         <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>

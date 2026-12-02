@@ -335,41 +335,42 @@ button {
 }
 
 .logo {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex-shrink: 0;
   margin-right: auto;
 }
 
-.logo-img {
-  height: 40px;
-  width: auto;
-  object-fit: contain;
-  display: block;
-  background: #ffffff;
-  padding: 5px 12px;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
-  transition: var(--transition);
-}
-
-.logo:hover .logo-img {
-  transform: translateY(-1px);
-}
-
-#navbar.scrolled .logo-img {
+.brand-lockup {
+  padding: 0.25rem 0;
   background: transparent;
-  padding: 0;
-  box-shadow: none;
-  height: 36px;
 }
 
-.logo-img--footer {
+.brand-symbol {
   height: 36px;
-  background: rgba(255, 255, 255, 0.14);
-  padding: 5px 12px;
-  border-radius: 8px;
-  box-shadow: none;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.45));
+  transition: transform var(--transition), filter var(--transition), height var(--transition);
+}
+
+.brand-lockup:hover .brand-symbol {
+  transform: translateY(-1px) scale(1.04);
+}
+
+#navbar.scrolled .brand-symbol {
+  height: 30px;
+  filter: brightness(0.82) contrast(1.16);
+}
+
+.brand-lockup--footer {
+  margin-right: 0;
+}
+
+.brand-lockup--footer .brand-symbol {
+  height: 38px;
+  filter: none;
 }
 
 .nav-links {
@@ -2420,6 +2421,14 @@ button {
 @media (max-width: 540px) {
   .container {
     padding: 0 1.15rem;
+  }
+
+  .nav-container {
+    padding: 0 1.15rem;
+  }
+
+  .brand-symbol {
+    height: 28px;
   }
 
   .service-specs {

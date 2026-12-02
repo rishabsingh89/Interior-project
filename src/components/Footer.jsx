@@ -16,8 +16,8 @@ export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
       <div className="container">
         <div className="footer-top">
           <div className="footer-brand">
-            <a href="#hero" className="logo" onClick={(e) => handleSection(e, 'hero')}>
-              <img src="/efivestudio.png" alt="Efive Studio" className="logo-img logo-img--footer" />
+            <a href="#hero" className="logo brand-lockup brand-lockup--footer" aria-label="Efive Studio Home" onClick={(e) => handleSection(e, 'hero')}>
+              <img src="/efive-symbol.svg" alt="Efive Studio" className="brand-symbol" />
             </a>
             <p>Efive Studio — Architecture, interior design, and turnkey execution across India.</p>
           </div>
