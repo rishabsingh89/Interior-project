@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   ADMIN_SESSION_KEY,
   deduplicateProjects,
+  exportProjectsSyncFile,
+  parseProjectsSyncFile,
   readImageFileExact,
   verifyAdminCredentials,
 } from '../data/latestProjectsStore';
@@ -43,6 +45,7 @@ export default function AdminDashboard({
   const [isPaused, setIsPaused] = useState(false);
 
   const fileInputRef = useRef(null);
+  const importInputRef = useRef(null);
   const touchStartX = useRef(0);
 
   const count = projects.length;
@@ -199,6 +202,20 @@ export default function AdminDashboard({
       setStatusMessage(`Removed ${removedCount} duplicate image${removedCount === 1 ? '' : 's'}.`);
     } else {
       setStatusMessage('No duplicate images found — all project photos are unique.');
+    }
+  };
+
+  const handleImportSync = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const imported = await parseProjectsSyncFile(file);
+      const { uniqueProjects } = await deduplicateProjects([...imported, ...projects]);
+      await onUpdateProjects(uniqueProjects);
+      setStatusMessage(`Imported ${uniqueProjects.length} project image(s) successfully.`);
+    } catch {
+      setStatusMessage('Invalid sync file. Please select latest-projects.json exported from Admin.');
     }
   };
 
@@ -392,15 +409,44 @@ export default function AdminDashboard({
               <h2>
                 Our Latest Project <span>({count})</span>
               </h2>
-              <p>4 full-frame photos visible in a row — additional photos line up to the right and slide smoothly.</p>
+              <p>
+                Photos save in this browser. Export <code>latest-projects.json</code> to transfer between localhost &amp;
+                Vercel, or place it in <code>public/</code> to publish for all visitors.
+              </p>
             </div>
-            {count > 1 && (
-              <div className="admin-gallery-tools">
+            <div className="admin-gallery-tools">
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="team-file-input"
+                onChange={handleImportSync}
+              />
+              <button
+                type="button"
+                className="admin-tool-btn"
+                onClick={() => importInputRef.current?.click()}
+              >
+                <i className="fa fa-file-import" /> Import Sync File
+              </button>
+              {count > 0 && (
+                <button
+                  type="button"
+                  className="admin-tool-btn"
+                  onClick={() => {
+                    exportProjectsSyncFile(projects);
+                    setStatusMessage('Exported latest-projects.json — save in public/ or import on Vercel /admin.');
+                  }}
+                >
+                  <i className="fa fa-download" /> Export Sync File
+                </button>
+              )}
+              {count > 1 && (
                 <button type="button" className="admin-tool-btn" onClick={handleRemoveDuplicates}>
                   <i className="fa fa-clone" /> Remove Duplicates
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {count === 0 ? (

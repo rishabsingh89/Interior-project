@@ -5198,6 +5198,11 @@ button {
   font-size: 0.85rem;
   color: var(--clr-gray);
 }
+.admin-gallery-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
 .admin-tool-btn {
   display: inline-flex;
   align-items: center;

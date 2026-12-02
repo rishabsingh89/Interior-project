@@ -1,6 +1,6 @@
 // =====================================================
 // EFIVE STUDIO — latestProjectsStore.js
-// IndexedDB Persistence, Deduplication & Admin Auth
+// IndexedDB Persistence, Published JSON Sync, Deduplication & Admin Auth
 // =====================================================
 
 export const ADMIN_EMAIL = 'abhimanyu@efivestudio.in';
@@ -11,6 +11,7 @@ const DB_NAME = 'efive_latest_projects_db';
 const DB_VERSION = 1;
 const STORE_NAME = 'projects_store';
 const STORE_KEY = 'latest_projects_list';
+const LOCAL_OVERRIDE_KEY = 'efive_latest_projects_override_v1';
 
 export const DEFAULT_LATEST_PROJECTS = [];
 
@@ -110,6 +111,22 @@ export async function deduplicateProjects(projects) {
   };
 }
 
+export async function fetchPublishedProjects() {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') {
+    return DEFAULT_LATEST_PROJECTS;
+  }
+  try {
+    const res = await fetch('/latest-projects.json', { cache: 'no-store' });
+    if (!res.ok) return DEFAULT_LATEST_PROJECTS;
+    const data = await res.json();
+    if (!Array.isArray(data) || data.length === 0) return DEFAULT_LATEST_PROJECTS;
+    const { uniqueProjects } = await deduplicateProjects(data);
+    return uniqueProjects;
+  } catch {
+    return DEFAULT_LATEST_PROJECTS;
+  }
+}
+
 export async function loadLatestProjects() {
   try {
     const db = await openDB();
@@ -117,26 +134,37 @@ export async function loadLatestProjects() {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const getReq = store.get(STORE_KEY);
-      getReq.onsuccess = () => {
-        const result = getReq.result;
-        resolve(Array.isArray(result) ? result : DEFAULT_LATEST_PROJECTS);
-      };
-      getReq.onerror = () => resolve(DEFAULT_LATEST_PROJECTS);
+      getReq.onsuccess = () => resolve(getReq.result);
+      getReq.onerror = () => resolve(undefined);
     });
 
-    if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_LATEST_PROJECTS;
-    const { uniqueProjects, removedCount } = await deduplicateProjects(raw);
-    if (removedCount > 0 || raw.some((p) => p?.isSample)) {
-      await saveLatestProjects(uniqueProjects);
+    const hasOverride =
+      typeof window !== 'undefined' &&
+      window.localStorage?.getItem(LOCAL_OVERRIDE_KEY) === 'true';
+
+    if (Array.isArray(raw) && raw.length > 0) {
+      const { uniqueProjects, removedCount } = await deduplicateProjects(raw);
+      if (removedCount > 0 || raw.some((p) => p?.isSample)) {
+        await saveLatestProjects(uniqueProjects);
+      }
+      return uniqueProjects;
     }
-    return uniqueProjects;
+
+    if (hasOverride && Array.isArray(raw) && raw.length === 0) {
+      return DEFAULT_LATEST_PROJECTS;
+    }
+
+    return await fetchPublishedProjects();
   } catch {
-    return DEFAULT_LATEST_PROJECTS;
+    return await fetchPublishedProjects();
   }
 }
 
-export async function saveLatestProjects(projects) {
+export async function saveLatestProjects(projects, markOverride = true) {
   try {
+    if (markOverride && typeof window !== 'undefined') {
+      window.localStorage?.setItem(LOCAL_OVERRIDE_KEY, 'true');
+    }
     const db = await openDB();
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -160,6 +188,39 @@ export function readImageFileExact(file) {
     reader.onerror = () => reject(new Error('Unable to read image file.'));
     reader.onload = () => resolve(reader.result);
     reader.readAsDataURL(file);
+  });
+}
+
+export function exportProjectsSyncFile(projects) {
+  const payload = JSON.stringify(projects, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'latest-projects.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function parseProjectsSyncFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Unable to read sync file.'));
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!Array.isArray(parsed)) {
+          reject(new Error('Invalid sync file format.'));
+          return;
+        }
+        resolve(parsed);
+      } catch {
+        reject(new Error('Invalid JSON file.'));
+      }
+    };
+    reader.readAsText(file);
   });
 }
 
