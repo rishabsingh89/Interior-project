@@ -97,10 +97,14 @@ function createLocalProjectSyncPlugin(env) {
           if (pathname === '/api/projects') {
             if (req.method === 'GET' || req.method === 'HEAD') {
               if (blobToken) {
-                const cloud = await readCloudProjects(blobToken);
-                if (cloud.initialized || cloud.projects.length > 0) {
-                  sendJson(res, 200, cloud);
-                  return;
+                try {
+                  const cloud = await readCloudProjects(blobToken);
+                  if (cloud.initialized || cloud.projects.length > 0) {
+                    sendJson(res, 200, cloud);
+                    return;
+                  }
+                } catch {
+                  // Offline or transient cloud read failure — fall back to disk manifest
                 }
               }
               const diskProjects = await readDiskManifest();
