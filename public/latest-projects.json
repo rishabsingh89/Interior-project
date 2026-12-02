@@ -1,1 +1,104 @@
-[]
+[
+  {
+    "id": "proj-1796232878243-hwjds",
+    "title": "Project 01",
+    "image": "/projects/proj-1796232878243-hwjds.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232878256-jylfi",
+    "title": "Project 02",
+    "image": "/projects/proj-1796232878256-jylfi.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232849683-gqpj9",
+    "title": "Project 03",
+    "image": "/projects/proj-1796232849683-gqpj9.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232849701-vzu7c",
+    "title": "Project 04",
+    "image": "/projects/proj-1796232849701-vzu7c.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232849713-sgd5k",
+    "title": "Project 05",
+    "image": "/projects/proj-1796232849713-sgd5k.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232817936-qoss5",
+    "title": "Project 06",
+    "image": "/projects/proj-1796232817936-qoss5.jpg",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232817944-ntx1m",
+    "title": "Project 07",
+    "image": "/projects/proj-1796232817944-ntx1m.jpg",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232817949-0yfjm",
+    "title": "Project 08",
+    "image": "/projects/proj-1796232817949-0yfjm.jpg",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232817951-1wuvb",
+    "title": "Project 09",
+    "image": "/projects/proj-1796232817951-1wuvb.jpg",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232817953-hewom",
+    "title": "Project 10",
+    "image": "/projects/proj-1796232817953-hewom.jpg",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232817958-2j1bd",
+    "title": "Project 11",
+    "image": "/projects/proj-1796232817958-2j1bd.jpg",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232817956-t2yx0",
+    "title": "Project 12",
+    "image": "/projects/proj-1796232817956-t2yx0.jpg",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232744201-54i6q",
+    "title": "01 Worms Eye View",
+    "image": "/projects/proj-1796232744201-54i6q.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232744205-q91vb",
+    "title": "02 Birds Eye View",
+    "image": "/projects/proj-1796232744205-q91vb.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232744207-rmcas",
+    "title": "03 Human Eye View",
+    "image": "/projects/proj-1796232744207-rmcas.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232744210-hy9e0",
+    "title": "04 Closer View",
+    "image": "/projects/proj-1796232744210-hy9e0.png",
+    "isSample": false
+  },
+  {
+    "id": "proj-1796232744220-10maj",
+    "title": "Modern House With Louvered Facade (1)",
+    "image": "/projects/proj-1796232744220-10maj.png",
+    "isSample": false
+  }
+]
