@@ -1,10 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  ADMIN_SESSION_KEY,
+  clearStoredAdminSession,
   deduplicateProjects,
   exportProjectsSyncFile,
+  fetchCloudProjectsState,
+  getStoredAdminPassword,
+  isAdminSessionActive,
   parseProjectsSyncFile,
   readImageFileExact,
+  setStoredAdminSession,
+  uploadProjectFile,
   verifyAdminCredentials,
 } from '../data/latestProjectsStore';
 
@@ -20,13 +25,7 @@ export default function AdminDashboard({
   onBackHome,
   onViewLatestSection,
 }) {
-  const [isVerified, setIsVerified] = useState(() => {
-    try {
-      return window.sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [isVerified, setIsVerified] = useState(() => isAdminSessionActive());
 
   const [email, setEmail] = useState('abhimanyu@efivestudio.in');
   const [password, setPassword] = useState('');
@@ -35,6 +34,8 @@ export default function AdminDashboard({
 
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState('checking');
   const [statusMessage, setStatusMessage] = useState('');
 
   const [visibleCount, setVisibleCount] = useState(() =>
@@ -110,30 +111,53 @@ export default function AdminDashboard({
     }
   };
 
+  useEffect(() => {
+    if (!isVerified) return;
+    let active = true;
+    fetchCloudProjectsState().then((state) => {
+      if (!active) return;
+      if (!state.ok) {
+        setCloudStatus('offline');
+      } else if (state.cloudConfigured && (state.initialized || count === 0)) {
+        setCloudStatus('synced');
+      } else if (count > 0) {
+        setCloudStatus('pending');
+      } else {
+        setCloudStatus(state.cloudConfigured ? 'synced' : 'offline');
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isVerified, count]);
+
+  const handleApiError = useCallback((err, fallbackMsg) => {
+    if (err?.message === 'ADMIN_UNAUTHORIZED') {
+      clearStoredAdminSession();
+      setIsVerified(false);
+      setAuthError('Admin session expired. Please verify password again to sync changes.');
+      return;
+    }
+    setCloudStatus('error');
+    setStatusMessage(err?.message || fallbackMsg || 'Unable to sync with cloud storage.');
+  }, []);
+
   const handleLogin = (e) => {
     e.preventDefault();
     if (verifyAdminCredentials(email, password)) {
+      setStoredAdminSession(password);
       setIsVerified(true);
       setAuthError('');
-      try {
-        window.sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
-      } catch {
-        // ignore storage errors
-      }
     } else {
       setAuthError('Invalid admin email or password. Please verify your credentials.');
     }
   };
 
   const handleSignOut = () => {
+    clearStoredAdminSession();
     setIsVerified(false);
     setPassword('');
     setStatusMessage('');
-    try {
-      window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    } catch {
-      // ignore storage errors
-    }
   };
 
   const processFiles = async (fileList) => {
@@ -144,38 +168,69 @@ export default function AdminDashboard({
     }
 
     setIsUploading(true);
-    setStatusMessage('');
+    setStatusMessage('Checking for duplicates...');
     try {
       const added = [];
+      const rawFileMap = new Map();
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
         const image = await readImageFileExact(file);
+        const id = `proj-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`;
+        rawFileMap.set(id, file);
         added.push({
-          id: `proj-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          id,
           title: `Latest Project ${String(projects.length + i + 1).padStart(2, '0')}`,
           image,
           isSample: false,
         });
       }
 
-      // Deduplicate keeping existing projects and skipping duplicates within/against existing
       const { uniqueProjects } = await deduplicateProjects([...projects, ...added]);
       const existingIds = new Set(projects.map((p) => p.id));
       const newlyAddedUnique = uniqueProjects.filter((p) => !existingIds.has(p.id));
       const existingUnique = uniqueProjects.filter((p) => existingIds.has(p.id));
       const skippedCount = added.length - newlyAddedUnique.length;
 
-      const nextList = [...newlyAddedUnique, ...existingUnique];
-      await onUpdateProjects(nextList);
+      if (newlyAddedUnique.length === 0) {
+        setStatusMessage(
+          `All ${skippedCount} selected image${skippedCount === 1 ? ' is already' : 's are already'} in "Our Latest Project" (duplicates skipped).`
+        );
+        return;
+      }
+
+      const activePassword = getStoredAdminPassword() || password;
+      const uploadedUnique = [];
+      for (let i = 0; i < newlyAddedUnique.length; i += 1) {
+        const item = newlyAddedUnique[i];
+        const rawFile = rawFileMap.get(item.id);
+        setStatusMessage(
+          `Uploading image ${i + 1} of ${newlyAddedUnique.length} to cloud storage...`
+        );
+        const cloudUrl = await uploadProjectFile({
+          fileOrDataUrl: rawFile || item.image,
+          id: item.id,
+          password: activePassword,
+          fileName: rawFile?.name || `${item.id}.jpg`,
+        });
+        uploadedUnique.push({
+          id: item.id,
+          title: item.title,
+          image: cloudUrl,
+          isSample: false,
+        });
+      }
+
+      setStatusMessage('Saving updated gallery to Vercel live website...');
+      const nextList = [...uploadedUnique, ...existingUnique];
+      await onUpdateProjects(nextList, activePassword);
+      setCloudStatus('synced');
       setStatusMessage(
-        newlyAddedUnique.length > 0
-          ? `Uploaded ${newlyAddedUnique.length} unique ${newlyAddedUnique.length === 1 ? 'image' : 'images'}` +
-            (skippedCount > 0 ? ` (skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'})` : '') +
-            ` to "Our Latest Project".`
-          : `All ${skippedCount} selected image${skippedCount === 1 ? ' is already' : 's are already'} in "Our Latest Project" (duplicates skipped).`
+        `Uploaded ${uploadedUnique.length} unique ${uploadedUnique.length === 1 ? 'image' : 'images'}` +
+          (skippedCount > 0 ? ` (skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'})` : '') +
+          ' to cloud — live on Vercel now.'
       );
-    } catch {
-      setStatusMessage('Some files could not be read. Please try again.');
+    } catch (err) {
+      handleApiError(err, 'Some images failed to upload to cloud storage. Please try again.');
     } finally {
       setIsUploading(false);
     }
@@ -187,21 +242,50 @@ export default function AdminDashboard({
     const copy = [...projects];
     const [item] = copy.splice(index, 1);
     copy.splice(target, 0, item);
-    await onUpdateProjects(copy);
+    try {
+      await onUpdateProjects(copy, getStoredAdminPassword() || password);
+      setCloudStatus('synced');
+    } catch (err) {
+      handleApiError(err, 'Could not save photo order to cloud.');
+    }
   };
 
   const handleDelete = async (id) => {
     const next = projects.filter((p) => p.id !== id);
-    await onUpdateProjects(next);
+    try {
+      await onUpdateProjects(next, getStoredAdminPassword() || password);
+      setCloudStatus('synced');
+    } catch (err) {
+      handleApiError(err, 'Could not delete photo from cloud.');
+    }
   };
 
   const handleRemoveDuplicates = async () => {
     const { uniqueProjects, removedCount } = await deduplicateProjects(projects);
     if (removedCount > 0) {
-      await onUpdateProjects(uniqueProjects);
-      setStatusMessage(`Removed ${removedCount} duplicate image${removedCount === 1 ? '' : 's'}.`);
+      try {
+        await onUpdateProjects(uniqueProjects, getStoredAdminPassword() || password);
+        setCloudStatus('synced');
+        setStatusMessage(`Removed ${removedCount} duplicate image${removedCount === 1 ? '' : 's'} and synced to cloud.`);
+      } catch (err) {
+        handleApiError(err, 'Could not sync deduplicated gallery to cloud.');
+      }
     } else {
       setStatusMessage('No duplicate images found — all project photos are unique.');
+    }
+  };
+
+  const handleManualCloudSync = async () => {
+    setIsSyncing(true);
+    setStatusMessage('Syncing all gallery photos to Vercel Cloud Storage...');
+    try {
+      await onUpdateProjects(projects, getStoredAdminPassword() || password);
+      setCloudStatus('synced');
+      setStatusMessage(`Synced ${projects.length} project image(s) to Vercel Cloud — visible on all devices.`);
+    } catch (err) {
+      handleApiError(err, 'Failed to sync gallery to Vercel Cloud.');
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -209,13 +293,22 @@ export default function AdminDashboard({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    setIsSyncing(true);
+    setStatusMessage('Importing and uploading images to Vercel Cloud Storage...');
     try {
       const imported = await parseProjectsSyncFile(file);
       const { uniqueProjects } = await deduplicateProjects([...imported, ...projects]);
-      await onUpdateProjects(uniqueProjects);
-      setStatusMessage(`Imported ${uniqueProjects.length} project image(s) successfully.`);
-    } catch {
-      setStatusMessage('Invalid sync file. Please select latest-projects.json exported from Admin.');
+      await onUpdateProjects(uniqueProjects, getStoredAdminPassword() || password);
+      setCloudStatus('synced');
+      setStatusMessage(`Imported and synced ${uniqueProjects.length} project image(s) to Vercel Cloud.`);
+    } catch (err) {
+      if (err?.message === 'ADMIN_UNAUTHORIZED') {
+        handleApiError(err);
+      } else {
+        setStatusMessage(err?.message || 'Invalid sync file. Please select latest-projects.json exported from Admin.');
+      }
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -410,8 +503,11 @@ export default function AdminDashboard({
                 Our Latest Project <span>({count})</span>
               </h2>
               <p>
-                Photos save in this browser. Export <code>latest-projects.json</code> to transfer between localhost &amp;
-                Vercel, or place it in <code>public/</code> to publish for all visitors.
+                {cloudStatus === 'synced'
+                  ? 'Photos are synced to Vercel Cloud Storage and visible live on all devices.'
+                  : cloudStatus === 'pending'
+                    ? 'Local photos detected — click Sync to Cloud (or reload localhost) to publish to Vercel.'
+                    : 'Photos upload directly to Vercel Cloud Storage and appear live for all visitors.'}
               </p>
             </div>
             <div className="admin-gallery-tools">
@@ -422,10 +518,22 @@ export default function AdminDashboard({
                 className="team-file-input"
                 onChange={handleImportSync}
               />
+              {count > 0 && (
+                <button
+                  type="button"
+                  className="admin-tool-btn"
+                  onClick={handleManualCloudSync}
+                  disabled={isSyncing || isUploading}
+                >
+                  <i className={`fa ${isSyncing ? 'fa-spinner fa-spin' : 'fa-cloud-upload-alt'}`} />{' '}
+                  {isSyncing ? 'Syncing...' : 'Sync to Cloud'}
+                </button>
+              )}
               <button
                 type="button"
                 className="admin-tool-btn"
                 onClick={() => importInputRef.current?.click()}
+                disabled={isSyncing || isUploading}
               >
                 <i className="fa fa-file-import" /> Import Sync File
               </button>
@@ -435,7 +543,7 @@ export default function AdminDashboard({
                   className="admin-tool-btn"
                   onClick={() => {
                     exportProjectsSyncFile(projects);
-                    setStatusMessage('Exported latest-projects.json — save in public/ or import on Vercel /admin.');
+                    setStatusMessage('Exported latest-projects.json backup file.');
                   }}
                 >
                   <i className="fa fa-download" /> Export Sync File

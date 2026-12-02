@@ -1,6 +1,242 @@
-import { defineConfig } from 'vite';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import {
+  buildBlobPathname,
+  createClientImageUploadToken,
+  isAdminAuthorized,
+  normalizeProjectsList,
+  parseDataUrl,
+  readCloudProjects,
+  readRequestBuffer,
+  readRequestJson,
+  sendJson,
+  uploadImageBufferToCloud,
+  writeCloudProjects,
+} from './server/cloudProjects.js';
 
-export default defineConfig({
-  plugins: [react()],
+function createLocalProjectSyncPlugin(env) {
+  const blobToken = env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || '';
+  const adminPassword = env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || 'AbhimanyuE5';
+  const publicDir = path.resolve(process.cwd(), 'public');
+  const projectsDir = path.join(publicDir, 'projects');
+  const manifestPath = path.join(publicDir, 'latest-projects.json');
+
+  async function readDiskManifest() {
+    try {
+      const raw = await fs.readFile(manifestPath, 'utf8');
+      return normalizeProjectsList(JSON.parse(raw));
+    } catch {
+      return [];
+    }
+  }
+
+  async function writeDiskManifest(projects) {
+    await fs.mkdir(publicDir, { recursive: true });
+    const normalized = normalizeProjectsList(projects);
+    await fs.writeFile(manifestPath, JSON.stringify(normalized, null, 2), 'utf8');
+    return normalized;
+  }
+
+  async function saveImageToDiskAndCloud({ id, buffer, contentType, fileName }) {
+    const { filename, contentType: resolvedType } = buildBlobPathname(id, contentType, fileName);
+    await fs.mkdir(projectsDir, { recursive: true });
+    await fs.writeFile(path.join(projectsDir, filename), buffer);
+    const localPath = `/projects/${filename}`;
+
+    if (blobToken) {
+      const cloudRes = await uploadImageBufferToCloud({
+        id,
+        buffer,
+        contentType: resolvedType,
+        fileName: filename,
+        tokenOverride: blobToken,
+      });
+      return { url: cloudRes.url, localPath, pathname: cloudRes.pathname, contentType: resolvedType };
+    }
+
+    return { url: localPath, localPath, pathname: `projects/${filename}`, contentType: resolvedType };
+  }
+
+  async function extractImagePayload(req) {
+    const rawContentType = String(req.headers['content-type'] || '').toLowerCase();
+    if (rawContentType.startsWith('image/') || rawContentType === 'application/octet-stream') {
+      const buffer = await readRequestBuffer(req);
+      const headerId = req.headers['x-project-id'];
+      const headerName = req.headers['x-file-name'];
+      return {
+        id: Array.isArray(headerId) ? headerId[0] : headerId,
+        fileName: Array.isArray(headerName) ? headerName[0] : headerName,
+        contentType: rawContentType.startsWith('image/') ? rawContentType : 'image/jpeg',
+        buffer,
+      };
+    }
+
+    const body = await readRequestJson(req);
+    const parsed = parseDataUrl(body?.dataUrl);
+    return {
+      id: body?.id,
+      fileName: body?.fileName,
+      contentType: parsed.contentType,
+      buffer: parsed.buffer,
+    };
+  }
+
+  return {
+    name: 'efive-local-project-sync',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const pathname = String(req.url || '').split('?')[0];
+        if (!pathname.startsWith('/api/')) {
+          next();
+          return;
+        }
+
+        try {
+          if (pathname === '/api/projects') {
+            if (req.method === 'GET' || req.method === 'HEAD') {
+              if (blobToken) {
+                const cloud = await readCloudProjects(blobToken);
+                if (cloud.initialized || cloud.projects.length > 0) {
+                  sendJson(res, 200, cloud);
+                  return;
+                }
+              }
+              const diskProjects = await readDiskManifest();
+              sendJson(res, 200, {
+                projects: diskProjects,
+                initialized: diskProjects.length > 0,
+                cloudConfigured: Boolean(blobToken),
+              });
+              return;
+            }
+
+            if (req.method === 'PUT' || req.method === 'POST') {
+              if (!isAdminAuthorized(req, adminPassword)) {
+                sendJson(res, 401, { error: 'Unauthorized admin request' });
+                return;
+              }
+              const body = await readRequestJson(req);
+              if (!body || !Array.isArray(body.projects)) {
+                sendJson(res, 400, { error: 'Invalid projects payload' });
+                return;
+              }
+              const diskList = await writeDiskManifest(body.localProjects || body.projects);
+              if (blobToken) {
+                const saved = await writeCloudProjects(body.projects, blobToken);
+                sendJson(res, 200, {
+                  projects: saved.projects,
+                  initialized: true,
+                  cloudConfigured: true,
+                });
+                return;
+              }
+              sendJson(res, 200, {
+                projects: diskList,
+                initialized: true,
+                cloudConfigured: false,
+              });
+              return;
+            }
+          }
+
+          if (pathname === '/api/upload-token' && req.method === 'POST') {
+            if (!isAdminAuthorized(req, adminPassword)) {
+              sendJson(res, 401, { error: 'Unauthorized admin request' });
+              return;
+            }
+            if (!blobToken) {
+              sendJson(res, 503, { error: 'Cloud token unavailable locally; use /api/upload-image' });
+              return;
+            }
+            const body = await readRequestJson(req);
+            const tokenResult = await createClientImageUploadToken({
+              id: body?.id,
+              contentType: body?.contentType,
+              fileName: body?.fileName,
+              tokenOverride: blobToken,
+            });
+            sendJson(res, 200, tokenResult);
+            return;
+          }
+
+          if (pathname === '/api/upload-image' && req.method === 'POST') {
+            if (!isAdminAuthorized(req, adminPassword)) {
+              sendJson(res, 401, { error: 'Unauthorized admin request' });
+              return;
+            }
+            const payload = await extractImagePayload(req);
+            if (!payload.buffer?.length) {
+              sendJson(res, 400, { error: 'Empty image upload' });
+              return;
+            }
+            const uploaded = await saveImageToDiskAndCloud(payload);
+            sendJson(res, 200, uploaded);
+            return;
+          }
+
+          if (pathname === '/api/dev-migrate-image' && req.method === 'POST') {
+            if (blobToken && !isAdminAuthorized(req, adminPassword)) {
+              const cloud = await readCloudProjects(blobToken);
+              if (cloud.initialized) {
+                sendJson(res, 409, { error: 'Cloud projects already initialized' });
+                return;
+              }
+            }
+            const payload = await extractImagePayload(req);
+            if (!payload.buffer?.length) {
+              sendJson(res, 400, { error: 'Empty image payload' });
+              return;
+            }
+            const uploaded = await saveImageToDiskAndCloud(payload);
+            sendJson(res, 200, uploaded);
+            return;
+          }
+
+          if (pathname === '/api/dev-migrate-complete' && req.method === 'POST') {
+            if (blobToken && !isAdminAuthorized(req, adminPassword)) {
+              const cloud = await readCloudProjects(blobToken);
+              if (cloud.initialized) {
+                sendJson(res, 409, { error: 'Cloud projects already initialized' });
+                return;
+              }
+            }
+            const body = await readRequestJson(req);
+            const cloudProjects = normalizeProjectsList(body?.cloudProjects || []);
+            const localProjects = normalizeProjectsList(body?.localProjects || cloudProjects);
+            await writeDiskManifest(localProjects);
+            if (blobToken) {
+              const saved = await writeCloudProjects(cloudProjects, blobToken);
+              sendJson(res, 200, {
+                ok: true,
+                projects: saved.projects,
+                initialized: true,
+                cloudConfigured: true,
+              });
+              return;
+            }
+            sendJson(res, 200, {
+              ok: true,
+              projects: localProjects,
+              initialized: true,
+              cloudConfigured: false,
+            });
+            return;
+          }
+
+          sendJson(res, 404, { error: 'Unknown API route' });
+        } catch (err) {
+          sendJson(res, 500, { error: err?.message || 'Local sync error' });
+        }
+      });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [react(), createLocalProjectSyncPlugin(env)],
+  };
 });

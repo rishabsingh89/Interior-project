@@ -3,7 +3,7 @@ import { LEGAL_DOCS } from './data/studioData';
 import {
   DEFAULT_LATEST_PROJECTS,
   loadLatestProjects,
-  saveLatestProjects,
+  saveCloudProjects,
 } from './data/latestProjectsStore';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -63,14 +63,26 @@ export default function App() {
         setLatestProjects(stored);
       }
     });
+    const onSynced = (e) => {
+      const synced = e?.detail?.projects;
+      if (mounted && Array.isArray(synced)) {
+        setLatestProjects(synced);
+      }
+    };
+    window.addEventListener('efive-projects-synced', onSynced);
     return () => {
       mounted = false;
+      window.removeEventListener('efive-projects-synced', onSynced);
     };
   }, []);
 
-  const handleUpdateLatestProjects = useCallback(async (nextList) => {
+  const handleUpdateLatestProjects = useCallback(async (nextList, passwordOverride) => {
     setLatestProjects(nextList);
-    await saveLatestProjects(nextList);
+    const saved = await saveCloudProjects(nextList, passwordOverride);
+    if (Array.isArray(saved?.projects)) {
+      setLatestProjects(saved.projects);
+    }
+    return saved;
   }, []);
 
   useEffect(() => {
