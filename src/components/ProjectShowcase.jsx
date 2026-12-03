@@ -1,20 +1,44 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 
 export default function ProjectShowcase({ projects = [], previewMode = false }) {
-  const validProjects = Array.isArray(projects)
-    ? projects.filter((p) => p && Array.isArray(p.images) && p.images.length > 0)
-    : [];
+  const validProjects = useMemo(
+    () =>
+      Array.isArray(projects)
+        ? projects.filter((p) => p && Array.isArray(p.images) && p.images.length > 0)
+        : [],
+    [projects]
+  );
+
+  const allSlides = useMemo(() => {
+    const flattened = [];
+    validProjects.forEach((project, pIdx) => {
+      project.images.forEach((image, iIdx) => {
+        flattened.push({
+          key: `${project.id || pIdx}-${image.id || iIdx}-${pIdx}-${iIdx}`,
+          projectIdx: pIdx,
+          photoIdx: iIdx,
+          project,
+          image,
+        });
+      });
+    });
+    return flattened;
+  }, [validProjects]);
 
   const [activeProjectIdx, setActiveProjectIdx] = useState(0);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [trackSlideIdx, setTrackSlideIdx] = useState(0);
+  const [animateTrack, setAnimateTrack] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
   const touchStartX = useRef(0);
+  const wrapTimerRef = useRef(null);
 
   const projectCount = validProjects.length;
+  const totalSlides = allSlides.length;
   const safeProjectIdx = projectCount > 0 ? activeProjectIdx % projectCount : 0;
   const currentProject = projectCount > 0 ? validProjects[safeProjectIdx] : null;
   const images = currentProject?.images || [];
@@ -22,9 +46,22 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   const safePhotoIdx = imageCount > 0 ? activePhotoIdx % imageCount : 0;
   const currentHero = imageCount > 0 ? images[safePhotoIdx] : null;
 
-  useEffect(() => {
-    setActivePhotoIdx(0);
-  }, [safeProjectIdx, projectCount]);
+  const findGlobalSlideIndex = useCallback(
+    (pIdx, iIdx) => {
+      const idx = allSlides.findIndex((s) => s.projectIdx === pIdx && s.photoIdx === iIdx);
+      return idx >= 0 ? idx : 0;
+    },
+    [allSlides]
+  );
+
+  const clearWrapLoop = useCallback(() => {
+    if (wrapTimerRef.current) {
+      clearTimeout(wrapTimerRef.current);
+      wrapTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearWrapLoop, [clearWrapLoop]);
 
   useEffect(() => {
     if (safeProjectIdx !== activeProjectIdx) {
@@ -32,33 +69,97 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     }
   }, [safeProjectIdx, activeProjectIdx]);
 
+  const jumpToSlide = useCallback(
+    (pIdx, iIdx) => {
+      clearWrapLoop();
+      setAnimateTrack(true);
+      setActiveProjectIdx(pIdx);
+      setActivePhotoIdx(iIdx);
+      setTrackSlideIdx(findGlobalSlideIndex(pIdx, iIdx));
+    },
+    [clearWrapLoop, findGlobalSlideIndex]
+  );
+
   const handleAdvanceSlide = useCallback(() => {
-    if (projectCount === 0 || imageCount === 0) return;
+    if (projectCount === 0 || imageCount === 0 || totalSlides === 0) return;
+    clearWrapLoop();
+
     if (safePhotoIdx + 1 < imageCount) {
-      setActivePhotoIdx(safePhotoIdx + 1);
-    } else if (projectCount > 1) {
-      setActiveProjectIdx((safeProjectIdx + 1) % projectCount);
+      const nextPhoto = safePhotoIdx + 1;
+      setAnimateTrack(true);
+      setActivePhotoIdx(nextPhoto);
+      setTrackSlideIdx(findGlobalSlideIndex(safeProjectIdx, nextPhoto));
+      return;
+    }
+
+    if (projectCount > 1 && safeProjectIdx + 1 < projectCount) {
+      const nextProject = safeProjectIdx + 1;
+      setAnimateTrack(true);
+      setActiveProjectIdx(nextProject);
       setActivePhotoIdx(0);
+      setTrackSlideIdx(findGlobalSlideIndex(nextProject, 0));
+      return;
+    }
+
+    // Completed final image of final project: glide forward smoothly onto cloned slide 0, then reset invisibly
+    if (totalSlides > 1) {
+      setAnimateTrack(true);
+      setActiveProjectIdx(0);
+      setActivePhotoIdx(0);
+      setTrackSlideIdx(totalSlides);
+
+      wrapTimerRef.current = setTimeout(() => {
+        setAnimateTrack(false);
+        setTrackSlideIdx(0);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            setAnimateTrack(true);
+          });
+        });
+      }, 900);
     } else {
       setActivePhotoIdx(0);
+      setTrackSlideIdx(0);
     }
-  }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx]);
+  }, [
+    projectCount,
+    imageCount,
+    totalSlides,
+    clearWrapLoop,
+    safePhotoIdx,
+    safeProjectIdx,
+    findGlobalSlideIndex,
+  ]);
 
   const handlePrevSlide = useCallback(() => {
-    if (projectCount === 0 || imageCount === 0) return;
+    if (projectCount === 0 || imageCount === 0 || totalSlides === 0) return;
+    clearWrapLoop();
+    setAnimateTrack(true);
+
     if (safePhotoIdx > 0) {
-      setActivePhotoIdx(safePhotoIdx - 1);
-    } else if (projectCount > 1) {
+      const prevPhoto = safePhotoIdx - 1;
+      setActivePhotoIdx(prevPhoto);
+      setTrackSlideIdx(findGlobalSlideIndex(safeProjectIdx, prevPhoto));
+    } else {
       const prevProjIdx = (safeProjectIdx - 1 + projectCount) % projectCount;
       const prevProjImages = validProjects[prevProjIdx]?.images || [];
+      const prevPhoto = Math.max(0, prevProjImages.length - 1);
       setActiveProjectIdx(prevProjIdx);
-      setActivePhotoIdx(Math.max(0, prevProjImages.length - 1));
-    } else {
-      setActivePhotoIdx(imageCount - 1);
+      setActivePhotoIdx(prevPhoto);
+      setTrackSlideIdx(findGlobalSlideIndex(prevProjIdx, prevPhoto));
     }
-  }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, validProjects]);
+  }, [
+    projectCount,
+    imageCount,
+    totalSlides,
+    clearWrapLoop,
+    safePhotoIdx,
+    safeProjectIdx,
+    validProjects,
+    findGlobalSlideIndex,
+  ]);
 
-  // Auto-advance every 3 seconds through thumbnails, then switch to next Project
+  // Auto-advance every 3 seconds through each view and across all projects smoothly
   useEffect(() => {
     if (projectCount === 0 || imageCount === 0 || isPaused || lightboxOpen) return undefined;
     const timer = setInterval(handleAdvanceSlide, 3000);
@@ -117,7 +218,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     );
   }
 
-  const heroUrl = currentHero?.image || '';
+  const slidesWithClone = totalSlides > 1 ? [...allSlides, { ...allSlides[0], key: 'loop-clone-0' }] : allSlides;
 
   return (
     <section
@@ -142,10 +243,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                   role="tab"
                   aria-selected={idx === safeProjectIdx}
                   className={`ps-project-tab ${idx === safeProjectIdx ? 'active' : ''}`}
-                  onClick={() => {
-                    setActiveProjectIdx(idx);
-                    setActivePhotoIdx(0);
-                  }}
+                  onClick={() => jumpToSlide(idx, 0)}
                 >
                   <span>{proj.code}</span>
                   <small>{proj.images.length} views</small>
@@ -162,10 +260,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                 key={proj.id}
                 type="button"
                 className={`ps-project-tab ${idx === safeProjectIdx ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveProjectIdx(idx);
-                  setActivePhotoIdx(0);
-                }}
+                onClick={() => jumpToSlide(idx, 0)}
               >
                 <span>{proj.code}</span>
                 <small>{proj.images.length} views</small>
@@ -179,7 +274,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
-          {/* Full-Width Unobstructed Project Hero Stage */}
+          {/* Clean Unobstructed Sliding Gallery Stage (Zero Overlays, Zero Crop/Blur) */}
           <div
             className="ps-hero-stage"
             role="button"
@@ -202,49 +297,29 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
               }
             }}
           >
-            <img
-              key={heroUrl}
-              src={heroUrl}
-              alt={`${currentProject.code} — ${currentHero?.label || currentProject.subtitle}`}
-              className="ps-hero-img"
-            />
-
-            {/* Top-Left Diagonal Gold Corner Badge */}
-            <div className="ps-corner-badge">
-              <div className="ps-corner-bar" aria-hidden="true" />
-              <div className="ps-corner-text">
-                <h3>{currentProject.code}</h3>
-                <span>{currentProject.subtitle}</span>
+            <div className="ps-hero-viewport">
+              <div
+                className="ps-hero-track"
+                style={{
+                  transform: `translate3d(-${trackSlideIdx * 100}%, 0, 0)`,
+                  transition: animateTrack
+                    ? 'transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)'
+                    : 'none',
+                }}
+              >
+                {slidesWithClone.map((slide) => (
+                  <div key={slide.key} className="ps-hero-slide">
+                    <img
+                      src={slide.image.image}
+                      alt={`${slide.project.code} — ${slide.image.label || slide.project.subtitle}`}
+                      className="ps-hero-img"
+                      decoding="async"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Top-Right Status & Quick Controls */}
-            <div className="ps-hero-actions" onClick={(e) => e.stopPropagation()}>
-              {currentHero?.label && <span className="ps-view-pill">{currentHero.label}</span>}
-              <span className="ps-count-pill">
-                {String(safePhotoIdx + 1).padStart(2, '0')} / {String(imageCount).padStart(2, '0')}
-              </span>
-              <button
-                type="button"
-                className="ps-icon-btn"
-                title={isPaused ? 'Resume 3s slide' : 'Pause auto-slide'}
-                aria-label={isPaused ? 'Resume 3s slide' : 'Pause auto-slide'}
-                onClick={() => setIsPaused((p) => !p)}
-              >
-                <i className={`fa ${isPaused ? 'fa-play' : 'fa-pause'}`} />
-              </button>
-              <button
-                type="button"
-                className="ps-icon-btn"
-                title="Open fullscreen view"
-                aria-label="Open fullscreen view"
-                onClick={() => setLightboxOpen(true)}
-              >
-                <i className="fa fa-expand" />
-              </button>
-            </div>
-
-            {/* Side Prev / Next Overlay Arrows */}
             <button
               type="button"
               className="ps-stage-arrow ps-stage-arrow--prev"
@@ -309,7 +384,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                     }}
                     type="button"
                     className={`ps-thumb-card ${idx === safePhotoIdx ? 'active' : ''}`}
-                    onClick={() => setActivePhotoIdx(idx)}
+                    onClick={() => jumpToSlide(safeProjectIdx, idx)}
                     aria-label={`View ${item.label || `photo ${idx + 1}`} of ${currentProject.code}`}
                   >
                     <div className="ps-thumb-media">
