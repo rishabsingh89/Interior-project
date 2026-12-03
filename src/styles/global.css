@@ -5902,7 +5902,7 @@ button {
 }
 
 .ps-container {
-  max-width: min(1080px, 94vw);
+  max-width: min(1300px, 95vw);
 }
 
 .ps-preview-wrap {
@@ -5987,8 +5987,8 @@ button {
 .ps-hero-stage {
   position: relative;
   width: 100%;
-  height: clamp(410px, 59vh, 515px);
-  padding: 18px 16px 16px;
+  height: clamp(450px, 65vh, 575px);
+  padding: 20px 18px 18px;
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -6026,7 +6026,7 @@ button {
   flex: 0 0 33.333333%;
   width: 33.333333%;
   height: 100%;
-  padding: 0 8px;
+  padding: 0 7px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -6065,28 +6065,30 @@ button {
 
 .ps-triptych-slide.is-side .ps-triptych-frame,
 .ps-duet-frame.is-side {
-  transform: scale(0.92);
-  opacity: 0.74;
-  border: 1px solid rgba(212, 175, 106, 0.34);
-  filter: saturate(0.92) brightness(0.86);
+  transform: scale(0.945);
+  opacity: 0.82;
+  border: 1px solid rgba(212, 175, 106, 0.4);
+  filter: saturate(0.95) brightness(0.9);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
 }
 
 .ps-triptych-slide.is-side .ps-triptych-frame:hover,
 .ps-duet-frame.is-side:hover {
-  transform: scale(0.95);
-  opacity: 0.95;
-  border-color: rgba(236, 198, 120, 0.7);
+  transform: scale(0.97);
+  opacity: 0.98;
+  border-color: rgba(236, 198, 120, 0.78);
   filter: none;
 }
 
 .ps-duet-grid {
   width: 100%;
+  max-width: 1020px;
+  margin: 0 auto;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 355px));
+  grid-template-columns: repeat(2, minmax(0, 480px));
   justify-content: center;
-  gap: 1.35rem;
+  gap: 1.5rem;
 }
 
 .ps-single-track {
@@ -6107,7 +6109,7 @@ button {
 }
 
 .ps-single-frame {
-  max-width: 420px;
+  max-width: 540px;
   border: 2px solid rgba(236, 198, 120, 0.85);
   box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
 }
@@ -6218,8 +6220,8 @@ button {
 }
 
 .ps-thumb-card {
-  flex: 0 0 114px;
-  width: 114px;
+  flex: 0 0 124px;
+  width: 124px;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -6585,15 +6587,19 @@ button {
     grid-template-columns: 1fr;
   }
   .ps-hero-stage {
-    height: clamp(360px, 58vh, 475px);
-    padding: 12px 14px;
+    height: clamp(380px, 60vh, 500px);
+    padding: 14px 14px;
+  }
+  .ps-duet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
   }
   .ps-single-frame {
-    max-width: 390px;
+    max-width: 440px;
   }
   .ps-thumb-card {
-    flex: 0 0 100px;
-    width: 100px;
+    flex: 0 0 106px;
+    width: 106px;
   }
 }
 
@@ -6622,7 +6628,7 @@ button {
     font-size: 0.76rem;
   }
   .ps-hero-stage {
-    height: clamp(340px, 58vh, 445px);
+    height: clamp(370px, 60vh, 470px);
     padding: 10px;
   }
   .ps-single-frame {
@@ -6647,8 +6653,8 @@ button {
     gap: 0.55rem;
   }
   .ps-thumb-card {
-    flex: 0 0 88px;
-    width: 88px;
+    flex: 0 0 92px;
+    width: 92px;
   }
   .ps-thumb-label {
     font-size: 0.63rem;
