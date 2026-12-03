@@ -11,7 +11,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
 
   const [activeProjectIdx, setActiveProjectIdx] = useState(0);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [isCompactLayout, setIsCompactLayout] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth <= 639 : false
@@ -105,15 +104,15 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     return undefined;
   }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, images, validProjects]);
 
-  // Auto-advance every 3 seconds across each image and smoothly into the next project
+  // Auto-advance every 3 seconds continuously regardless of mouse hover
   useEffect(() => {
-    if (projectCount === 0 || imageCount === 0 || isPaused || lightboxOpen) return undefined;
+    if (projectCount === 0 || imageCount === 0 || lightboxOpen) return undefined;
     const timer = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       handleAdvanceSlide();
     }, 3000);
     return () => clearInterval(timer);
-  }, [projectCount, imageCount, isPaused, lightboxOpen, handleAdvanceSlide]);
+  }, [projectCount, imageCount, lightboxOpen, handleAdvanceSlide]);
 
   useEffect(() => {
     const viewport = thumbsViewportRef.current;
@@ -233,11 +232,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
           </div>
         )}
 
-        <div
-          className="ps-showcase-card"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-        >
+        <div className="ps-showcase-card">
           {/* Premier Full-Width Architectural Showcase Stage (Zero Corner Clutter) */}
           <div
             className="ps-hero-stage"
@@ -389,7 +384,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
               <i className="fa fa-chevron-right" />
             </button>
 
-            {!isPaused && !lightboxOpen && (
+            {!lightboxOpen && (
               <div
                 key={`prog-${safeProjectIdx}-${safePhotoIdx}`}
                 className="ps-progress-line"
