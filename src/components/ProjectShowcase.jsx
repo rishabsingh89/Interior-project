@@ -9,36 +9,20 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     [projects]
   );
 
-  const allSlides = useMemo(() => {
-    const flattened = [];
-    validProjects.forEach((project, pIdx) => {
-      project.images.forEach((image, iIdx) => {
-        flattened.push({
-          key: `${project.id || pIdx}-${image.id || iIdx}-${pIdx}-${iIdx}`,
-          projectIdx: pIdx,
-          photoIdx: iIdx,
-          project,
-          image,
-        });
-      });
-    });
-    return flattened;
-  }, [validProjects]);
-
   const [activeProjectIdx, setActiveProjectIdx] = useState(0);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-  const [trackSlideIdx, setTrackSlideIdx] = useState(0);
-  const [animateTrack, setAnimateTrack] = useState(true);
   const [isPaused, setIsPaused] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [isCompactLayout, setIsCompactLayout] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 639 : false
+  );
+  const [landscapeFlags, setLandscapeFlags] = useState({});
 
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
   const touchStartX = useRef(0);
-  const wrapTimerRef = useRef(null);
 
   const projectCount = validProjects.length;
-  const totalSlides = allSlides.length;
   const safeProjectIdx = projectCount > 0 ? activeProjectIdx % projectCount : 0;
   const currentProject = projectCount > 0 ? validProjects[safeProjectIdx] : null;
   const images = currentProject?.images || [];
@@ -46,22 +30,14 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   const safePhotoIdx = imageCount > 0 ? activePhotoIdx % imageCount : 0;
   const currentHero = imageCount > 0 ? images[safePhotoIdx] : null;
 
-  const findGlobalSlideIndex = useCallback(
-    (pIdx, iIdx) => {
-      const idx = allSlides.findIndex((s) => s.projectIdx === pIdx && s.photoIdx === iIdx);
-      return idx >= 0 ? idx : 0;
-    },
-    [allSlides]
-  );
-
-  const clearWrapLoop = useCallback(() => {
-    if (wrapTimerRef.current) {
-      clearTimeout(wrapTimerRef.current);
-      wrapTimerRef.current = null;
-    }
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsCompactLayout(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
   }, []);
-
-  useEffect(() => clearWrapLoop, [clearWrapLoop]);
 
   useEffect(() => {
     if (safeProjectIdx !== activeProjectIdx) {
@@ -69,97 +45,50 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     }
   }, [safeProjectIdx, activeProjectIdx]);
 
-  const jumpToSlide = useCallback(
-    (pIdx, iIdx) => {
-      clearWrapLoop();
-      setAnimateTrack(true);
-      setActiveProjectIdx(pIdx);
-      setActivePhotoIdx(iIdx);
-      setTrackSlideIdx(findGlobalSlideIndex(pIdx, iIdx));
-    },
-    [clearWrapLoop, findGlobalSlideIndex]
-  );
+  const handleImageLoad = useCallback((url, e) => {
+    const img = e.currentTarget;
+    if (!url || !img?.naturalWidth || !img?.naturalHeight) return;
+    const wide = img.naturalWidth / img.naturalHeight >= 1.25;
+    setLandscapeFlags((prev) => (prev[url] === wide ? prev : { ...prev, [url]: wide }));
+  }, []);
+
+  const jumpToSlide = useCallback((pIdx, iIdx) => {
+    setActiveProjectIdx(pIdx);
+    setActivePhotoIdx(iIdx);
+  }, []);
 
   const handleAdvanceSlide = useCallback(() => {
-    if (projectCount === 0 || imageCount === 0 || totalSlides === 0) return;
-    clearWrapLoop();
+    if (projectCount === 0 || imageCount === 0) return;
 
     if (safePhotoIdx + 1 < imageCount) {
-      const nextPhoto = safePhotoIdx + 1;
-      setAnimateTrack(true);
-      setActivePhotoIdx(nextPhoto);
-      setTrackSlideIdx(findGlobalSlideIndex(safeProjectIdx, nextPhoto));
+      setActivePhotoIdx(safePhotoIdx + 1);
       return;
     }
 
-    if (projectCount > 1 && safeProjectIdx + 1 < projectCount) {
-      const nextProject = safeProjectIdx + 1;
-      setAnimateTrack(true);
-      setActiveProjectIdx(nextProject);
+    if (projectCount > 1) {
+      setActiveProjectIdx((safeProjectIdx + 1) % projectCount);
       setActivePhotoIdx(0);
-      setTrackSlideIdx(findGlobalSlideIndex(nextProject, 0));
-      return;
-    }
-
-    // Completed final image of final project: glide forward smoothly onto cloned slide 0, then reset invisibly
-    if (totalSlides > 1) {
-      setAnimateTrack(true);
-      setActiveProjectIdx(0);
-      setActivePhotoIdx(0);
-      setTrackSlideIdx(totalSlides);
-
-      wrapTimerRef.current = setTimeout(() => {
-        setAnimateTrack(false);
-        setTrackSlideIdx(0);
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            setAnimateTrack(true);
-          });
-        });
-      }, 900);
     } else {
       setActivePhotoIdx(0);
-      setTrackSlideIdx(0);
     }
-  }, [
-    projectCount,
-    imageCount,
-    totalSlides,
-    clearWrapLoop,
-    safePhotoIdx,
-    safeProjectIdx,
-    findGlobalSlideIndex,
-  ]);
+  }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx]);
 
   const handlePrevSlide = useCallback(() => {
-    if (projectCount === 0 || imageCount === 0 || totalSlides === 0) return;
-    clearWrapLoop();
-    setAnimateTrack(true);
+    if (projectCount === 0 || imageCount === 0) return;
 
     if (safePhotoIdx > 0) {
-      const prevPhoto = safePhotoIdx - 1;
-      setActivePhotoIdx(prevPhoto);
-      setTrackSlideIdx(findGlobalSlideIndex(safeProjectIdx, prevPhoto));
-    } else {
+      setActivePhotoIdx(safePhotoIdx - 1);
+    } else if (projectCount > 1) {
       const prevProjIdx = (safeProjectIdx - 1 + projectCount) % projectCount;
       const prevProjImages = validProjects[prevProjIdx]?.images || [];
-      const prevPhoto = Math.max(0, prevProjImages.length - 1);
       setActiveProjectIdx(prevProjIdx);
-      setActivePhotoIdx(prevPhoto);
-      setTrackSlideIdx(findGlobalSlideIndex(prevProjIdx, prevPhoto));
+      setActivePhotoIdx(Math.max(0, prevProjImages.length - 1));
+    } else {
+      setActivePhotoIdx(imageCount - 1);
     }
-  }, [
-    projectCount,
-    imageCount,
-    totalSlides,
-    clearWrapLoop,
-    safePhotoIdx,
-    safeProjectIdx,
-    validProjects,
-    findGlobalSlideIndex,
-  ]);
+  }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, validProjects]);
 
-  // Auto-advance every 3 seconds through each view and across all projects smoothly
+  // Auto-advance every 3 seconds across each image and smoothly into the next project
   useEffect(() => {
     if (projectCount === 0 || imageCount === 0 || isPaused || lightboxOpen) return undefined;
     const timer = setInterval(handleAdvanceSlide, 3000);
@@ -195,6 +124,23 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     };
   }, [lightboxOpen, imageCount, handleAdvanceSlide, handlePrevSlide]);
 
+  const activeIsWideLandscape = Boolean(currentHero?.image && landscapeFlags[currentHero.image]);
+  const useTriptych = !isCompactLayout && imageCount >= 3 && !activeIsWideLandscape;
+  const useDuet = !isCompactLayout && imageCount === 2 && !activeIsWideLandscape;
+
+  const triptychSlides = useMemo(() => {
+    if (!useTriptych) return [];
+    const last = images[images.length - 1];
+    const first = images[0];
+    const second = images[1];
+    return [
+      { item: last, origIdx: images.length - 1, key: `pre-${last.id || 'last'}` },
+      ...images.map((item, idx) => ({ item, origIdx: idx, key: `main-${item.id || idx}` })),
+      { item: first, origIdx: 0, key: `post-0-${first.id || 'first'}` },
+      { item: second, origIdx: 1, key: `post-1-${second.id || 'second'}` },
+    ];
+  }, [useTriptych, images]);
+
   if (projectCount === 0) {
     if (previewMode) return null;
     return (
@@ -217,8 +163,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
       </section>
     );
   }
-
-  const slidesWithClone = totalSlides > 1 ? [...allSlides, { ...allSlides[0], key: 'loop-clone-0' }] : allSlides;
 
   return (
     <section
@@ -274,13 +218,9 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
-          {/* Clean Unobstructed Sliding Gallery Stage (Zero Overlays, Zero Crop/Blur) */}
+          {/* Premier Full-Width Architectural Showcase Stage (Zero Corner Clutter) */}
           <div
             className="ps-hero-stage"
-            role="button"
-            tabIndex={0}
-            aria-label={`View ${currentProject.code} fullscreen`}
-            onClick={() => setLightboxOpen(true)}
             onTouchStart={(e) => {
               touchStartX.current = e.touches[0].clientX;
             }}
@@ -290,34 +230,113 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                 diff > 0 ? handleAdvanceSlide() : handlePrevSlide();
               }
             }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setLightboxOpen(true);
-              }
-            }}
           >
-            <div className="ps-hero-viewport">
-              <div
-                className="ps-hero-track"
-                style={{
-                  transform: `translate3d(-${trackSlideIdx * 100}%, 0, 0)`,
-                  transition: animateTrack
-                    ? 'transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)'
-                    : 'none',
-                }}
-              >
-                {slidesWithClone.map((slide) => (
-                  <div key={slide.key} className="ps-hero-slide">
-                    <img
-                      src={slide.image.image}
-                      alt={`${slide.project.code} — ${slide.image.label || slide.project.subtitle}`}
-                      className="ps-hero-img"
-                      decoding="async"
-                    />
-                  </div>
-                ))}
-              </div>
+            <div key={currentProject.id} className="ps-hero-viewport ps-project-reveal">
+              {useTriptych ? (
+                <div
+                  className="ps-triptych-track"
+                  style={{
+                    transform: `translate3d(-${safePhotoIdx * 33.333333}%, 0, 0)`,
+                  }}
+                >
+                  {triptychSlides.map((slot, slotIndex) => {
+                    const isCenter = slotIndex === safePhotoIdx + 1;
+                    const isLeftFlank = slotIndex === safePhotoIdx;
+                    const isRightFlank = slotIndex === safePhotoIdx + 2;
+
+                    return (
+                      <div
+                        key={slot.key}
+                        className={`ps-triptych-slide ${isCenter ? 'is-center' : 'is-side'}`}
+                      >
+                        <button
+                          type="button"
+                          className="ps-triptych-frame"
+                          onClick={() => {
+                            if (isCenter) {
+                              setLightboxOpen(true);
+                            } else if (isLeftFlank) {
+                              handlePrevSlide();
+                            } else if (isRightFlank) {
+                              handleAdvanceSlide();
+                            } else {
+                              setActivePhotoIdx(slot.origIdx);
+                            }
+                          }}
+                          aria-label={
+                            isCenter
+                              ? `View ${slot.item.label || currentProject.code} fullscreen`
+                              : `Select ${slot.item.label || `view ${slot.origIdx + 1}`}`
+                          }
+                        >
+                          <img
+                            src={slot.item.image}
+                            alt={`${currentProject.code} — ${slot.item.label || currentProject.subtitle}`}
+                            className="ps-frame-img"
+                            onLoad={(e) => handleImageLoad(slot.item.image, e)}
+                            decoding="async"
+                          />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : useDuet ? (
+                <div className="ps-duet-grid">
+                  {images.map((item, idx) => {
+                    const isActive = idx === safePhotoIdx;
+                    return (
+                      <button
+                        key={item.id || `${currentProject.id}-${idx}`}
+                        type="button"
+                        className={`ps-duet-frame ${isActive ? 'is-center' : 'is-side'}`}
+                        onClick={() => {
+                          if (isActive) {
+                            setLightboxOpen(true);
+                          } else {
+                            setActivePhotoIdx(idx);
+                          }
+                        }}
+                        aria-label={`View ${item.label || currentProject.code}`}
+                      >
+                        <img
+                          src={item.image}
+                          alt={`${currentProject.code} — ${item.label || currentProject.subtitle}`}
+                          className="ps-frame-img"
+                          onLoad={(e) => handleImageLoad(item.image, e)}
+                          decoding="async"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div
+                  className="ps-single-track"
+                  style={{
+                    transform: `translate3d(-${safePhotoIdx * 100}%, 0, 0)`,
+                  }}
+                >
+                  {images.map((item, idx) => (
+                    <div key={item.id || `${currentProject.id}-${idx}`} className="ps-single-slide">
+                      <button
+                        type="button"
+                        className={`ps-single-frame ${activeIsWideLandscape ? 'is-wide' : ''}`}
+                        onClick={() => setLightboxOpen(true)}
+                        aria-label={`View ${item.label || currentProject.code} fullscreen`}
+                      >
+                        <img
+                          src={item.image}
+                          alt={`${currentProject.code} — ${item.label || currentProject.subtitle}`}
+                          className="ps-frame-img"
+                          onLoad={(e) => handleImageLoad(item.image, e)}
+                          decoding="async"
+                        />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <button
