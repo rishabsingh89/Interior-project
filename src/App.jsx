@@ -18,7 +18,6 @@ import Projects from './components/Projects';
 import Process from './components/Process';
 import Pricing from './components/Pricing';
 import WhyChooseUs from './components/WhyChooseUs';
-import Standards from './components/Standards';
 import EnquirySection from './components/EnquirySection';
 import Footer from './components/Footer';
 import DetailModal from './components/DetailModal';
@@ -290,7 +289,6 @@ export default function App() {
             <Process />
             <Pricing onSelectPackage={handleSelectPreset} />
             <WhyChooseUs />
-            <Standards />
             <EnquirySection
               selectedPackage={selectedPackage}
               enquiryPrefill={enquiryPrefill}
