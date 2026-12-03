@@ -5,9 +5,15 @@ import {
   loadLatestProjects,
   saveCloudProjects,
 } from './data/latestProjectsStore';
+import {
+  DEFAULT_SHOWCASE_PROJECTS,
+  loadShowcaseProjects,
+  saveShowcaseProjects,
+} from './data/showcaseProjectsStore';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import LatestProjects from './components/LatestProjects';
+import ProjectShowcase from './components/ProjectShowcase';
 import Services from './components/Services';
 import Projects from './components/Projects';
 import Process from './components/Process';
@@ -55,12 +61,18 @@ export default function App() {
   const [modal, setModal] = useState(null);
   const [showBackTop, setShowBackTop] = useState(false);
   const [latestProjects, setLatestProjects] = useState(DEFAULT_LATEST_PROJECTS);
+  const [showcaseProjects, setShowcaseProjects] = useState(DEFAULT_SHOWCASE_PROJECTS);
 
   useEffect(() => {
     let mounted = true;
     loadLatestProjects().then((stored) => {
       if (mounted && Array.isArray(stored)) {
         setLatestProjects(stored);
+      }
+    });
+    loadShowcaseProjects().then((storedShowcase) => {
+      if (mounted && Array.isArray(storedShowcase)) {
+        setShowcaseProjects(storedShowcase);
       }
     });
     const onSynced = (e) => {
@@ -81,6 +93,15 @@ export default function App() {
     const saved = await saveCloudProjects(nextList, passwordOverride);
     if (Array.isArray(saved?.projects)) {
       setLatestProjects(saved.projects);
+    }
+    return saved;
+  }, []);
+
+  const handleUpdateShowcaseProjects = useCallback(async (nextList, passwordOverride) => {
+    setShowcaseProjects(nextList);
+    const saved = await saveShowcaseProjects(nextList, passwordOverride);
+    if (Array.isArray(saved?.projects)) {
+      setShowcaseProjects(saved.projects);
     }
     return saved;
   }, []);
@@ -224,9 +245,12 @@ export default function App() {
         {activePage === 'admin' && (
           <AdminDashboard
             projects={latestProjects}
+            showcaseProjects={showcaseProjects}
             onUpdateProjects={handleUpdateLatestProjects}
+            onUpdateShowcaseProjects={handleUpdateShowcaseProjects}
             onBackHome={() => openPage('home')}
             onViewLatestSection={() => navigateHomeSection('latest-projects')}
+            onViewShowcaseSection={() => navigateHomeSection('project-portfolios')}
           />
         )}
 
@@ -258,6 +282,7 @@ export default function App() {
           <>
             <Hero onOpenPage={openPage} />
             <LatestProjects projects={latestProjects} />
+            <ProjectShowcase projects={showcaseProjects} />
             <Services
               onOpenService={(data) => setModal({ type: 'service', data })}
               onOpenPage={openPage}

@@ -12,6 +12,8 @@ import {
   uploadProjectFile,
   verifyAdminCredentials,
 } from '../data/latestProjectsStore';
+import { extractImagesFromClipboardData } from '../data/showcaseProjectsStore';
+import ShowcaseProjectBuilder from './ShowcaseProjectBuilder';
 
 function getVisibleCount(width) {
   if (width >= 1024) return 4;
@@ -21,11 +23,15 @@ function getVisibleCount(width) {
 
 export default function AdminDashboard({
   projects,
+  showcaseProjects = [],
   onUpdateProjects,
+  onUpdateShowcaseProjects,
   onBackHome,
   onViewLatestSection,
+  onViewShowcaseSection,
 }) {
   const [isVerified, setIsVerified] = useState(() => isAdminSessionActive());
+  const [activeTab, setActiveTab] = useState('showcase');
 
   const [email, setEmail] = useState('abhimanyu@efivestudio.in');
   const [password, setPassword] = useState('');
@@ -411,6 +417,11 @@ export default function AdminDashboard({
               <span className="admin-verified-pill">
                 <i className="fa fa-check-circle" /> abhimanyu@efivestudio.in
               </span>
+              {onViewShowcaseSection && (
+                <button type="button" className="calc-back-btn" onClick={onViewShowcaseSection}>
+                  <i className="fa fa-layer-group" /> View Project Portfolios
+                </button>
+              )}
               <button type="button" className="calc-back-btn" onClick={onViewLatestSection}>
                 <i className="fa fa-eye" /> View Live Carousel
               </button>
@@ -421,13 +432,13 @@ export default function AdminDashboard({
           </div>
 
           <div className="admin-hero-copy">
-            <span className="section-label light">Admin Dashboard · Gallery Manager</span>
+            <span className="section-label light">Admin Dashboard · Project Portfolio &amp; Gallery Manager</span>
             <h1 className="calc-hero-title">
-              Our Latest <em>Project</em>
+              Our Latest <em>Projects</em>
             </h1>
             <p className="calc-hero-sub">
-              Upload project photographs straight from your Desktop, Downloads, or Drive folders. Photos display full
-              frame in a 4-column row sliding smoothly from right to left.
+              Create structured portfolios (Project 01, 02...) with a Big Hero Image on top and scrolling room thumbnails
+              below, or manage the 4-column studio reel.
             </p>
           </div>
         </div>
@@ -436,65 +447,109 @@ export default function AdminDashboard({
       {/* Main Dashboard Workspace */}
       <section className="admin-workspace">
         <div className="container lp-container">
-          {/* Upload Panel */}
-          <div className="admin-upload-panel">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="team-file-input"
-              aria-label="Upload project images"
-              onChange={(e) => {
-                processFiles(e.target.files);
-                e.target.value = '';
+          <div className="admin-mode-tabs" role="tablist" aria-label="Admin workspace mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'showcase'}
+              className={`admin-mode-tab ${activeTab === 'showcase' ? 'active' : ''}`}
+              onClick={() => setActiveTab('showcase')}
+            >
+              <i className="fa fa-layer-group" /> Showcase Projects Builder (Project 01, 02...) · {showcaseProjects.length}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'latest'}
+              className={`admin-mode-tab ${activeTab === 'latest' ? 'active' : ''}`}
+              onClick={() => setActiveTab('latest')}
+            >
+              <i className="fa fa-images" /> Individual Photos Carousel ({count})
+            </button>
+          </div>
+
+          {activeTab === 'showcase' ? (
+            <ShowcaseProjectBuilder
+              showcaseProjects={showcaseProjects}
+              existingLibrary={projects}
+              passwordFallback={password}
+              onSaveShowcaseProjects={onUpdateShowcaseProjects}
+              onViewShowcaseSection={onViewShowcaseSection || onViewLatestSection}
+              onAuthError={() => {
+                clearStoredAdminSession();
+                setIsVerified(false);
+                setAuthError('Admin session expired. Please verify password again to sync changes.');
               }}
             />
+          ) : (
+            <>
+              {/* Upload Panel */}
+              <div className="admin-upload-panel">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="team-file-input"
+                  aria-label="Upload project images"
+                  onChange={(e) => {
+                    processFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
 
-            <div
-              role="button"
-              tabIndex={0}
-              className={`admin-dropzone ${isDragging ? 'dragging' : ''}`}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDragging(true);
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDragging(false);
-                processFiles(e.dataTransfer.files);
-              }}
-            >
-              <div className="admin-dropzone-icon">
-                <i className={`fa ${isUploading ? 'fa-spinner fa-spin' : 'fa-cloud-upload-alt'}`} />
-              </div>
-              <h3>{isUploading ? 'Uploading Project Images...' : 'Upload Images for Our Latest Project'}</h3>
-              <p>
-                Click here to open your Desktop / Downloads / Drive folders, or drag &amp; drop multiple images at once.
-              </p>
-              <span className="admin-browse-pill">
-                <i className="fa fa-folder-open" /> Browse &amp; Upload Photos
-              </span>
-            </div>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className={`admin-dropzone ${isDragging ? 'dragging' : ''}`}
+                  onClick={() => fileInputRef.current?.click()}
+                  onPaste={(e) => {
+                    const files = extractImagesFromClipboardData(e.clipboardData);
+                    if (files.length > 0) {
+                      e.preventDefault();
+                      processFiles(files);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDragging(false);
+                    processFiles(e.dataTransfer.files);
+                  }}
+                >
+                  <div className="admin-dropzone-icon">
+                    <i className={`fa ${isUploading ? 'fa-spinner fa-spin' : 'fa-cloud-upload-alt'}`} />
+                  </div>
+                  <h3>{isUploading ? 'Uploading Project Images...' : 'Upload Images for Our Latest Project'}</h3>
+                  <p>
+                    Click here to browse Desktop / Downloads / Drive folders, paste copied photos (Ctrl+V), or drag &amp;
+                    drop multiple images at once.
+                  </p>
+                  <span className="admin-browse-pill">
+                    <i className="fa fa-folder-open" /> Browse &amp; Upload Photos
+                  </span>
+                </div>
 
-            {statusMessage && (
-              <div className="admin-status-banner">
-                <i className="fa fa-check-circle" />
-                <span>{statusMessage}</span>
-                <button type="button" onClick={onViewLatestSection}>
-                  Preview on Site →
-                </button>
+                {statusMessage && (
+                  <div className="admin-status-banner">
+                    <i className="fa fa-check-circle" />
+                    <span>{statusMessage}</span>
+                    <button type="button" onClick={onViewLatestSection}>
+                      Preview on Site →
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
           {/* Active 4-Column Sliding Gallery */}
           <div className="admin-gallery-header">
@@ -686,6 +741,8 @@ export default function AdminDashboard({
                   <i className="fa fa-chevron-right" />
                 </button>
               </div>
+            </>
+          )}
             </>
           )}
         </div>

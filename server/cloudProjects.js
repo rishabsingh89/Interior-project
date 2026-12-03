@@ -3,6 +3,7 @@ import { get, put } from '@vercel/blob';
 import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
 
 export const INDEX_BLOB_PATH = 'latest-projects.json';
+export const SHOWCASE_BLOB_PATH = 'showcase-projects.json';
 export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AbhimanyuE5';
 
 const MIME_TO_EXT = {
@@ -109,14 +110,49 @@ export function normalizeProjectsList(items) {
   return normalized;
 }
 
-export async function readCloudProjects(tokenOverride) {
+export function normalizeShowcaseList(items) {
+  if (!Array.isArray(items)) return [];
+  const normalized = [];
+
+  for (let i = 0; i < items.length; i += 1) {
+    const project = items[i];
+    if (!project || typeof project !== 'object') continue;
+    const rawImages = Array.isArray(project.images) ? project.images : [];
+    const seen = new Set();
+    const images = [];
+
+    for (let j = 0; j < rawImages.length; j += 1) {
+      const entry = rawImages[j];
+      const imageUrl = typeof entry === 'string' ? entry.trim() : String(entry?.image || '').trim();
+      if (!imageUrl || seen.has(imageUrl)) continue;
+      seen.add(imageUrl);
+      images.push({
+        id: sanitizeId(entry?.id || `sc-img-${i + 1}-${j + 1}`),
+        image: imageUrl,
+        label: String(entry?.label || '').trim(),
+      });
+    }
+
+    if (images.length === 0) continue;
+    normalized.push({
+      id: sanitizeId(project.id || `sc-proj-${i + 1}`),
+      code: String(project.code || `Project ${String(normalized.length + 1).padStart(2, '0')}`).trim(),
+      subtitle: String(project.subtitle || 'Interior Design').trim(),
+      images,
+    });
+  }
+
+  return normalized;
+}
+
+export async function readCloudJson(blobPath, normalizer, tokenOverride) {
   const token = getBlobToken(tokenOverride);
   if (!token) {
     return { projects: [], initialized: false, cloudConfigured: false };
   }
 
   try {
-    const result = await get(INDEX_BLOB_PATH, {
+    const result = await get(blobPath, {
       access: 'public',
       useCache: false,
       token,
@@ -129,7 +165,7 @@ export async function readCloudProjects(tokenOverride) {
     const rawText = await new Response(result.stream).text();
     const parsed = JSON.parse(rawText);
     return {
-      projects: normalizeProjectsList(parsed),
+      projects: normalizer(parsed),
       initialized: true,
       cloudConfigured: true,
     };
@@ -141,13 +177,13 @@ export async function readCloudProjects(tokenOverride) {
   }
 }
 
-export async function writeCloudProjects(projects, tokenOverride) {
+export async function writeCloudJson(blobPath, items, normalizer, tokenOverride) {
   const token = getBlobToken(tokenOverride);
   if (!token) {
     throw new Error('BLOB_READ_WRITE_TOKEN is not configured');
   }
-  const normalized = normalizeProjectsList(projects);
-  const blob = await put(INDEX_BLOB_PATH, JSON.stringify(normalized, null, 2), {
+  const normalized = normalizer(items);
+  const blob = await put(blobPath, JSON.stringify(normalized, null, 2), {
     access: 'public',
     allowOverwrite: true,
     addRandomSuffix: false,
@@ -156,6 +192,68 @@ export async function writeCloudProjects(projects, tokenOverride) {
     token,
   });
   return { projects: normalized, blob };
+}
+
+export function readCloudProjects(tokenOverride) {
+  return readCloudJson(INDEX_BLOB_PATH, normalizeProjectsList, tokenOverride);
+}
+
+export function writeCloudProjects(projects, tokenOverride) {
+  return writeCloudJson(INDEX_BLOB_PATH, projects, normalizeProjectsList, tokenOverride);
+}
+
+export function readCloudShowcaseProjects(tokenOverride) {
+  return readCloudJson(SHOWCASE_BLOB_PATH, normalizeShowcaseList, tokenOverride);
+}
+
+export function writeCloudShowcaseProjects(projects, tokenOverride) {
+  return writeCloudJson(SHOWCASE_BLOB_PATH, projects, normalizeShowcaseList, tokenOverride);
+}
+
+export async function handleCollectionRequest({ req, res, readFn, writeFn, expectedPassword }) {
+  try {
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const result = await readFn();
+      if (req.method === 'HEAD') {
+        res.statusCode = 200;
+        res.end();
+        return;
+      }
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'PUT' || req.method === 'POST') {
+      if (!isAdminAuthorized(req, expectedPassword)) {
+        sendJson(res, 401, { error: 'Unauthorized admin request' });
+        return;
+      }
+
+      const body = await readRequestJson(req);
+      if (!body || !Array.isArray(body.projects)) {
+        sendJson(res, 400, { error: 'Invalid projects payload' });
+        return;
+      }
+
+      const saved = await writeFn(body.projects);
+      sendJson(res, 200, {
+        projects: saved.projects,
+        initialized: true,
+        cloudConfigured: true,
+      });
+      return;
+    }
+
+    sendJson(res, 405, { error: 'Method not allowed' });
+  } catch (err) {
+    sendJson(res, 500, { error: err?.message || 'Cloud storage error' });
+  }
 }
 
 export async function uploadImageBufferToCloud({

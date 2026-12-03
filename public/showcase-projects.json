@@ -1,0 +1,115 @@
+[
+  {
+    "id": "sc-proj-01",
+    "code": "Project 01",
+    "subtitle": "Architecture & Interior Design",
+    "images": [
+      {
+        "id": "sc-01-main",
+        "image": "/projects/proj-1796232817936-qoss5.jpg",
+        "label": "Main Elevation"
+      },
+      {
+        "id": "sc-01-living",
+        "image": "/projects/proj-1796232817953-hewom.jpg",
+        "label": "Living Area"
+      },
+      {
+        "id": "sc-01-bed1",
+        "image": "/projects/proj-1796232817944-ntx1m.jpg",
+        "label": "Master Bedroom"
+      },
+      {
+        "id": "sc-01-bed2",
+        "image": "/projects/proj-1796232817949-0yfjm.jpg",
+        "label": "Suite Interior"
+      },
+      {
+        "id": "sc-01-porch",
+        "image": "/projects/proj-1796232817951-1wuvb.jpg",
+        "label": "Entrance Porch"
+      },
+      {
+        "id": "sc-01-garden",
+        "image": "/projects/proj-1796232817958-2j1bd.jpg",
+        "label": "Garden View"
+      },
+      {
+        "id": "sc-01-courtyard",
+        "image": "/projects/proj-1796232817956-t2yx0.jpg",
+        "label": "Courtyard Facade"
+      }
+    ]
+  },
+  {
+    "id": "sc-proj-02",
+    "code": "Project 02",
+    "subtitle": "Louvered Timber Residence",
+    "images": [
+      {
+        "id": "sc-02-main",
+        "image": "/projects/proj-1796232744220-10maj.png",
+        "label": "Front Elevation"
+      },
+      {
+        "id": "sc-02-human",
+        "image": "/projects/proj-1796232744207-rmcas.png",
+        "label": "Human Eye View"
+      },
+      {
+        "id": "sc-02-birds",
+        "image": "/projects/proj-1796232744205-q91vb.png",
+        "label": "Birds Eye View"
+      },
+      {
+        "id": "sc-02-worms",
+        "image": "/projects/proj-1796232744201-54i6q.png",
+        "label": "Worms Eye View"
+      },
+      {
+        "id": "sc-02-closer",
+        "image": "/projects/proj-1796232744210-hy9e0.png",
+        "label": "Facade Detail"
+      }
+    ]
+  },
+  {
+    "id": "sc-proj-03",
+    "code": "Project 03",
+    "subtitle": "Residence 06 · Dusk Facade",
+    "images": [
+      {
+        "id": "sc-03-main",
+        "image": "/projects/proj-1796232849683-gqpj9.png",
+        "label": "Dusk Elevation"
+      },
+      {
+        "id": "sc-03-louver",
+        "image": "/projects/proj-1796232849701-vzu7c.png",
+        "label": "Timber Louvers"
+      },
+      {
+        "id": "sc-03-detail",
+        "image": "/projects/proj-1796232849713-sgd5k.png",
+        "label": "Brick & Cladding"
+      }
+    ]
+  },
+  {
+    "id": "sc-proj-04",
+    "code": "Project 04",
+    "subtitle": "Brick Jali Concrete Villa",
+    "images": [
+      {
+        "id": "sc-04-main",
+        "image": "/projects/proj-1796232878256-jylfi.png",
+        "label": "Aerial Street View"
+      },
+      {
+        "id": "sc-04-front",
+        "image": "/projects/proj-1796232878243-hwjds.png",
+        "label": "Jali Facade"
+      }
+    ]
+  }
+]

@@ -7,13 +7,16 @@ import {
   createClientImageUploadToken,
   isAdminAuthorized,
   normalizeProjectsList,
+  normalizeShowcaseList,
   parseDataUrl,
   readCloudProjects,
+  readCloudShowcaseProjects,
   readRequestBuffer,
   readRequestJson,
   sendJson,
   uploadImageBufferToCloud,
   writeCloudProjects,
+  writeCloudShowcaseProjects,
 } from './server/cloudProjects.js';
 
 function createLocalProjectSyncPlugin(env) {
@@ -22,21 +25,80 @@ function createLocalProjectSyncPlugin(env) {
   const publicDir = path.resolve(process.cwd(), 'public');
   const projectsDir = path.join(publicDir, 'projects');
   const manifestPath = path.join(publicDir, 'latest-projects.json');
+  const showcaseManifestPath = path.join(publicDir, 'showcase-projects.json');
 
-  async function readDiskManifest() {
+  async function readDiskFile(filePath, normalizer) {
     try {
-      const raw = await fs.readFile(manifestPath, 'utf8');
-      return normalizeProjectsList(JSON.parse(raw));
+      const raw = await fs.readFile(filePath, 'utf8');
+      return normalizer(JSON.parse(raw));
     } catch {
       return [];
     }
   }
 
-  async function writeDiskManifest(projects) {
+  async function writeDiskFile(filePath, items, normalizer) {
     await fs.mkdir(publicDir, { recursive: true });
-    const normalized = normalizeProjectsList(projects);
-    await fs.writeFile(manifestPath, JSON.stringify(normalized, null, 2), 'utf8');
+    const normalized = normalizer(items);
+    await fs.writeFile(filePath, JSON.stringify(normalized, null, 2), 'utf8');
     return normalized;
+  }
+
+  function readDiskManifest() {
+    return readDiskFile(manifestPath, normalizeProjectsList);
+  }
+
+  function writeDiskManifest(projects) {
+    return writeDiskFile(manifestPath, projects, normalizeProjectsList);
+  }
+
+  async function handleLocalCollection(req, res, { filePath, normalizer, readCloud, writeCloud }) {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      if (blobToken) {
+        try {
+          const cloud = await readCloud(blobToken);
+          if (cloud.initialized || cloud.projects.length > 0) {
+            sendJson(res, 200, cloud);
+            return;
+          }
+        } catch {
+          // Offline or transient cloud read failure — fall back to disk manifest
+        }
+      }
+      const diskProjects = await readDiskFile(filePath, normalizer);
+      sendJson(res, 200, {
+        projects: diskProjects,
+        initialized: diskProjects.length > 0,
+        cloudConfigured: Boolean(blobToken),
+      });
+      return;
+    }
+
+    if (req.method === 'PUT' || req.method === 'POST') {
+      if (!isAdminAuthorized(req, adminPassword)) {
+        sendJson(res, 401, { error: 'Unauthorized admin request' });
+        return;
+      }
+      const body = await readRequestJson(req);
+      if (!body || !Array.isArray(body.projects)) {
+        sendJson(res, 400, { error: 'Invalid projects payload' });
+        return;
+      }
+      const diskList = await writeDiskFile(filePath, body.localProjects || body.projects, normalizer);
+      if (blobToken) {
+        const saved = await writeCloud(body.projects, blobToken);
+        sendJson(res, 200, {
+          projects: saved.projects,
+          initialized: true,
+          cloudConfigured: true,
+        });
+        return;
+      }
+      sendJson(res, 200, {
+        projects: diskList,
+        initialized: true,
+        cloudConfigured: false,
+      });
+    }
   }
 
   async function saveImageToDiskAndCloud({ id, buffer, contentType, fileName }) {
@@ -95,54 +157,23 @@ function createLocalProjectSyncPlugin(env) {
 
         try {
           if (pathname === '/api/projects') {
-            if (req.method === 'GET' || req.method === 'HEAD') {
-              if (blobToken) {
-                try {
-                  const cloud = await readCloudProjects(blobToken);
-                  if (cloud.initialized || cloud.projects.length > 0) {
-                    sendJson(res, 200, cloud);
-                    return;
-                  }
-                } catch {
-                  // Offline or transient cloud read failure — fall back to disk manifest
-                }
-              }
-              const diskProjects = await readDiskManifest();
-              sendJson(res, 200, {
-                projects: diskProjects,
-                initialized: diskProjects.length > 0,
-                cloudConfigured: Boolean(blobToken),
-              });
-              return;
-            }
+            await handleLocalCollection(req, res, {
+              filePath: manifestPath,
+              normalizer: normalizeProjectsList,
+              readCloud: readCloudProjects,
+              writeCloud: writeCloudProjects,
+            });
+            return;
+          }
 
-            if (req.method === 'PUT' || req.method === 'POST') {
-              if (!isAdminAuthorized(req, adminPassword)) {
-                sendJson(res, 401, { error: 'Unauthorized admin request' });
-                return;
-              }
-              const body = await readRequestJson(req);
-              if (!body || !Array.isArray(body.projects)) {
-                sendJson(res, 400, { error: 'Invalid projects payload' });
-                return;
-              }
-              const diskList = await writeDiskManifest(body.localProjects || body.projects);
-              if (blobToken) {
-                const saved = await writeCloudProjects(body.projects, blobToken);
-                sendJson(res, 200, {
-                  projects: saved.projects,
-                  initialized: true,
-                  cloudConfigured: true,
-                });
-                return;
-              }
-              sendJson(res, 200, {
-                projects: diskList,
-                initialized: true,
-                cloudConfigured: false,
-              });
-              return;
-            }
+          if (pathname === '/api/showcase-projects') {
+            await handleLocalCollection(req, res, {
+              filePath: showcaseManifestPath,
+              normalizer: normalizeShowcaseList,
+              readCloud: readCloudShowcaseProjects,
+              writeCloud: writeCloudShowcaseProjects,
+            });
+            return;
           }
 
           if (pathname === '/api/upload-token' && req.method === 'POST') {
