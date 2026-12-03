@@ -15,7 +15,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [portraitByUrl, setPortraitByUrl] = useState({});
   const [windowWidth, setWindowWidth] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1280
   );
@@ -109,34 +108,42 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   }, [lightboxOpen, imageCount, handleAdvanceSlide, handlePrevSlide]);
 
   if (projectCount === 0) {
-    return null;
+    if (previewMode) return null;
+    return (
+      <section id="latest-projects" className="section-pad ps-section">
+        <div className="container ps-container">
+          <div className="ps-section-header">
+            <div>
+              <span className="section-label">Selected Works</span>
+              <h2 className="section-title ps-title">
+                Our Latest <em>Project</em>
+              </h2>
+            </div>
+          </div>
+          <div className="lp-empty-state">
+            <i className="fa fa-layer-group" />
+            <h3>No Projects Published Yet</h3>
+            <p>Upload photos inside Admin Dashboard to display Project 01 here.</p>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   const heroUrl = currentHero?.image || '';
-  const isHeroPortrait = Boolean(portraitByUrl[heroUrl]);
-
-  const handleHeroImgLoad = (e) => {
-    const img = e.currentTarget;
-    if (!img || !img.naturalHeight) return;
-    const ratio = img.naturalWidth / img.naturalHeight;
-    const portrait = ratio < 1.12;
-    setPortraitByUrl((prev) =>
-      prev[heroUrl] === portrait ? prev : { ...prev, [heroUrl]: portrait }
-    );
-  };
 
   return (
     <section
-      id={previewMode ? undefined : 'project-portfolios'}
+      id={previewMode ? undefined : 'latest-projects'}
       className={previewMode ? 'ps-preview-wrap' : 'section-pad ps-section'}
     >
       <div className={previewMode ? 'ps-preview-inner' : 'container ps-container'}>
         {!previewMode && (
           <div className="ps-section-header">
             <div>
-              <span className="section-label">Complete Project Walkthrough</span>
+              <span className="section-label">Selected Works</span>
               <h2 className="section-title ps-title">
-                Signature <em>Project Portfolios</em>
+                Our Latest <em>Project</em>
               </h2>
             </div>
 
@@ -199,20 +206,11 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
               }
             }}
           >
-            {isHeroPortrait && (
-              <img
-                src={heroUrl}
-                alt=""
-                aria-hidden="true"
-                className="ps-hero-bg-blur"
-              />
-            )}
             <img
               key={heroUrl}
               src={heroUrl}
               alt={`${currentProject.code} — ${currentHero?.label || currentProject.subtitle}`}
-              className={`ps-hero-img ${isHeroPortrait ? 'ps-hero-img--contain' : 'ps-hero-img--cover'}`}
-              onLoad={handleHeroImgLoad}
+              className="ps-hero-img"
             />
 
             {/* Top-Left Diagonal Gold Corner Badge */}

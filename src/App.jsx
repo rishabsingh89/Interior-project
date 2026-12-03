@@ -12,7 +12,6 @@ import {
 } from './data/showcaseProjectsStore';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import LatestProjects from './components/LatestProjects';
 import ProjectShowcase from './components/ProjectShowcase';
 import Services from './components/Services';
 import Projects from './components/Projects';
@@ -250,7 +249,7 @@ export default function App() {
             onUpdateShowcaseProjects={handleUpdateShowcaseProjects}
             onBackHome={() => openPage('home')}
             onViewLatestSection={() => navigateHomeSection('latest-projects')}
-            onViewShowcaseSection={() => navigateHomeSection('project-portfolios')}
+            onViewShowcaseSection={() => navigateHomeSection('latest-projects')}
           />
         )}
 
@@ -281,7 +280,6 @@ export default function App() {
         {activePage === 'home' && (
           <>
             <Hero onOpenPage={openPage} />
-            <LatestProjects projects={latestProjects} />
             <ProjectShowcase projects={showcaseProjects} />
             <Services
               onOpenService={(data) => setModal({ type: 'service', data })}

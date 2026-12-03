@@ -417,13 +417,8 @@ export default function AdminDashboard({
               <span className="admin-verified-pill">
                 <i className="fa fa-check-circle" /> abhimanyu@efivestudio.in
               </span>
-              {onViewShowcaseSection && (
-                <button type="button" className="calc-back-btn" onClick={onViewShowcaseSection}>
-                  <i className="fa fa-layer-group" /> View Project Portfolios
-                </button>
-              )}
-              <button type="button" className="calc-back-btn" onClick={onViewLatestSection}>
-                <i className="fa fa-eye" /> View Live Carousel
+              <button type="button" className="calc-back-btn" onClick={onViewShowcaseSection || onViewLatestSection}>
+                <i className="fa fa-eye" /> View Our Latest Project
               </button>
               <button type="button" className="admin-logout-btn" onClick={handleSignOut}>
                 <i className="fa fa-sign-out-alt" /> Sign Out
@@ -432,13 +427,13 @@ export default function AdminDashboard({
           </div>
 
           <div className="admin-hero-copy">
-            <span className="section-label light">Admin Dashboard · Project Portfolio &amp; Gallery Manager</span>
+            <span className="section-label light">Admin Dashboard · Our Latest Project</span>
             <h1 className="calc-hero-title">
-              Our Latest <em>Projects</em>
+              Our Latest <em>Project</em>
             </h1>
             <p className="calc-hero-sub">
-              Create structured portfolios (Project 01, 02...) with a Big Hero Image on top and scrolling room thumbnails
-              below, or manage the 4-column studio reel.
+              Build organized projects (Project 01, Project 02...) — paste or upload photos, set Photo #1 as the
+              full-cover Hero Image on top, and let smaller views slide smoothly below every 5 seconds.
             </p>
           </div>
         </div>
@@ -455,7 +450,7 @@ export default function AdminDashboard({
               className={`admin-mode-tab ${activeTab === 'showcase' ? 'active' : ''}`}
               onClick={() => setActiveTab('showcase')}
             >
-              <i className="fa fa-layer-group" /> Showcase Projects Builder (Project 01, 02...) · {showcaseProjects.length}
+              <i className="fa fa-layer-group" /> Our Latest Project Builder ({showcaseProjects.length})
             </button>
             <button
               type="button"
@@ -464,7 +459,7 @@ export default function AdminDashboard({
               className={`admin-mode-tab ${activeTab === 'latest' ? 'active' : ''}`}
               onClick={() => setActiveTab('latest')}
             >
-              <i className="fa fa-images" /> Individual Photos Carousel ({count})
+              <i className="fa fa-images" /> Studio Media Pool ({count})
             </button>
           </div>
 
