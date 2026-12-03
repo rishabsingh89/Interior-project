@@ -123,6 +123,11 @@ export async function readImagesFromNavigatorClipboard() {
   return files;
 }
 
+export function readShowcaseCacheSync() {
+  if (typeof window === 'undefined') return null;
+  return readShowcaseCache();
+}
+
 export async function fetchCloudShowcaseState() {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') {
     return { ok: false, projects: DEFAULT_SHOWCASE_PROJECTS, initialized: false, cloudConfigured: false };
@@ -149,7 +154,7 @@ export async function fetchStaticShowcaseProjects() {
     return DEFAULT_SHOWCASE_PROJECTS;
   }
   try {
-    const res = await fetch(`/showcase-projects.json?t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch('/showcase-projects.json');
     if (!res.ok) return DEFAULT_SHOWCASE_PROJECTS;
     const data = await res.json();
     return Array.isArray(data) ? data : DEFAULT_SHOWCASE_PROJECTS;
@@ -158,15 +163,21 @@ export async function fetchStaticShowcaseProjects() {
   }
 }
 
-export async function loadShowcaseProjects() {
-  const cloud = await fetchCloudShowcaseState();
+export async function loadShowcaseProjects(onFastReady) {
+  const staticPromise = fetchStaticShowcaseProjects().then((published) => {
+    if (published.length > 0 && typeof onFastReady === 'function') {
+      onFastReady(published);
+    }
+    return published;
+  });
+
+  const [cloud, published] = await Promise.all([fetchCloudShowcaseState(), staticPromise]);
 
   if (cloud.ok && cloud.initialized) {
     writeShowcaseCache(cloud.projects);
     return cloud.projects;
   }
 
-  const published = await fetchStaticShowcaseProjects();
   if (published.length > 0) {
     writeShowcaseCache(published);
     return published;

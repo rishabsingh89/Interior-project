@@ -107,7 +107,7 @@ export const PROJECT_TYPES = [
   {
     id: 'villa',
     title: 'Villa',
-    image: '/project-types/villa.jpg',
+    image: '/project-types/villa.webp',
     icon: 'fa-home',
     tag: 'Residential',
     area: '3,500 – 10,000+ sq ft',
@@ -120,7 +120,7 @@ export const PROJECT_TYPES = [
   {
     id: 'cafe',
     title: 'Cafe',
-    image: '/project-types/cafe.jpg',
+    image: '/project-types/cafe.webp',
     icon: 'fa-coffee',
     tag: 'Hospitality & F&B',
     area: '800 – 3,000 sq ft',
@@ -133,7 +133,7 @@ export const PROJECT_TYPES = [
   {
     id: 'sports-complex',
     title: 'Sports Complex',
-    image: '/project-types/sports-complex.jpg',
+    image: '/project-types/sports-complex.webp',
     icon: 'fa-futbol',
     tag: 'Institutional & Recreation',
     area: '15,000 – 80,000+ sq ft',
@@ -146,7 +146,7 @@ export const PROJECT_TYPES = [
   {
     id: 'clinic',
     title: 'Clinic',
-    image: '/project-types/clinic.jpg',
+    image: '/project-types/clinic.webp',
     icon: 'fa-clinic-medical',
     tag: 'Healthcare',
     area: '1,200 – 6,000 sq ft',
@@ -159,7 +159,7 @@ export const PROJECT_TYPES = [
   {
     id: 'healing-centre',
     title: 'Healing Centre',
-    image: '/project-types/healing-centre.jpg',
+    image: '/project-types/healing-centre.webp',
     icon: 'fa-spa',
     tag: 'Wellness',
     area: '3,000 – 20,000 sq ft',
@@ -172,7 +172,7 @@ export const PROJECT_TYPES = [
   {
     id: 'retail-outlet',
     title: 'Retail Outlet',
-    image: '/project-types/retail-outlet.jpg',
+    image: '/project-types/retail-outlet.webp',
     icon: 'fa-store',
     tag: 'Retail',
     area: '600 – 8,000 sq ft',
@@ -185,7 +185,7 @@ export const PROJECT_TYPES = [
   {
     id: 'resort',
     title: 'Resort',
-    image: '/project-types/resort.jpg',
+    image: '/project-types/resort.webp',
     icon: 'fa-umbrella-beach',
     tag: 'Hospitality',
     area: '1 – 15+ Acres',
@@ -198,7 +198,7 @@ export const PROJECT_TYPES = [
   {
     id: 'bungalow',
     title: 'Bungalow',
-    image: '/project-types/bungalow.jpg',
+    image: '/project-types/bungalow.webp',
     icon: 'fa-landmark',
     tag: 'Residential',
     area: '4,000 – 9,000 sq ft',
@@ -211,7 +211,7 @@ export const PROJECT_TYPES = [
   {
     id: 'experience-centre',
     title: 'Experience Centre',
-    image: '/project-types/experience-centre.jpg',
+    image: '/project-types/experience-centre.webp',
     icon: 'fa-cube',
     tag: 'Brand & Real Estate',
     area: '3,000 – 15,000 sq ft',
@@ -224,7 +224,7 @@ export const PROJECT_TYPES = [
   {
     id: 'hotels',
     title: 'Hotels',
-    image: '/project-types/hotels.jpg',
+    image: '/project-types/hotels.webp',
     icon: 'fa-hotel',
     tag: 'Hospitality',
     area: '15 – 120+ Keys',
@@ -237,7 +237,7 @@ export const PROJECT_TYPES = [
   {
     id: 'farm-house',
     title: 'Farm House',
-    image: '/project-types/farm-house.jpg',
+    image: '/project-types/farm-house.webp',
     icon: 'fa-tree',
     tag: 'Residential Retreat',
     area: '3,000 – 12,000 sq ft',
@@ -250,7 +250,7 @@ export const PROJECT_TYPES = [
   {
     id: 'office',
     title: 'Office',
-    image: '/project-types/office.jpg',
+    image: '/project-types/office.webp',
     icon: 'fa-building',
     tag: 'Commercial Workplace',
     area: '2,000 – 50,000+ sq ft',
@@ -263,7 +263,7 @@ export const PROJECT_TYPES = [
   {
     id: 'restaurant',
     title: 'Restaurant',
-    image: '/project-types/restaurant.jpg',
+    image: '/project-types/restaurant.webp',
     icon: 'fa-utensils',
     tag: 'Hospitality & F&B',
     area: '2,000 – 8,000 sq ft',
@@ -276,7 +276,7 @@ export const PROJECT_TYPES = [
   {
     id: 'flat',
     title: 'Flat',
-    image: '/project-types/flat.jpg',
+    image: '/project-types/flat.webp',
     icon: 'fa-city',
     tag: 'Residential Apartment',
     area: '1,000 – 4,500 sq ft',
@@ -289,7 +289,7 @@ export const PROJECT_TYPES = [
   {
     id: 'hospital',
     title: 'Hospital',
-    image: '/project-types/hospital.jpg',
+    image: '/project-types/hospital.webp',
     icon: 'fa-hospital',
     tag: 'Healthcare Infrastructure',
     area: '10,000 – 60,000+ sq ft',
@@ -302,7 +302,7 @@ export const PROJECT_TYPES = [
   {
     id: 'educational-institute',
     title: 'Educational Institute',
-    image: '/project-types/educational-institute.jpg',
+    image: '/project-types/educational-institute.webp',
     icon: 'fa-graduation-cap',
     tag: 'Institutional',
     area: '10,000 – 1,00,000+ sq ft',
@@ -429,13 +429,6 @@ export const TESTIMONIALS = [
     author: 'Kavita Joshi',
     meta: 'Heritage Bungalow · 6,500 sq ft',
   },
-];
-
-export const STANDARDS = [
-  { icon: 'fa-file-invoice', title: 'Locked BOQ Pricing', desc: 'Zero hidden escalations after sign-off' },
-  { icon: 'fa-calendar-check', title: 'Milestone Billing', desc: 'Payments tied to verified site progress' },
-  { icon: 'fa-clipboard-check', title: '120-Point QC Audit', desc: 'Structured snag check before handover' },
-  { icon: 'fa-shield-alt', title: '1-Year Warranty', desc: 'Post-handover workmanship coverage' },
 ];
 
 export const LEGAL_DOCS = {

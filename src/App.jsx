@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { LEGAL_DOCS } from './data/studioData';
 import {
   DEFAULT_LATEST_PROJECTS,
@@ -7,6 +7,7 @@ import {
 } from './data/latestProjectsStore';
 import {
   DEFAULT_SHOWCASE_PROJECTS,
+  readShowcaseCacheSync,
   loadShowcaseProjects,
   saveShowcaseProjects,
 } from './data/showcaseProjectsStore';
@@ -20,11 +21,12 @@ import Pricing from './components/Pricing';
 import WhyChooseUs from './components/WhyChooseUs';
 import EnquirySection from './components/EnquirySection';
 import Footer from './components/Footer';
-import DetailModal from './components/DetailModal';
-import ConstructionCalculator from './components/ConstructionCalculator';
-import VastuCalculator from './components/VastuCalculator';
-import AboutUsPage from './components/AboutUsPage';
-import AdminDashboard from './components/AdminDashboard';
+
+const DetailModal = lazy(() => import('./components/DetailModal'));
+const ConstructionCalculator = lazy(() => import('./components/ConstructionCalculator'));
+const VastuCalculator = lazy(() => import('./components/VastuCalculator'));
+const AboutUsPage = lazy(() => import('./components/AboutUsPage'));
+const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 
 const PAGE_TITLES = {
   home: 'Efive Studio — Architecture, Interior Design & Turnkey Execution',
@@ -59,18 +61,23 @@ export default function App() {
   const [modal, setModal] = useState(null);
   const [showBackTop, setShowBackTop] = useState(false);
   const [latestProjects, setLatestProjects] = useState(DEFAULT_LATEST_PROJECTS);
-  const [showcaseProjects, setShowcaseProjects] = useState(DEFAULT_SHOWCASE_PROJECTS);
+  const [showcaseProjects, setShowcaseProjects] = useState(
+    () => readShowcaseCacheSync() || DEFAULT_SHOWCASE_PROJECTS
+  );
 
   useEffect(() => {
     let mounted = true;
-    loadLatestProjects().then((stored) => {
-      if (mounted && Array.isArray(stored)) {
-        setLatestProjects(stored);
+    loadShowcaseProjects((fastList) => {
+      if (mounted && Array.isArray(fastList) && fastList.length > 0) {
+        setShowcaseProjects((prev) =>
+          prev.length === 0 ? fastList : prev
+        );
       }
-    });
-    loadShowcaseProjects().then((storedShowcase) => {
-      if (mounted && Array.isArray(storedShowcase)) {
-        setShowcaseProjects(storedShowcase);
+    }).then((storedShowcase) => {
+      if (mounted && Array.isArray(storedShowcase) && storedShowcase.length > 0) {
+        setShowcaseProjects((prev) =>
+          JSON.stringify(prev) === JSON.stringify(storedShowcase) ? prev : storedShowcase
+        );
       }
     });
     const onSynced = (e) => {
@@ -85,6 +92,19 @@ export default function App() {
       window.removeEventListener('efive-projects-synced', onSynced);
     };
   }, []);
+
+  useEffect(() => {
+    if (activePage !== 'admin') return undefined;
+    let mounted = true;
+    loadLatestProjects().then((stored) => {
+      if (mounted && Array.isArray(stored)) {
+        setLatestProjects(stored);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [activePage]);
 
   const handleUpdateLatestProjects = useCallback(async (nextList, passwordOverride) => {
     setLatestProjects(nextList);
@@ -145,7 +165,7 @@ export default function App() {
     sections.forEach((s) => obs.observe(s));
 
     const revealTargets = document.querySelectorAll(
-      '.about-images, .about-text, .service-card, .project-circle-item, .process-step, .pricing-card, .standard-item, .enquiry-card, .enquiry-sidebar'
+      '.about-images, .about-text, .service-card, .project-circle-item, .pricing-card, .enquiry-card, .enquiry-sidebar'
     );
     revealTargets.forEach((el, idx) => {
       el.classList.add('reveal-modern');
@@ -240,41 +260,43 @@ export default function App() {
       />
 
       <main>
-        {activePage === 'admin' && (
-          <AdminDashboard
-            projects={latestProjects}
-            showcaseProjects={showcaseProjects}
-            onUpdateProjects={handleUpdateLatestProjects}
-            onUpdateShowcaseProjects={handleUpdateShowcaseProjects}
-            onBackHome={() => openPage('home')}
-            onViewLatestSection={() => navigateHomeSection('latest-projects')}
-            onViewShowcaseSection={() => navigateHomeSection('latest-projects')}
-          />
-        )}
+        <Suspense fallback={<div className="section-pad container text-center">Loading…</div>}>
+          {activePage === 'admin' && (
+            <AdminDashboard
+              projects={latestProjects}
+              showcaseProjects={showcaseProjects}
+              onUpdateProjects={handleUpdateLatestProjects}
+              onUpdateShowcaseProjects={handleUpdateShowcaseProjects}
+              onBackHome={() => openPage('home')}
+              onViewLatestSection={() => navigateHomeSection('latest-projects')}
+              onViewShowcaseSection={() => navigateHomeSection('latest-projects')}
+            />
+          )}
 
-        {activePage === 'about-us' && (
-          <AboutUsPage
-            onBackHome={() => openPage('home')}
-            onSwitchPage={openPage}
-            onStartProject={() => navigateHomeSection('contact')}
-          />
-        )}
+          {activePage === 'about-us' && (
+            <AboutUsPage
+              onBackHome={() => openPage('home')}
+              onSwitchPage={openPage}
+              onStartProject={() => navigateHomeSection('contact')}
+            />
+          )}
 
-        {activePage === 'construction-calculator' && (
-          <ConstructionCalculator
-            onBackHome={() => openPage('home')}
-            onSwitchPage={openPage}
-            onProceedToEnquiry={handleProceedFromCalculator}
-          />
-        )}
+          {activePage === 'construction-calculator' && (
+            <ConstructionCalculator
+              onBackHome={() => openPage('home')}
+              onSwitchPage={openPage}
+              onProceedToEnquiry={handleProceedFromCalculator}
+            />
+          )}
 
-        {activePage === 'vastu-calculator' && (
-          <VastuCalculator
-            onBackHome={() => openPage('home')}
-            onSwitchPage={openPage}
-            onProceedToEnquiry={handleProceedFromCalculator}
-          />
-        )}
+          {activePage === 'vastu-calculator' && (
+            <VastuCalculator
+              onBackHome={() => openPage('home')}
+              onSwitchPage={openPage}
+              onProceedToEnquiry={handleProceedFromCalculator}
+            />
+          )}
+        </Suspense>
 
         {activePage === 'home' && (
           <>
@@ -307,12 +329,16 @@ export default function App() {
         onNavigateHome={navigateHomeSection}
       />
 
-      <DetailModal
-        modal={modal}
-        onClose={() => setModal(null)}
-        onSelectPreset={handleSelectPreset}
-        onNavigateLink={handleNavigateLink}
-      />
+      {modal && (
+        <Suspense fallback={null}>
+          <DetailModal
+            modal={modal}
+            onClose={() => setModal(null)}
+            onSelectPreset={handleSelectPreset}
+            onNavigateLink={handleNavigateLink}
+          />
+        </Suspense>
+      )}
 
       <button
         className={`back-top ${showBackTop ? 'visible' : ''}`}

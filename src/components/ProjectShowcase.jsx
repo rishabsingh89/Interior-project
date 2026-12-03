@@ -88,10 +88,30 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     }
   }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, validProjects]);
 
+  // Preload only the immediate next view so transitions never flash
+  useEffect(() => {
+    if (projectCount === 0 || imageCount === 0) return undefined;
+    let nextUrl = '';
+    if (safePhotoIdx + 1 < imageCount) {
+      nextUrl = images[safePhotoIdx + 1]?.image || '';
+    } else if (projectCount > 1) {
+      const nextProj = validProjects[(safeProjectIdx + 1) % projectCount];
+      nextUrl = nextProj?.images?.[0]?.image || '';
+    }
+    if (!nextUrl) return undefined;
+    const preloader = new Image();
+    preloader.decoding = 'async';
+    preloader.src = nextUrl;
+    return undefined;
+  }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, images, validProjects]);
+
   // Auto-advance every 3 seconds across each image and smoothly into the next project
   useEffect(() => {
     if (projectCount === 0 || imageCount === 0 || isPaused || lightboxOpen) return undefined;
-    const timer = setInterval(handleAdvanceSlide, 3000);
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      handleAdvanceSlide();
+    }, 3000);
     return () => clearInterval(timer);
   }, [projectCount, imageCount, isPaused, lightboxOpen, handleAdvanceSlide]);
 
@@ -243,6 +263,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                     const isCenter = slotIndex === safePhotoIdx + 1;
                     const isLeftFlank = slotIndex === safePhotoIdx;
                     const isRightFlank = slotIndex === safePhotoIdx + 2;
+                    const isInWindow = isCenter || isLeftFlank || isRightFlank;
 
                     return (
                       <div
@@ -273,6 +294,8 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                             src={slot.item.image}
                             alt={`${currentProject.code} — ${slot.item.label || currentProject.subtitle}`}
                             className="ps-frame-img"
+                            loading={isInWindow ? 'eager' : 'lazy'}
+                            fetchPriority={isCenter ? 'high' : isInWindow ? 'auto' : 'low'}
                             onLoad={(e) => handleImageLoad(slot.item.image, e)}
                             decoding="async"
                           />
@@ -303,6 +326,8 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                           src={item.image}
                           alt={`${currentProject.code} — ${item.label || currentProject.subtitle}`}
                           className="ps-frame-img"
+                          loading={idx === safePhotoIdx || Math.abs(idx - safePhotoIdx) <= 1 ? 'eager' : 'lazy'}
+                          fetchPriority={idx === safePhotoIdx ? 'high' : 'low'}
                           onLoad={(e) => handleImageLoad(item.image, e)}
                           decoding="async"
                         />
@@ -329,6 +354,8 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                           src={item.image}
                           alt={`${currentProject.code} — ${item.label || currentProject.subtitle}`}
                           className="ps-frame-img"
+                          loading={idx === safePhotoIdx || Math.abs(idx - safePhotoIdx) <= 1 ? 'eager' : 'lazy'}
+                          fetchPriority={idx === safePhotoIdx ? 'high' : 'low'}
                           onLoad={(e) => handleImageLoad(item.image, e)}
                           decoding="async"
                         />

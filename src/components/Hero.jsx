@@ -3,17 +3,51 @@ import { HERO_SLIDES } from '../data/studioData';
 
 export default function Hero({ onOpenPage }) {
   const [current, setCurrent] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0]));
   const touchStartX = useRef(0);
 
   useEffect(() => {
+    const nextIdx = (current + 1) % HERO_SLIDES.length;
+    const warmTimer = setTimeout(() => {
+      setLoadedSlides((prev) => {
+        if (prev.has(current) && prev.has(nextIdx)) return prev;
+        const nextSet = new Set(prev);
+        nextSet.add(current);
+        nextSet.add(nextIdx);
+        return nextSet;
+      });
+    }, 900);
+
     const id = setInterval(() => {
       setCurrent((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 5000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(warmTimer);
+      clearInterval(id);
+    };
   }, [current]);
 
-  const prev = () => setCurrent((c) => (c - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
-  const next = () => setCurrent((c) => (c + 1) % HERO_SLIDES.length);
+  const prev = () => {
+    const target = (current - 1 + HERO_SLIDES.length) % HERO_SLIDES.length;
+    setLoadedSlides((prevSet) => {
+      if (prevSet.has(target)) return prevSet;
+      const nextSet = new Set(prevSet);
+      nextSet.add(target);
+      return nextSet;
+    });
+    setCurrent(target);
+  };
+
+  const next = () => {
+    const target = (current + 1) % HERO_SLIDES.length;
+    setLoadedSlides((prevSet) => {
+      if (prevSet.has(target)) return prevSet;
+      const nextSet = new Set(prevSet);
+      nextSet.add(target);
+      return nextSet;
+    });
+    setCurrent(target);
+  };
 
   return (
     <section
@@ -29,7 +63,7 @@ export default function Hero({ onOpenPage }) {
           <div
             key={slide.id}
             className={`slide ${idx === current ? 'active' : ''}`}
-            style={{ backgroundImage: `url('${slide.url}')` }}
+            style={loadedSlides.has(idx) ? { backgroundImage: `url('${slide.url}')` } : undefined}
           />
         ))}
       </div>

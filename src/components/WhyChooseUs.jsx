@@ -181,12 +181,50 @@ export default function WhyChooseUs() {
         }
       }
 
-      animId = requestAnimationFrame(drawFrame);
+      if (isInViewport) {
+        animId = requestAnimationFrame(drawFrame);
+      } else {
+        animId = null;
+      }
     };
 
-    animId = requestAnimationFrame(drawFrame);
+    let isInViewport = false;
+    let observer = null;
+
+    const startLoop = () => {
+      if (!animId) {
+        animId = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    const stopLoop = () => {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    };
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          isInViewport = Boolean(entry?.isIntersecting);
+          if (isInViewport) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { rootMargin: '150px 0px' }
+      );
+      observer.observe(canvas);
+    } else {
+      isInViewport = true;
+      startLoop();
+    }
+
     return () => {
-      cancelAnimationFrame(animId);
+      stopLoop();
+      observer?.disconnect();
       window.removeEventListener('resize', resize);
     };
   }, []);
