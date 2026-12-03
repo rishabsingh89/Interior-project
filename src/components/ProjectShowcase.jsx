@@ -9,10 +9,10 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [wideByUrl, setWideByUrl] = useState({});
 
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
+  const touchStartX = useRef(0);
 
   const projectCount = validProjects.length;
   const safeProjectIdx = projectCount > 0 ? activeProjectIdx % projectCount : 0;
@@ -21,7 +21,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   const imageCount = images.length;
   const safePhotoIdx = imageCount > 0 ? activePhotoIdx % imageCount : 0;
   const currentHero = imageCount > 0 ? images[safePhotoIdx] : null;
-  const nextPreviewImg = imageCount > 1 ? images[(safePhotoIdx + 1) % imageCount] : null;
 
   useEffect(() => {
     setActivePhotoIdx(0);
@@ -59,9 +58,10 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     }
   }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, validProjects]);
 
+  // Auto-advance every 3 seconds through thumbnails, then switch to next Project
   useEffect(() => {
     if (projectCount === 0 || imageCount === 0 || isPaused || lightboxOpen) return undefined;
-    const timer = setInterval(handleAdvanceSlide, 5000);
+    const timer = setInterval(handleAdvanceSlide, 3000);
     return () => clearInterval(timer);
   }, [projectCount, imageCount, isPaused, lightboxOpen, handleAdvanceSlide]);
 
@@ -118,14 +118,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   }
 
   const heroUrl = currentHero?.image || '';
-  const isWideHero = Boolean(wideByUrl[heroUrl]);
-
-  const handleHeroLoad = (e) => {
-    const img = e.currentTarget;
-    if (!img || !img.naturalHeight) return;
-    const wide = img.naturalWidth / img.naturalHeight >= 1.18;
-    setWideByUrl((prev) => (prev[heroUrl] === wide ? prev : { ...prev, [heroUrl]: wide }));
-  };
 
   return (
     <section
@@ -187,187 +179,103 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
         >
-          {isWideHero ? (
-            /* Wide 16:9 Architectural Hero Stage */
-            <div
-              className="ps-hero-stage ps-hero-stage--wide"
-              role="button"
-              tabIndex={0}
-              aria-label={`View ${currentProject.code} fullscreen`}
-              onClick={() => setLightboxOpen(true)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setLightboxOpen(true);
-                }
+          {/* Full-Width Unobstructed Project Hero Stage */}
+          <div
+            className="ps-hero-stage"
+            role="button"
+            tabIndex={0}
+            aria-label={`View ${currentProject.code} fullscreen`}
+            onClick={() => setLightboxOpen(true)}
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0].clientX;
+            }}
+            onTouchEnd={(e) => {
+              const diff = touchStartX.current - e.changedTouches[0].clientX;
+              if (Math.abs(diff) > 40) {
+                diff > 0 ? handleAdvanceSlide() : handlePrevSlide();
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setLightboxOpen(true);
+              }
+            }}
+          >
+            <img
+              key={heroUrl}
+              src={heroUrl}
+              alt={`${currentProject.code} — ${currentHero?.label || currentProject.subtitle}`}
+              className="ps-hero-img"
+            />
+
+            {/* Top-Left Diagonal Gold Corner Badge */}
+            <div className="ps-corner-badge">
+              <div className="ps-corner-bar" aria-hidden="true" />
+              <div className="ps-corner-text">
+                <h3>{currentProject.code}</h3>
+                <span>{currentProject.subtitle}</span>
+              </div>
+            </div>
+
+            {/* Top-Right Status & Quick Controls */}
+            <div className="ps-hero-actions" onClick={(e) => e.stopPropagation()}>
+              {currentHero?.label && <span className="ps-view-pill">{currentHero.label}</span>}
+              <span className="ps-count-pill">
+                {String(safePhotoIdx + 1).padStart(2, '0')} / {String(imageCount).padStart(2, '0')}
+              </span>
+              <button
+                type="button"
+                className="ps-icon-btn"
+                title={isPaused ? 'Resume 3s slide' : 'Pause auto-slide'}
+                aria-label={isPaused ? 'Resume 3s slide' : 'Pause auto-slide'}
+                onClick={() => setIsPaused((p) => !p)}
+              >
+                <i className={`fa ${isPaused ? 'fa-play' : 'fa-pause'}`} />
+              </button>
+              <button
+                type="button"
+                className="ps-icon-btn"
+                title="Open fullscreen view"
+                aria-label="Open fullscreen view"
+                onClick={() => setLightboxOpen(true)}
+              >
+                <i className="fa fa-expand" />
+              </button>
+            </div>
+
+            {/* Side Prev / Next Overlay Arrows */}
+            <button
+              type="button"
+              className="ps-stage-arrow ps-stage-arrow--prev"
+              aria-label="Previous photo"
+              onClick={(e) => {
+                e.stopPropagation();
+                handlePrevSlide();
               }}
             >
-              <img
-                key={heroUrl}
-                src={heroUrl}
-                alt={`${currentProject.code} — ${currentHero?.label || currentProject.subtitle}`}
-                className="ps-hero-img"
-                onLoad={handleHeroLoad}
-              />
+              <i className="fa fa-chevron-left" />
+            </button>
+            <button
+              type="button"
+              className="ps-stage-arrow ps-stage-arrow--next"
+              aria-label="Next photo"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleAdvanceSlide();
+              }}
+            >
+              <i className="fa fa-chevron-right" />
+            </button>
 
-              <div className="ps-corner-badge">
-                <div className="ps-corner-bar" aria-hidden="true" />
-                <div className="ps-corner-text">
-                  <h3>{currentProject.code}</h3>
-                  <span>{currentProject.subtitle}</span>
-                </div>
-              </div>
-
-              <div className="ps-hero-actions" onClick={(e) => e.stopPropagation()}>
-                {currentHero?.label && <span className="ps-view-pill">{currentHero.label}</span>}
-                <span className="ps-count-pill">
-                  {String(safePhotoIdx + 1).padStart(2, '0')} / {String(imageCount).padStart(2, '0')}
-                </span>
-                <button
-                  type="button"
-                  className="ps-icon-btn"
-                  title={isPaused ? 'Resume 5s slide' : 'Pause auto-slide'}
-                  aria-label={isPaused ? 'Resume 5s slide' : 'Pause auto-slide'}
-                  onClick={() => setIsPaused((p) => !p)}
-                >
-                  <i className={`fa ${isPaused ? 'fa-play' : 'fa-pause'}`} />
-                </button>
-                <button
-                  type="button"
-                  className="ps-icon-btn"
-                  title="Open fullscreen view"
-                  aria-label="Open fullscreen view"
-                  onClick={() => setLightboxOpen(true)}
-                >
-                  <i className="fa fa-expand" />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                className="ps-stage-arrow ps-stage-arrow--prev"
-                aria-label="Previous photo"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handlePrevSlide();
-                }}
-              >
-                <i className="fa fa-chevron-left" />
-              </button>
-              <button
-                type="button"
-                className="ps-stage-arrow ps-stage-arrow--next"
-                aria-label="Next photo"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleAdvanceSlide();
-                }}
-              >
-                <i className="fa fa-chevron-right" />
-              </button>
-            </div>
-          ) : (
-            /* Balanced Editorial Stage for Vertical Architectural Renders (Full Roof-to-Lawn Clarity) */
-            <div className="ps-hero-split">
+            {!isPaused && !lightboxOpen && (
               <div
-                className="ps-split-photo"
-                role="button"
-                tabIndex={0}
-                aria-label={`View ${currentProject.code} fullscreen`}
-                onClick={() => setLightboxOpen(true)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setLightboxOpen(true);
-                  }
-                }}
-              >
-                <img
-                  key={heroUrl}
-                  src={heroUrl}
-                  alt={`${currentProject.code} — ${currentHero?.label || currentProject.subtitle}`}
-                  className="ps-hero-img"
-                  onLoad={handleHeroLoad}
-                />
-                <span className="ps-split-zoom-hint" aria-hidden="true">
-                  <i className="fa fa-expand" /> Full View
-                </span>
-              </div>
-
-              <div className="ps-split-info">
-                <div className="ps-split-top">
-                  <div className="ps-split-badge-row">
-                    <div className="ps-corner-bar" aria-hidden="true" />
-                    <div>
-                      <span className="ps-split-eyebrow">
-                        Portfolio {String(safeProjectIdx + 1).padStart(2, '0')} of{' '}
-                        {String(projectCount).padStart(2, '0')}
-                      </span>
-                      <h3 className="ps-split-code">{currentProject.code}</h3>
-                      <p className="ps-split-sub">{currentProject.subtitle}</p>
-                    </div>
-                  </div>
-
-                  <div className="ps-split-spotlight">
-                    <small>Active View · {String(safePhotoIdx + 1).padStart(2, '0')} / {String(imageCount).padStart(2, '0')}</small>
-                    <strong>{currentHero?.label || `View ${String(safePhotoIdx + 1).padStart(2, '0')}`}</strong>
-                  </div>
-                </div>
-
-                {nextPreviewImg && (
-                  <button
-                    type="button"
-                    className="ps-upnext-card"
-                    onClick={handleAdvanceSlide}
-                    title={`Switch to ${nextPreviewImg.label || 'next photo'}`}
-                  >
-                    <img src={nextPreviewImg.image} alt={nextPreviewImg.label || 'Next view'} />
-                    <div>
-                      <span>Up Next</span>
-                      <strong>{nextPreviewImg.label || `View ${String(((safePhotoIdx + 1) % imageCount) + 1).padStart(2, '0')}`}</strong>
-                    </div>
-                    <i className="fa fa-arrow-right" />
-                  </button>
-                )}
-
-                <div className="ps-split-controls">
-                  <button
-                    type="button"
-                    className="ps-split-btn"
-                    onClick={handlePrevSlide}
-                    aria-label="Previous photo"
-                  >
-                    <i className="fa fa-chevron-left" /> Prev
-                  </button>
-                  <button
-                    type="button"
-                    className="ps-split-btn"
-                    onClick={() => setIsPaused((p) => !p)}
-                    aria-label={isPaused ? 'Resume 5s slide' : 'Pause auto-slide'}
-                  >
-                    <i className={`fa ${isPaused ? 'fa-play' : 'fa-pause'}`} />{' '}
-                    {isPaused ? 'Resume' : 'Auto 5s'}
-                  </button>
-                  <button
-                    type="button"
-                    className="ps-split-btn"
-                    onClick={handleAdvanceSlide}
-                    aria-label="Next photo"
-                  >
-                    Next <i className="fa fa-chevron-right" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {!isPaused && !lightboxOpen && (
-            <div
-              key={`prog-${safeProjectIdx}-${safePhotoIdx}`}
-              className="ps-progress-line"
-              aria-hidden="true"
-            />
-          )}
+                key={`prog-${safeProjectIdx}-${safePhotoIdx}`}
+                className="ps-progress-line"
+                aria-hidden="true"
+              />
+            )}
+          </div>
 
           {/* Center Double-Chevron Separator */}
           <div className="ps-chevron-divider" aria-hidden="true">
