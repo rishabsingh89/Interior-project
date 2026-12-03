@@ -317,11 +317,46 @@ export const PROJECT_TYPES = [
 export const PROJECTS = [];
 
 export const PROCESS_STEPS = [
-  { num: '01', title: 'Discovery & Site Audit', desc: 'We review your floor plan, site conditions, functional brief, target budget, and handover timeline.' },
-  { num: '02', title: 'Concept & Moodboard', desc: 'Spatial zoning, material palettes, lighting direction, and preliminary cost estimates aligned to your budget.' },
-  { num: '03', title: '3D & GFC Drawings', desc: 'Photorealistic 3D renders followed by Good-for-Construction drawings and a locked, itemized BOQ.' },
-  { num: '04', title: 'Execution & QC', desc: 'Dedicated site supervision, milestone-linked billing, and weekly photo/video progress reports.' },
-  { num: '05', title: 'Handover & Warranty', desc: '120-point snag inspection, final styling, as-built documentation, and 1-year workmanship warranty.' },
+  {
+    num: '01',
+    phase: 'Week 1',
+    icon: 'fa-solid fa-compass-drafting',
+    title: 'Discovery & Site Audit',
+    desc: 'We review your floor plan, site conditions, functional brief, target budget, and handover timeline.',
+    deliverables: ['Floor Plan & Site Audit', 'Functional Brief', 'Budget & Timeline Map'],
+  },
+  {
+    num: '02',
+    phase: 'Weeks 2 – 3',
+    icon: 'fa-solid fa-layer-group',
+    title: 'Concept & Moodboard',
+    desc: 'Spatial zoning, material palettes, lighting direction, and preliminary cost estimates aligned to your budget.',
+    deliverables: ['Spatial Zoning Plan', 'Material & Lighting Board', 'Preliminary Cost Estimate'],
+  },
+  {
+    num: '03',
+    phase: 'Weeks 4 – 6',
+    icon: 'fa-solid fa-cube',
+    title: '3D & GFC Drawings',
+    desc: 'Photorealistic 3D renders followed by Good-for-Construction drawings and a locked, itemized BOQ.',
+    deliverables: ['Photorealistic 3D Renders', 'GFC Working Drawings', 'Locked Itemized BOQ'],
+  },
+  {
+    num: '04',
+    phase: 'Build Phase',
+    icon: 'fa-solid fa-helmet-safety',
+    title: 'Execution & QC',
+    desc: 'Dedicated site supervision, milestone-linked billing, and weekly photo/video progress reports.',
+    deliverables: ['Dedicated Supervision', 'Milestone Billing', 'Weekly Photo/Video Updates'],
+  },
+  {
+    num: '05',
+    phase: 'Final Sign-Off',
+    icon: 'fa-solid fa-key',
+    title: 'Handover & Warranty',
+    desc: '120-point snag inspection, final styling, as-built documentation, and 1-year workmanship warranty.',
+    deliverables: ['120-Point Snag Audit', 'As-Built Documentation', '1-Year Warranty'],
+  },
 ];
 
 export const PACKAGES = [
