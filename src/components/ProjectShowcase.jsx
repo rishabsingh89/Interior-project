@@ -38,6 +38,13 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  const firstProjectId = validProjects[0]?.id || '';
+
+  useEffect(() => {
+    setActiveProjectIdx(0);
+    setActivePhotoIdx(0);
+  }, [firstProjectId]);
+
   useEffect(() => {
     if (safeProjectIdx !== activeProjectIdx) {
       setActiveProjectIdx(safeProjectIdx);

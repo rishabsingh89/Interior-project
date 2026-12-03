@@ -20,6 +20,54 @@ const SUBTITLE_SUGGESTIONS = [
   'Complete Turnkey Villa',
 ];
 
+function getNextProjectCode(list = []) {
+  let maxNum = Array.isArray(list) ? list.length : 0;
+  for (const proj of list || []) {
+    const match = String(proj?.code || '').match(/(\d+)/);
+    if (match) {
+      const n = Number(match[1]);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  }
+  return `Project ${String(maxNum + 1).padStart(2, '0')}`;
+}
+
+async function optimizeUploadImage(file) {
+  if (!file || !String(file.type || '').startsWith('image/') || file.size <= 220 * 1024) {
+    return file;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxW = 1200;
+    const maxH = 1440;
+    const ratio = Math.min(maxW / bitmap.width, maxH / bitmap.height, 1);
+    const targetW = Math.max(1, Math.round(bitmap.width * ratio));
+    const targetH = Math.max(1, Math.round(bitmap.height * ratio));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close?.();
+      return file;
+    }
+    ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+    bitmap.close?.();
+
+    const webpBlob = await new Promise((resolve) =>
+      canvas.toBlob((blob) => resolve(blob), 'image/webp', 0.85)
+    );
+    if (webpBlob && webpBlob.size > 0 && webpBlob.size < file.size) {
+      const baseName = String(file.name || 'project').replace(/\.[^.]+$/, '');
+      return new File([webpBlob], `${baseName}.webp`, { type: 'image/webp' });
+    }
+  } catch {
+    // Fallback cleanly to original file if canvas decode/encode fails
+  }
+  return file;
+}
+
 export default function ShowcaseProjectBuilder({
   showcaseProjects = [],
   existingLibrary = [],
@@ -28,11 +76,12 @@ export default function ShowcaseProjectBuilder({
   onViewShowcaseSection,
   onAuthError,
 }) {
-  const nextDefaultCode = `Project ${String(showcaseProjects.length + 1).padStart(2, '0')}`;
+  const nextDefaultCode = getNextProjectCode(showcaseProjects);
 
   const [editingId, setEditingId] = useState(null);
   const [projectCode, setProjectCode] = useState(nextDefaultCode);
   const [projectSubtitle, setProjectSubtitle] = useState('Interior Design');
+  const [bringEditToFirst, setBringEditToFirst] = useState(true);
   const [draftImages, setDraftImages] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,9 +93,9 @@ export default function ShowcaseProjectBuilder({
 
   useEffect(() => {
     if (!editingId && draftImages.length === 0) {
-      setProjectCode(`Project ${String(showcaseProjects.length + 1).padStart(2, '0')}`);
+      setProjectCode(getNextProjectCode(showcaseProjects));
     }
-  }, [showcaseProjects.length, editingId, draftImages.length]);
+  }, [showcaseProjects, editingId, draftImages.length]);
 
   const addCandidateFiles = useCallback(
     async (fileList) => {
@@ -56,18 +105,18 @@ export default function ShowcaseProjectBuilder({
         return;
       }
 
-      setStatusMessage(`Reading ${files.length} image(s)...`);
+      setStatusMessage(`Optimizing & preparing ${files.length} image(s)...`);
       try {
         const candidates = [];
         for (let i = 0; i < files.length; i += 1) {
-          const file = files[i];
-          const dataUrl = await readImageFileExact(file);
+          const optimizedFile = await optimizeUploadImage(files[i]);
+          const dataUrl = await readImageFileExact(optimizedFile);
           const id = `sc-img-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
-          rawFileMapRef.current.set(id, file);
+          rawFileMapRef.current.set(id, optimizedFile);
           candidates.push({
             id,
             image: dataUrl,
-            label: deriveRoomLabel(file.name, draftImages.length + i),
+            label: deriveRoomLabel(files[i].name, draftImages.length + i),
           });
         }
 
@@ -174,9 +223,10 @@ export default function ShowcaseProjectBuilder({
     setDraftImages((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const resetForm = (nextLength) => {
+  const resetForm = (nextList) => {
     setEditingId(null);
-    setProjectCode(`Project ${String(nextLength + 1).padStart(2, '0')}`);
+    setBringEditToFirst(true);
+    setProjectCode(getNextProjectCode(nextList));
     setProjectSubtitle('Interior Design');
     setDraftImages([]);
     rawFileMapRef.current.clear();
@@ -203,7 +253,7 @@ export default function ShowcaseProjectBuilder({
             fileOrDataUrl: rawFile || imageUrl,
             id: entry.id,
             password: activePassword,
-            fileName: rawFile?.name || `${entry.label || entry.id}.jpg`,
+            fileName: rawFile?.name || `${entry.label || entry.id}.webp`,
           });
         }
         uploadedImages.push({
@@ -220,16 +270,23 @@ export default function ShowcaseProjectBuilder({
         images: uploadedImages,
       };
 
-      const nextList = editingId
-        ? showcaseProjects.map((p) => (p.id === editingId ? projectPayload : p))
-        : [projectPayload, ...showcaseProjects];
+      let nextList;
+      if (editingId) {
+        const others = showcaseProjects.filter((p) => p.id !== editingId);
+        nextList = bringEditToFirst
+          ? [projectPayload, ...others]
+          : showcaseProjects.map((p) => (p.id === editingId ? projectPayload : p));
+      } else {
+        // Always insert newly added projects at Position #1, shifting earlier ones back
+        nextList = [projectPayload, ...showcaseProjects];
+      }
 
       setStatusMessage('Publishing project portfolio to live website...');
       await onSaveShowcaseProjects(nextList, activePassword);
       setStatusMessage(
-        `${projectPayload.code} published with 1 Main Hero + ${Math.max(0, uploadedImages.length - 1)} gallery thumbnails — live on Vercel.`
+        `${projectPayload.code} is now live at Position #1 (shown first on website). Earlier projects shifted back automatically.`
       );
-      resetForm(nextList.length);
+      resetForm(nextList);
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') {
         onAuthError();
@@ -243,12 +300,30 @@ export default function ShowcaseProjectBuilder({
 
   const handleEditSaved = (project) => {
     setEditingId(project.id);
+    setBringEditToFirst(true);
     setProjectCode(project.code || 'Project');
     setProjectSubtitle(project.subtitle || 'Interior Design');
     setDraftImages((project.images || []).map((img) => ({ ...img })));
     rawFileMapRef.current.clear();
     setStatusMessage(`Loaded "${project.code}" into editor. Reorder, change Main Hero ★, or add photos.`);
     window.scrollTo({ top: 180, behavior: 'smooth' });
+  };
+
+  const handleMakeFirstSaved = async (index) => {
+    if (index <= 0 || index >= showcaseProjects.length) return;
+    const copy = [...showcaseProjects];
+    const [picked] = copy.splice(index, 1);
+    const reordered = [picked, ...copy];
+    try {
+      await onSaveShowcaseProjects(reordered, getStoredAdminPassword() || passwordFallback);
+      setStatusMessage(`Moved "${picked.code}" to Position #1 — it now appears first on the live website.`);
+    } catch (err) {
+      if (err?.message === 'ADMIN_UNAUTHORIZED') {
+        onAuthError();
+      } else {
+        setStatusMessage(err?.message || 'Could not move project to #1.');
+      }
+    }
   };
 
   const handleReorderSaved = async (index, delta) => {
@@ -274,7 +349,7 @@ export default function ShowcaseProjectBuilder({
     try {
       await onSaveShowcaseProjects(next, getStoredAdminPassword() || passwordFallback);
       if (editingId === id) {
-        resetForm(next.length);
+        resetForm(next);
       }
       setStatusMessage(`Removed "${code}" from Signature Project Portfolios.`);
     } catch (err) {
@@ -380,8 +455,8 @@ export default function ShowcaseProjectBuilder({
               : `Paste (Ctrl+V), Drop, or Browse All Photos for ${projectCode || 'This Project'}`}
           </h3>
           <p>
-            Select all 4–6 images together from your Project folder (Ctrl+C &amp; Ctrl+V). Image #1 automatically
-            becomes the Big Hero Image, and all remaining photos scroll smoothly below every 5 seconds.
+            Select all images together from your Project folder (Ctrl+C &amp; Ctrl+V). Every newly published project
+            automatically goes to <strong>Position #1 (first on the website)</strong> and shifts earlier projects back.
           </p>
           <div className="admin-dropzone-actions" onClick={(e) => e.stopPropagation()}>
             <button
@@ -443,19 +518,29 @@ export default function ShowcaseProjectBuilder({
                   room labels (Living Area, Bedroom, Kitchen...) below each thumbnail.
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 {editingId && (
-                  <button
-                    type="button"
-                    className="admin-tool-btn"
-                    onClick={() => resetForm(showcaseProjects.length)}
-                  >
-                    Cancel Edit
-                  </button>
+                  <>
+                    <label className="admin-first-toggle">
+                      <input
+                        type="checkbox"
+                        checked={bringEditToFirst}
+                        onChange={(e) => setBringEditToFirst(e.target.checked)}
+                      />
+                      <span>Move to #1 (First on site)</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="admin-tool-btn"
+                      onClick={() => resetForm(showcaseProjects)}
+                    >
+                      Cancel Edit
+                    </button>
+                  </>
                 )}
                 <button type="submit" className="btn btn-gold" disabled={isSaving}>
                   <i className={`fa ${isSaving ? 'fa-spinner fa-spin' : 'fa-cloud-upload-alt'}`} />{' '}
-                  {editingId ? `Update ${projectCode}` : `Publish ${projectCode} Live`}
+                  {editingId ? `Update ${projectCode}` : `Publish ${projectCode} at #1 Live`}
                 </button>
               </div>
             </div>
@@ -530,7 +615,7 @@ export default function ShowcaseProjectBuilder({
             {previewProject && (
               <div style={{ marginTop: '1.5rem' }}>
                 <strong style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.88rem' }}>
-                  Live Website Layout Preview (Auto-scrolls every 5 seconds):
+                  Live Website Layout Preview (Auto-slides every 3 seconds):
                 </strong>
                 <ProjectShowcase projects={[previewProject]} previewMode />
               </div>
@@ -555,7 +640,7 @@ export default function ShowcaseProjectBuilder({
             Published Project Portfolios <span>({showcaseProjects.length})</span>
           </h2>
           <p>
-            Each project renders with its Big Hero Cover on top and smaller scrolling thumbnails every 5 seconds.
+            Newest project at <strong>#1</strong> opens first on the website (every slide advances every 3 seconds).
           </p>
         </div>
       </div>
@@ -572,12 +657,25 @@ export default function ShowcaseProjectBuilder({
             <div key={proj.id} className="admin-saved-project-card">
               <div className="admin-saved-project-top">
                 <div>
+                  <span className={`admin-pos-badge ${idx === 0 ? 'is-first' : ''}`}>
+                    {idx === 0 ? '#1 · Shown First on Website' : `#${idx + 1} in Queue`}
+                  </span>
                   <strong>{proj.code}</strong>
                   <span>
                     {proj.subtitle} · {proj.images?.length || 0} photos
                   </span>
                 </div>
                 <div className="admin-draft-controls">
+                  {idx > 0 && (
+                    <button
+                      type="button"
+                      className="admin-make-first-btn"
+                      onClick={() => handleMakeFirstSaved(idx)}
+                      title="Bring to Position #1 (first on screen)"
+                    >
+                      Make #1 ★
+                    </button>
+                  )}
                   <button type="button" onClick={() => handleEditSaved(proj)}>
                     <i className="fa fa-edit" /> Edit
                   </button>

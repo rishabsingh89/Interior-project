@@ -432,8 +432,9 @@ export default function AdminDashboard({
               Our Latest <em>Project</em>
             </h1>
             <p className="calc-hero-sub">
-              Build organized projects (Project 01, Project 02...) — paste or upload photos, set Photo #1 as the
-              full-cover Hero Image on top, and let smaller views slide smoothly below every 5 seconds.
+              Build organized projects (Project 01, Project 02, Project 05...) — every new project you publish
+              automatically appears FIRST (#1) on screen, shifting earlier projects behind it, and slides smoothly every
+              3 seconds.
             </p>
           </div>
         </div>

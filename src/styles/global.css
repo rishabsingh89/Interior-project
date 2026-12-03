@@ -6565,6 +6565,41 @@ button {
   color: var(--clr-muted);
 }
 
+.admin-pos-badge {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.66rem !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(20, 22, 20, 0.08);
+  color: var(--clr-dark) !important;
+}
+
+.admin-pos-badge.is-first {
+  background: #0d1626;
+  border: 1px solid var(--clr-gold);
+  color: var(--clr-gold-lt) !important;
+}
+
+.admin-make-first-btn {
+  background: rgba(200, 169, 110, 0.2) !important;
+  border-color: var(--clr-gold) !important;
+  color: #5b4317 !important;
+}
+
+.admin-first-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--clr-dark);
+  cursor: pointer;
+}
+
 .admin-saved-project-thumbs {
   display: flex;
   gap: 0.5rem;
