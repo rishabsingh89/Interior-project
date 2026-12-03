@@ -11,6 +11,12 @@ import {
   loadShowcaseProjects,
   saveShowcaseProjects,
 } from './data/showcaseProjectsStore';
+import {
+  DEFAULT_SERVICE_IMAGES,
+  readServiceImagesCacheSync,
+  loadServiceImages,
+  saveServiceImages,
+} from './data/serviceImagesStore';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ProjectShowcase from './components/ProjectShowcase';
@@ -64,6 +70,9 @@ export default function App() {
   const [showcaseProjects, setShowcaseProjects] = useState(
     () => readShowcaseCacheSync() || DEFAULT_SHOWCASE_PROJECTS
   );
+  const [serviceImages, setServiceImages] = useState(
+    () => readServiceImagesCacheSync() || DEFAULT_SERVICE_IMAGES
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -77,6 +86,13 @@ export default function App() {
       if (mounted && Array.isArray(storedShowcase) && storedShowcase.length > 0) {
         setShowcaseProjects((prev) =>
           JSON.stringify(prev) === JSON.stringify(storedShowcase) ? prev : storedShowcase
+        );
+      }
+    });
+    loadServiceImages().then((storedServiceImgs) => {
+      if (mounted && storedServiceImgs) {
+        setServiceImages((prev) =>
+          JSON.stringify(prev) === JSON.stringify(storedServiceImgs) ? prev : storedServiceImgs
         );
       }
     });
@@ -120,6 +136,15 @@ export default function App() {
     const saved = await saveShowcaseProjects(nextList, passwordOverride);
     if (Array.isArray(saved?.projects)) {
       setShowcaseProjects(saved.projects);
+    }
+    return saved;
+  }, []);
+
+  const handleUpdateServiceImages = useCallback(async (nextMap, passwordOverride) => {
+    setServiceImages(nextMap);
+    const saved = await saveServiceImages(nextMap, passwordOverride);
+    if (saved?.images) {
+      setServiceImages(saved.images);
     }
     return saved;
   }, []);
@@ -265,11 +290,14 @@ export default function App() {
             <AdminDashboard
               projects={latestProjects}
               showcaseProjects={showcaseProjects}
+              serviceImages={serviceImages}
               onUpdateProjects={handleUpdateLatestProjects}
               onUpdateShowcaseProjects={handleUpdateShowcaseProjects}
+              onUpdateServiceImages={handleUpdateServiceImages}
               onBackHome={() => openPage('home')}
               onViewLatestSection={() => navigateHomeSection('latest-projects')}
               onViewShowcaseSection={() => navigateHomeSection('latest-projects')}
+              onViewServicesSection={() => navigateHomeSection('services')}
             />
           )}
 
@@ -303,6 +331,7 @@ export default function App() {
             <Hero onOpenPage={openPage} />
             <ProjectShowcase projects={showcaseProjects} />
             <Services
+              serviceImages={serviceImages}
               onOpenService={(data) => setModal({ type: 'service', data })}
               onOpenPage={openPage}
               onNavigateSection={navigateHomeSection}

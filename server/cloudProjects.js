@@ -4,6 +4,7 @@ import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
 
 export const INDEX_BLOB_PATH = 'latest-projects.json';
 export const SHOWCASE_BLOB_PATH = 'showcase-projects.json';
+export const SERVICE_IMAGES_BLOB_PATH = 'service-images.json';
 export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AbhimanyuE5';
 
 const MIME_TO_EXT = {
@@ -145,6 +146,15 @@ export function normalizeShowcaseList(items) {
   return normalized;
 }
 
+export function normalizeServiceImagesMap(input) {
+  const obj = input && typeof input === 'object' ? input : {};
+  return {
+    architecture: String(obj.architecture || '').trim(),
+    interiors: String(obj.interiors || '').trim(),
+    vastu: String(obj.vastu || '').trim(),
+  };
+}
+
 export async function readCloudJson(blobPath, normalizer, tokenOverride) {
   const token = getBlobToken(tokenOverride);
   if (!token) {
@@ -208,6 +218,100 @@ export function readCloudShowcaseProjects(tokenOverride) {
 
 export function writeCloudShowcaseProjects(projects, tokenOverride) {
   return writeCloudJson(SHOWCASE_BLOB_PATH, projects, normalizeShowcaseList, tokenOverride);
+}
+
+export async function readCloudServiceImages(tokenOverride) {
+  const token = getBlobToken(tokenOverride);
+  if (!token) {
+    return { images: null, initialized: false, cloudConfigured: false };
+  }
+
+  try {
+    const result = await get(SERVICE_IMAGES_BLOB_PATH, {
+      access: 'public',
+      useCache: false,
+      token,
+    });
+
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return { images: null, initialized: false, cloudConfigured: true };
+    }
+
+    const rawText = await new Response(result.stream).text();
+    const parsed = normalizeServiceImagesMap(JSON.parse(rawText));
+    const hasAny = Boolean(parsed.architecture || parsed.interiors || parsed.vastu);
+    return {
+      images: parsed,
+      initialized: hasAny,
+      cloudConfigured: true,
+    };
+  } catch (err) {
+    if (err?.name === 'BlobNotFoundError') {
+      return { images: null, initialized: false, cloudConfigured: true };
+    }
+    throw err;
+  }
+}
+
+export async function writeCloudServiceImages(imagesMap, tokenOverride) {
+  const token = getBlobToken(tokenOverride);
+  if (!token) {
+    throw new Error('BLOB_READ_WRITE_TOKEN is not configured');
+  }
+  const normalized = normalizeServiceImagesMap(imagesMap);
+  const blob = await put(SERVICE_IMAGES_BLOB_PATH, JSON.stringify(normalized, null, 2), {
+    access: 'public',
+    allowOverwrite: true,
+    addRandomSuffix: false,
+    contentType: 'application/json',
+    cacheControlMaxAge: 60,
+    token,
+  });
+  return { images: normalized, blob };
+}
+
+export async function handleServiceImagesRequest({ req, res, expectedPassword }) {
+  try {
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const result = await readCloudServiceImages();
+      if (req.method === 'HEAD') {
+        res.statusCode = 200;
+        res.end();
+        return;
+      }
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'PUT' || req.method === 'POST') {
+      if (!isAdminAuthorized(req, expectedPassword)) {
+        sendJson(res, 401, { error: 'Unauthorized admin request' });
+        return;
+      }
+      const body = await readRequestJson(req);
+      if (!body || !body.images || typeof body.images !== 'object') {
+        sendJson(res, 400, { error: 'Invalid service images payload' });
+        return;
+      }
+      const saved = await writeCloudServiceImages(body.images);
+      sendJson(res, 200, {
+        images: saved.images,
+        initialized: true,
+        cloudConfigured: true,
+      });
+      return;
+    }
+
+    sendJson(res, 405, { error: 'Method not allowed' });
+  } catch (err) {
+    sendJson(res, 500, { error: err?.message || 'Cloud storage error' });
+  }
 }
 
 export async function handleCollectionRequest({ req, res, readFn, writeFn, expectedPassword }) {

@@ -7,15 +7,18 @@ import {
   createClientImageUploadToken,
   isAdminAuthorized,
   normalizeProjectsList,
+  normalizeServiceImagesMap,
   normalizeShowcaseList,
   parseDataUrl,
   readCloudProjects,
+  readCloudServiceImages,
   readCloudShowcaseProjects,
   readRequestBuffer,
   readRequestJson,
   sendJson,
   uploadImageBufferToCloud,
   writeCloudProjects,
+  writeCloudServiceImages,
   writeCloudShowcaseProjects,
 } from './server/cloudProjects.js';
 
@@ -26,6 +29,7 @@ function createLocalProjectSyncPlugin(env) {
   const projectsDir = path.join(publicDir, 'projects');
   const manifestPath = path.join(publicDir, 'latest-projects.json');
   const showcaseManifestPath = path.join(publicDir, 'showcase-projects.json');
+  const serviceImagesPath = path.join(publicDir, 'service-images.json');
 
   async function readDiskFile(filePath, normalizer) {
     try {
@@ -174,6 +178,64 @@ function createLocalProjectSyncPlugin(env) {
               writeCloud: writeCloudShowcaseProjects,
             });
             return;
+          }
+
+          if (pathname === '/api/service-images') {
+            if (req.method === 'GET' || req.method === 'HEAD') {
+              if (blobToken) {
+                try {
+                  const cloud = await readCloudServiceImages(blobToken);
+                  if (cloud.initialized && cloud.images) {
+                    sendJson(res, 200, cloud);
+                    return;
+                  }
+                } catch {
+                  // Fallback to local service-images.json
+                }
+              }
+              try {
+                const raw = await fs.readFile(serviceImagesPath, 'utf8');
+                const diskImages = normalizeServiceImagesMap(JSON.parse(raw));
+                sendJson(res, 200, {
+                  images: diskImages,
+                  initialized: Boolean(diskImages.architecture || diskImages.interiors || diskImages.vastu),
+                  cloudConfigured: Boolean(blobToken),
+                });
+              } catch {
+                sendJson(res, 200, { images: null, initialized: false, cloudConfigured: Boolean(blobToken) });
+              }
+              return;
+            }
+
+            if (req.method === 'PUT' || req.method === 'POST') {
+              if (!isAdminAuthorized(req, adminPassword)) {
+                sendJson(res, 401, { error: 'Unauthorized admin request' });
+                return;
+              }
+              const body = await readRequestJson(req);
+              if (!body || !body.images || typeof body.images !== 'object') {
+                sendJson(res, 400, { error: 'Invalid service images payload' });
+                return;
+              }
+              const normalized = normalizeServiceImagesMap(body.images);
+              await fs.mkdir(publicDir, { recursive: true });
+              await fs.writeFile(serviceImagesPath, JSON.stringify(normalized, null, 2), 'utf8');
+              if (blobToken) {
+                const saved = await writeCloudServiceImages(normalized, blobToken);
+                sendJson(res, 200, {
+                  images: saved.images,
+                  initialized: true,
+                  cloudConfigured: true,
+                });
+                return;
+              }
+              sendJson(res, 200, {
+                images: normalized,
+                initialized: true,
+                cloudConfigured: false,
+              });
+              return;
+            }
           }
 
           if (pathname === '/api/upload-token' && req.method === 'POST') {

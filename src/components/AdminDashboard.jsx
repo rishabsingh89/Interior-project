@@ -14,6 +14,7 @@ import {
 } from '../data/latestProjectsStore';
 import { extractImagesFromClipboardData } from '../data/showcaseProjectsStore';
 import ShowcaseProjectBuilder from './ShowcaseProjectBuilder';
+import ServiceImagesManager from './ServiceImagesManager';
 
 function getVisibleCount(width) {
   if (width >= 1024) return 4;
@@ -24,11 +25,14 @@ function getVisibleCount(width) {
 export default function AdminDashboard({
   projects,
   showcaseProjects = [],
+  serviceImages,
   onUpdateProjects,
   onUpdateShowcaseProjects,
+  onUpdateServiceImages,
   onBackHome,
   onViewLatestSection,
   onViewShowcaseSection,
+  onViewServicesSection,
 }) {
   const [isVerified, setIsVerified] = useState(() => isAdminSessionActive());
   const [activeTab, setActiveTab] = useState('showcase');
@@ -456,6 +460,15 @@ export default function AdminDashboard({
             <button
               type="button"
               role="tab"
+              aria-selected={activeTab === 'services'}
+              className={`admin-mode-tab ${activeTab === 'services' ? 'active' : ''}`}
+              onClick={() => setActiveTab('services')}
+            >
+              <i className="fa fa-drafting-compass" /> Core Services Images (3)
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={activeTab === 'latest'}
               className={`admin-mode-tab ${activeTab === 'latest' ? 'active' : ''}`}
               onClick={() => setActiveTab('latest')}
@@ -471,6 +484,18 @@ export default function AdminDashboard({
               passwordFallback={password}
               onSaveShowcaseProjects={onUpdateShowcaseProjects}
               onViewShowcaseSection={onViewShowcaseSection || onViewLatestSection}
+              onAuthError={() => {
+                clearStoredAdminSession();
+                setIsVerified(false);
+                setAuthError('Admin session expired. Please verify password again to sync changes.');
+              }}
+            />
+          ) : activeTab === 'services' ? (
+            <ServiceImagesManager
+              serviceImages={serviceImages}
+              passwordFallback={password}
+              onSaveServiceImages={onUpdateServiceImages}
+              onViewServicesSection={onViewServicesSection}
               onAuthError={() => {
                 clearStoredAdminSession();
                 setIsVerified(false);
