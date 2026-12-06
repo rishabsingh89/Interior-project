@@ -16,7 +16,7 @@ export default function Hero({ onOpenPage }) {
         nextSet.add(nextIdx);
         return nextSet;
       });
-    }, 900);
+    }, 400);
 
     const id = setInterval(() => {
       setCurrent((prev) => (prev + 1) % HERO_SLIDES.length);
@@ -27,27 +27,21 @@ export default function Hero({ onOpenPage }) {
     };
   }, [current]);
 
-  const prev = () => {
-    const target = (current - 1 + HERO_SLIDES.length) % HERO_SLIDES.length;
+  const goToSlide = (target) => {
     setLoadedSlides((prevSet) => {
-      if (prevSet.has(target)) return prevSet;
+      const nextIdx = (target + 1) % HERO_SLIDES.length;
+      if (prevSet.has(target) && prevSet.has(nextIdx)) return prevSet;
       const nextSet = new Set(prevSet);
       nextSet.add(target);
+      nextSet.add(nextIdx);
       return nextSet;
     });
     setCurrent(target);
   };
 
-  const next = () => {
-    const target = (current + 1) % HERO_SLIDES.length;
-    setLoadedSlides((prevSet) => {
-      if (prevSet.has(target)) return prevSet;
-      const nextSet = new Set(prevSet);
-      nextSet.add(target);
-      return nextSet;
-    });
-    setCurrent(target);
-  };
+  const prev = () => goToSlide((current - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+
+  const next = () => goToSlide((current + 1) % HERO_SLIDES.length);
 
   return (
     <section
@@ -126,7 +120,7 @@ export default function Hero({ onOpenPage }) {
               key={s.id}
               className={`slide-dot ${idx === current ? 'active' : ''}`}
               aria-label={`Slide ${idx + 1}`}
-              onClick={() => setCurrent(idx)}
+              onClick={() => goToSlide(idx)}
             />
           ))}
         </div>

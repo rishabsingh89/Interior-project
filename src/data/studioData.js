@@ -1,22 +1,22 @@
 export const HERO_SLIDES = [
   {
     id: 'bed-1',
-    url: 'https://www.efive.store/hero_bed_2.jpg',
+    url: '/hero/hero-1.webp',
     caption: 'Signature Upholstered Bed · Efive Store Collection',
   },
   {
     id: 'bed-2',
-    url: 'https://www.efive.store/images/beds/Beds/WABY/view-1.jpg',
+    url: '/hero/hero-2.webp',
     caption: 'Somnus Hydraulic Bed · German Lift Mechanism',
   },
   {
     id: 'bed-3',
-    url: 'https://www.efive.store/images/beds/Beds/WABY/view-4.jpg',
+    url: '/hero/hero-3.webp',
     caption: 'Bespoke Bedroom Suite · Tailored Joinery',
   },
   {
     id: 'bed-4',
-    url: 'https://www.efive.store/images/beds/Beds/WABY/view-5.jpg',
+    url: '/hero/hero-4.webp',
     caption: 'Mesa Solid Teak Canopy · Architectural Craft',
   },
 ];
