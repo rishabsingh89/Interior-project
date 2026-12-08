@@ -27,7 +27,7 @@ export default function Process() {
         </div>
       </div>
 
-      <section id="process" className="section-pad bg-dark-alt process-section">
+      <section id="process" className="section-pad process-section">
         <div className="container process-container">
           <div className="section-header process-header">
             <p className="section-label light">How We Work</p>
@@ -35,20 +35,8 @@ export default function Process() {
               Our 5-Step <em>Process</em>
             </h2>
             <p className="section-desc light">
-              A transparent, milestone-driven workflow from discovery call to handover.
+              A transparent, milestone-driven workflow from discovery call to final handover.
             </p>
-
-            <div className="process-pillars" aria-label="Workflow commitments">
-              <span>
-                <i className="fa-solid fa-file-invoice" aria-hidden="true" /> Locked Itemized BOQ
-              </span>
-              <span>
-                <i className="fa-solid fa-list-check" aria-hidden="true" /> Milestone-Linked Billing
-              </span>
-              <span>
-                <i className="fa-solid fa-shield-halved" aria-hidden="true" /> 120-Point Handover QC
-              </span>
-            </div>
           </div>
 
           {/* Connected Desktop Progress Rail */}

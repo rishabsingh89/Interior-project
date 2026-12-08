@@ -361,9 +361,9 @@ export const PROCESS_STEPS = [
     num: '05',
     phase: 'Final Sign-Off',
     icon: 'fa-solid fa-key',
-    title: 'Handover & Warranty',
-    desc: '120-point snag inspection, final styling, as-built documentation, and 1-year workmanship warranty.',
-    deliverables: ['120-Point Snag Audit', 'As-Built Documentation', '1-Year Warranty'],
+    title: 'Final Handover',
+    desc: '120-point snag inspection, final styling, as-built documentation, and smooth key handover.',
+    deliverables: ['120-Point Snag Audit', 'As-Built Documentation', 'Client Key Handover'],
   },
 ];
 

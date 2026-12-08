@@ -1358,10 +1358,12 @@ button {
 /* ─── PROCESS ─── */
 #process {
   position: relative;
-  border-top: 3px solid var(--clr-gold);
+  border-top: 2px solid rgba(200, 169, 110, 0.48);
+  border-bottom: 1px solid rgba(200, 169, 110, 0.2);
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(200, 169, 110, 0.09) 0%, transparent 56%),
-    linear-gradient(180deg, #111316 0%, #15171b 100%);
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(36, 102, 72, 0.34) 0%, transparent 62%),
+    radial-gradient(ellipse 55% 45% at 88% 88%, rgba(200, 169, 110, 0.08) 0%, transparent 65%),
+    linear-gradient(180deg, #071b13 0%, #0a251b 52%, #061811 100%);
   overflow: hidden;
 }
 
@@ -1371,8 +1373,8 @@ button {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(200, 169, 110, 0.032) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(200, 169, 110, 0.032) 1px, transparent 1px);
+    linear-gradient(rgba(166, 214, 186, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(166, 214, 186, 0.04) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
@@ -1383,35 +1385,7 @@ button {
 }
 
 .process-header {
-  margin-bottom: 2.75rem;
-}
-
-.process-pillars {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  margin-top: 1.45rem;
-}
-
-.process-pillars span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.42rem 0.9rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(200, 169, 110, 0.28);
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 0.74rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
-.process-pillars i {
-  color: var(--clr-gold);
-  font-size: 0.76rem;
+  margin-bottom: 2.5rem;
 }
 
 .process-rail {
@@ -1420,7 +1394,7 @@ button {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   gap: 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.6rem;
 }
 
 .process-rail-track {
@@ -1429,7 +1403,7 @@ button {
   left: 10%;
   right: 10%;
   height: 2px;
-  background: rgba(200, 169, 110, 0.2);
+  background: rgba(168, 208, 182, 0.18);
   transform: translateY(-50%);
   z-index: 1;
 }
@@ -1443,13 +1417,13 @@ button {
 .process-rail-node {
   position: relative;
   z-index: 2;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   margin: 0 auto;
   border-radius: 50%;
-  background: #14161a;
+  background: #082017;
   border: 1.5px solid rgba(200, 169, 110, 0.42);
-  color: rgba(232, 213, 168, 0.85);
+  color: rgba(238, 224, 190, 0.88);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1466,17 +1440,17 @@ button {
 }
 
 .process-rail-node.active {
-  background: var(--clr-gold);
+  background: linear-gradient(135deg, #dec084 0%, #b89149 100%);
   border-color: #f3d796;
-  color: #111316;
-  box-shadow: 0 0 0 6px rgba(200, 169, 110, 0.18), 0 8px 22px rgba(200, 169, 110, 0.28);
+  color: #071b13;
+  box-shadow: 0 0 0 6px rgba(200, 169, 110, 0.18), 0 8px 22px rgba(0, 0, 0, 0.35);
   transform: scale(1.08);
 }
 
 .process-cards {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 1.05rem;
   align-items: stretch;
 }
 
@@ -1484,10 +1458,12 @@ button {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 1.4rem 1.2rem 1.35rem;
-  border-radius: 14px;
-  background: linear-gradient(168deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
-  border: 1px solid rgba(200, 169, 110, 0.2);
+  padding: 1.5rem 1.25rem 1.4rem;
+  border-radius: 16px;
+  background: linear-gradient(168deg, rgba(16, 48, 35, 0.84) 0%, rgba(8, 28, 20, 0.9) 100%);
+  border: 1px solid rgba(168, 208, 182, 0.18);
+  box-shadow: 0 12px 28px rgba(2, 12, 8, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(8px);
   cursor: pointer;
   overflow: hidden;
   transition:
@@ -1504,17 +1480,20 @@ button {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, var(--clr-gold), transparent);
+  background: linear-gradient(90deg, transparent, var(--clr-gold-lt), transparent);
   opacity: 0;
   transition: opacity 0.36s ease;
 }
 
 .process-card:hover,
 .process-card.active {
-  transform: translateY(-5px);
-  border-color: rgba(200, 169, 110, 0.68);
-  background: linear-gradient(168deg, rgba(200, 169, 110, 0.09) 0%, rgba(255, 255, 255, 0.025) 100%);
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
+  transform: translateY(-6px);
+  border-color: rgba(200, 169, 110, 0.72);
+  background: linear-gradient(168deg, rgba(22, 66, 48, 0.96) 0%, rgba(10, 34, 24, 0.98) 100%);
+  box-shadow:
+    0 22px 48px rgba(2, 12, 8, 0.56),
+    0 0 0 1px rgba(200, 169, 110, 0.24),
+    inset 0 1px 0 rgba(232, 207, 152, 0.16);
 }
 
 .process-card:hover::before,
@@ -1538,7 +1517,7 @@ button {
 
 .process-step-badge {
   font-family: var(--ff-serif);
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   font-weight: 600;
   line-height: 1;
   color: var(--clr-gold-lt);
@@ -1549,16 +1528,16 @@ button {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(200, 169, 110, 0.85);
+  color: rgba(214, 189, 134, 0.88);
 }
 
 .process-icon-box {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: rgba(200, 169, 110, 0.1);
-  border: 1px solid rgba(200, 169, 110, 0.32);
-  color: var(--clr-gold);
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: rgba(200, 169, 110, 0.12);
+  border: 1px solid rgba(200, 169, 110, 0.34);
+  color: var(--clr-gold-lt);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1568,14 +1547,15 @@ button {
 }
 
 .process-card.active .process-icon-box {
-  background: var(--clr-gold);
+  background: linear-gradient(135deg, #dec084 0%, #b89149 100%);
   border-color: #f3d796;
-  color: #111316;
+  color: #071b13;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
 }
 
 .process-card-body h3 {
   font-family: var(--ff-serif);
-  font-size: 1.28rem;
+  font-size: 1.3rem;
   font-weight: 500;
   line-height: 1.22;
   color: var(--clr-white);
@@ -1584,15 +1564,15 @@ button {
 
 .process-card-body p {
   font-size: 0.83rem;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(226, 238, 231, 0.78);
   line-height: 1.62;
-  margin-bottom: 1.1rem;
+  margin-bottom: 1.15rem;
 }
 
 .process-card-footer {
   margin-top: auto;
-  padding-top: 0.9rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.95rem;
+  border-top: 1px solid rgba(168, 208, 182, 0.14);
 }
 
 .process-deliv-label {
@@ -1601,38 +1581,46 @@ button {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
-  margin-bottom: 0.5rem;
+  color: rgba(214, 228, 219, 0.56);
+  margin-bottom: 0.55rem;
 }
 
 .process-deliv-list {
   display: flex;
   flex-direction: column;
-  gap: 0.36rem;
+  gap: 0.44rem;
 }
 
 .process-deliv-list li {
   display: flex;
   align-items: flex-start;
-  gap: 0.45rem;
+  gap: 0.5rem;
   font-size: 0.76rem;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.42;
+  color: rgba(242, 247, 244, 0.9);
 }
 
 .process-deliv-list i {
-  color: var(--clr-gold);
-  font-size: 0.65rem;
-  margin-top: 0.24rem;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgba(200, 169, 110, 0.16);
+  color: var(--clr-gold-lt);
+  font-size: 0.56rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.12rem;
   flex-shrink: 0;
 }
 
 .process-cta-bar {
-  margin-top: 1.6rem;
-  padding: 1.15rem 1.5rem;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(200, 169, 110, 0.26);
+  margin-top: 1.75rem;
+  padding: 1.25rem 1.6rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(16, 48, 35, 0.92), rgba(7, 24, 17, 0.95));
+  border: 1px solid rgba(200, 169, 110, 0.34);
+  box-shadow: 0 14px 32px rgba(2, 12, 8, 0.32);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1643,7 +1631,7 @@ button {
 .process-cta-info {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.22rem;
 }
 
 .process-cta-stage {
@@ -1651,26 +1639,26 @@ button {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--clr-gold);
+  color: var(--clr-gold-lt);
 }
 
 .process-cta-info strong {
   font-family: var(--ff-serif);
-  font-size: 1.22rem;
+  font-size: 1.26rem;
   font-weight: 500;
   color: var(--clr-white);
 }
 
 .process-cta-info p {
   font-size: 0.82rem;
-  color: rgba(255, 255, 255, 0.64);
+  color: rgba(226, 238, 231, 0.74);
   margin: 0;
 }
 
 .process-cta-btn {
   flex-shrink: 0;
-  padding: 0.86rem 1.6rem;
-  border-radius: 6px;
+  padding: 0.88rem 1.7rem;
+  border-radius: 10px;
 }
 
 /* ─── TESTIMONIALS ─── */
@@ -2448,9 +2436,9 @@ button {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: #14161a;
+    background: #082017;
     border: 2px solid var(--clr-gold);
-    box-shadow: 0 0 0 4px #121417;
+    box-shadow: 0 0 0 4px #082017;
   }
 
   .process-card.active::after {
