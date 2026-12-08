@@ -1774,7 +1774,9 @@ button {
 /* ─── ENQUIRY / CONTACT ─── */
 #contact {
   border-top: 3px solid var(--clr-gold);
-  background: linear-gradient(135deg, var(--clr-cream) 0%, var(--clr-white) 55%);
+  background:
+    radial-gradient(ellipse 75% 50% at 15% 15%, rgba(164, 206, 179, 0.28) 0%, transparent 62%),
+    linear-gradient(145deg, #e7f1ea 0%, #f1f7f3 55%, #e2ede5 100%);
 }
 
 .enquiry-header {
@@ -1790,7 +1792,7 @@ button {
   font-family: var(--ff-sans);
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 600;
-  color: var(--clr-dark);
+  color: #14221a;
   letter-spacing: -0.02em;
   margin-bottom: 0.6rem;
 }
@@ -1799,13 +1801,13 @@ button {
   font-family: var(--ff-serif);
   font-style: italic;
   font-weight: 400;
-  color: var(--clr-gold);
+  color: #a37d3b;
   font-size: 1.08em;
 }
 
 .enquiry-sub {
   font-size: 0.98rem;
-  color: var(--clr-gray);
+  color: #465b4e;
   max-width: 560px;
   margin: 0 auto;
 }
@@ -1821,7 +1823,7 @@ button {
   font-family: var(--ff-serif);
   font-size: 1.75rem;
   font-weight: 400;
-  color: var(--clr-dark);
+  color: #14221a;
   margin-bottom: 0.75rem;
 }
 
@@ -1859,11 +1861,11 @@ button {
 .contact-item span,
 .contact-item a {
   font-size: 0.94rem;
-  color: var(--clr-gray);
+  color: #465b4e;
 }
 
 .contact-item a:hover {
-  color: var(--clr-gold);
+  color: #a37d3b;
 }
 
 .studio-location-pills {
@@ -1880,12 +1882,12 @@ button {
   padding: 0.28rem 0.72rem;
   border-radius: 999px;
   background: var(--clr-white);
-  border: 1px solid rgba(200, 169, 110, 0.45);
-  color: var(--clr-dark);
+  border: 1px solid #bfd6c6;
+  color: #14221a;
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 8px rgba(15, 42, 26, 0.05);
 }
 
 .studio-location-pills span::before {
@@ -1900,7 +1902,7 @@ button {
   display: block;
   margin-top: 0.42rem;
   font-size: 0.8rem !important;
-  color: var(--clr-gray);
+  color: #465b4e;
 }
 
 .social-links {
@@ -1911,12 +1913,13 @@ button {
 .social-links a {
   width: 40px;
   height: 40px;
-  border: 1.5px solid #d8d4ce;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid #bfd6c6;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--clr-gray);
+  color: #274032;
   font-size: 0.9rem;
   transition: var(--transition);
 }
@@ -1928,11 +1931,11 @@ button {
 }
 
 .enquiry-card {
-  background: #f3f2ef;
-  border: 1px solid #dedbd4;
-  border-radius: 14px;
+  background: linear-gradient(168deg, #dcebe0 0%, #e6f2ea 100%);
+  border: 1px solid #c2d9c9;
+  border-radius: 16px;
   padding: 2.4rem;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 14px 40px rgba(16, 46, 28, 0.08);
 }
 
 .selected-plan-banner {
@@ -1967,8 +1970,8 @@ button {
 .form-group label {
   display: block;
   font-size: 0.84rem;
-  font-weight: 500;
-  color: var(--clr-dark);
+  font-weight: 600;
+  color: #15251b;
   margin-bottom: 0.42rem;
 }
 
@@ -1977,12 +1980,12 @@ button {
 .form-group textarea {
   width: 100%;
   padding: 0.85rem 1rem;
-  border: 1px solid #d9d6cf;
+  border: 1px solid #c3d9ca;
   background: var(--clr-white);
   border-radius: 8px;
   font-family: var(--ff-sans);
   font-size: 0.92rem;
-  color: var(--clr-dark);
+  color: #14221a;
   outline: none;
   transition: border-color var(--transition), box-shadow var(--transition);
 }
@@ -1990,8 +1993,8 @@ button {
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-  border-color: var(--clr-gold);
-  box-shadow: 0 0 0 3px rgba(200, 169, 110, 0.15);
+  border-color: #2f6c4f;
+  box-shadow: 0 0 0 3px rgba(47, 108, 79, 0.14);
 }
 
 .form-group textarea {
@@ -2002,14 +2005,14 @@ button {
   display: flex;
   align-items: stretch;
   background: var(--clr-white);
-  border: 1px solid #d9d6cf;
+  border: 1px solid #c3d9ca;
   border-radius: 8px;
   overflow: hidden;
 }
 
 .phone-input-group:focus-within {
-  border-color: var(--clr-gold);
-  box-shadow: 0 0 0 3px rgba(200, 169, 110, 0.15);
+  border-color: #2f6c4f;
+  box-shadow: 0 0 0 3px rgba(47, 108, 79, 0.14);
 }
 
 .phone-prefix {
@@ -2018,9 +2021,9 @@ button {
   padding: 0 0.95rem;
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--clr-dark);
-  background: #faf9f6;
-  border-right: 1px solid #e5e2db;
+  color: #14221a;
+  background: #edf5ef;
+  border-right: 1px solid #c3d9ca;
   white-space: nowrap;
 }
 
@@ -2047,7 +2050,7 @@ button {
 
 .form-note {
   font-size: 0.76rem;
-  color: var(--clr-gray);
+  color: #465b4e;
   text-align: center;
   margin-top: 0.8rem;
 }
