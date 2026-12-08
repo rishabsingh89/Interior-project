@@ -27,11 +27,6 @@ export default function Services({
             Three focused architectural disciplines — Architecture, Interior, and Vastu Design — engineered with
             transparent deliverables and single-studio accountability.
           </p>
-          <div className="services-pillars-bar" aria-label="Core service highlights">
-            <span><i className="fa fa-check-circle" /> GFC Precision</span>
-            <span><i className="fa fa-check-circle" /> Locked BOQ Clarity</span>
-            <span><i className="fa fa-check-circle" /> 81-Pada Vastu Harmony</span>
-          </div>
         </div>
 
         <div className="services-grid services-grid--trio">

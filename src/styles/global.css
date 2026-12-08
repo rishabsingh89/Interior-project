@@ -823,33 +823,6 @@ button {
   margin-bottom: 48px;
 }
 
-.services-pillars-bar {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.6rem;
-  margin-top: 1.35rem;
-}
-
-.services-pillars-bar span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.42rem 0.95rem;
-  border-radius: 999px;
-  background: var(--clr-white);
-  border: 1px solid #e6dfd2;
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: var(--clr-dark);
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.03);
-}
-
-.services-pillars-bar span i {
-  color: var(--clr-gold);
-  font-size: 0.78rem;
-}
-
 .services-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
