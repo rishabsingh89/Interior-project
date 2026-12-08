@@ -11,7 +11,6 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
     city: enquiryPrefill?.city || '',
     service: enquiryPrefill?.service || selectedPackage || '',
     brief: enquiryPrefill?.brief || '',
-    source: '',
   });
   const [submitted, setSubmitted] = useState(null);
 
@@ -42,14 +41,13 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
       `Hello Efive Studio,%0A%0A` +
       `Name: ${encodeURIComponent(form.name)}%0A` +
       `Phone: +91 ${encodeURIComponent(form.phone)}%0A` +
-      `Email: ${encodeURIComponent(form.email)}%0A` +
+      (form.email ? `Email: ${encodeURIComponent(form.email)}%0A` : '') +
       `Estimated Budget: ${encodeURIComponent(form.budget)}%0A` +
       `Start Timeline: ${encodeURIComponent(form.timeline)}%0A` +
       `Project Type: ${encodeURIComponent(form.kind)}%0A` +
       `Site Location & Area: ${encodeURIComponent(form.city)}%0A` +
-      `Service / Package: ${encodeURIComponent(form.service)}%0A` +
-      `Vision / Brief: ${encodeURIComponent(form.brief)}%0A` +
-      `Heard About Us: ${encodeURIComponent(form.source)}`;
+      `Service / Package: ${encodeURIComponent(form.service)}` +
+      (form.brief ? `%0AVision / Brief: ${encodeURIComponent(form.brief)}` : '');
 
     setSubmitted({
       name: form.name,
@@ -73,7 +71,6 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
       city: '',
       service: '',
       brief: '',
-      source: '',
     });
   };
 
@@ -158,8 +155,8 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
                     <input id="clientName" type="text" placeholder="Your full name" value={form.name} onChange={handleChange('name')} required />
                   </div>
                   <div className="form-group">
-                    <label htmlFor="clientEmail">Email *</label>
-                    <input id="clientEmail" type="email" placeholder="you@company.com" value={form.email} onChange={handleChange('email')} required />
+                    <label htmlFor="clientEmail">Email</label>
+                    <input id="clientEmail" type="email" placeholder="you@company.com" value={form.email} onChange={handleChange('email')} />
                   </div>
                 </div>
 
@@ -223,20 +220,8 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="projectBrief">What do you want us to know about your project or vision? *</label>
-                  <textarea id="projectBrief" placeholder="Share a brief about your project, floor plan status, and key priorities." rows="4" value={form.brief} onChange={handleChange('brief')} required />
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="referralSource">How did you know about us? *</label>
-                  <select id="referralSource" value={form.source} onChange={handleChange('source')} required>
-                    <option value="">Select how you heard about us</option>
-                    <option>Google Search</option>
-                    <option>Instagram / Pinterest</option>
-                    <option>LinkedIn</option>
-                    <option>Client / Architect Referral</option>
-                    <option>Other</option>
-                  </select>
+                  <label htmlFor="projectBrief">What do you want us to know about your project or vision?</label>
+                  <textarea id="projectBrief" placeholder="Share a brief about your project, floor plan status, and key priorities." rows="4" value={form.brief} onChange={handleChange('brief')} />
                 </div>
 
                 <button type="submit" className="btn btn-dark btn-full btn-pill-submit">Submit Enquiry</button>
