@@ -128,8 +128,8 @@ export default function EnquirySection({ selectedPackage, enquiryPrefill, onClea
             <div className="social-links">
               <a href="https://wa.me/918690020072" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i className="fab fa-whatsapp" /></a>
               <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i className="fab fa-instagram" /></a>
-              <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i className="fab fa-linkedin-in" /></a>
-              <a href="https://www.pinterest.com/" target="_blank" rel="noopener noreferrer" aria-label="Pinterest"><i className="fab fa-pinterest-p" /></a>
+              <a href="https://www.linkedin.com/in/ar-abhimanyu-285158210/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i className="fab fa-linkedin-in" /></a>
+              <a href="https://in.pinterest.com/efivestudio/?invite_code=49bb4bcb8eb74eecb246afd16930ca49&sender=263108940639852876" target="_blank" rel="noopener noreferrer" aria-label="Pinterest"><i className="fab fa-pinterest-p" /></a>
             </div>
           </div>
 
