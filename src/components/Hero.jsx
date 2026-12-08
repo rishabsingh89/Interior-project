@@ -111,7 +111,17 @@ export default function Hero({ onOpenPage }) {
             }}
           >
             <i className="fa fa-compass" />
-            <span>Vastu Cost Calculator</span>
+            <span>Consult for Vastu</span>
+            <i className="fa fa-arrow-right hero-btn-arrow" />
+          </a>
+          <a
+            href="https://www.efive.store/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-hero-calc btn-hero-furniture"
+          >
+            <i className="fa fa-couch" />
+            <span>Buy Furniture</span>
             <i className="fa fa-arrow-right hero-btn-arrow" />
           </a>
         </div>
