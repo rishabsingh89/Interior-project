@@ -2,19 +2,19 @@ export const HERO_SLIDES = [
   {
     id: 'villa-1',
     url: '/hero/hero-1.jpg',
-    position: 'center 58%',
+    position: 'center 64%',
     caption: 'Circular Oculus Residence · Timber, Concrete & Exposed Brick',
   },
   {
     id: 'villa-2',
     url: '/hero/hero-2.jpg',
-    position: 'center 56%',
+    position: 'center 58%',
     caption: 'Oculus Courtyard House · Contemporary Brick & Glass',
   },
   {
     id: 'villa-3',
     url: '/hero/hero-3.jpg',
-    position: 'center 55%',
+    position: 'center 50%',
     caption: 'Terracotta Jali Residence · Louvered Cantilever Facade',
   },
   {
@@ -26,7 +26,8 @@ export const HERO_SLIDES = [
   {
     id: 'villa-5',
     url: '/hero/hero-5.jpg',
-    position: 'center center',
+    isLandscape: true,
+    position: '48% center',
     caption: 'Curved Brick Monolith · Rooftop Atrium Architecture',
   },
 ];

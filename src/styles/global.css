@@ -463,7 +463,7 @@ button {
 /* ─── HERO ─── */
 #hero {
   position: relative;
-  min-height: 100vh;
+  min-height: clamp(620px, 94vh, 900px);
   display: flex;
   align-items: center;
   padding: 86px 0 76px;
@@ -497,8 +497,8 @@ button {
   width: 108%;
   height: 108%;
   object-fit: cover;
-  filter: blur(28px) saturate(1.12) brightness(0.42);
-  opacity: 0.88;
+  filter: blur(24px) saturate(1.1) brightness(0.55);
+  opacity: 0.92;
   transform: scale(1.06);
   pointer-events: none;
 }
@@ -509,11 +509,36 @@ button {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center center;
+  object-fit: cover;
+  object-position: center 55%;
   user-select: none;
   -webkit-user-drag: none;
-  filter: drop-shadow(0 24px 64px rgba(0, 0, 0, 0.65));
+}
+
+.slide-img--portrait {
+  width: clamp(680px, 74vw, 1180px);
+  margin: 0 auto;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+}
+
+.slide-img--wide {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
 }
 
 .hero-overlay {
@@ -3046,19 +3071,34 @@ button {
 }
 
 @media (max-width: 1024px) {
-  .slide-img {
-    object-position: center center;
+  .slide-img,
+  .slide-img--portrait {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+    object-fit: cover;
   }
 }
 
 @media (max-width: 768px) {
   #hero {
     height: auto;
-    min-height: 100svh;
-    padding: 108px 0 92px;
+    min-height: clamp(540px, 84svh, 740px);
+    padding: 96px 0 84px;
   }
-  .slide-img {
-    object-position: center center;
+  .slide-ambient {
+    display: none;
+  }
+  .slide-img,
+  .slide-img--portrait,
+  .slide-img--wide {
+    width: 100%;
+    height: 100%;
+    -webkit-mask-image: none;
+    mask-image: none;
+    object-fit: cover;
   }
   .hero-scroll-hint { display: none; }
   .slide-controls {
