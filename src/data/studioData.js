@@ -1,23 +1,33 @@
 export const HERO_SLIDES = [
   {
-    id: 'bed-1',
-    url: '/hero/hero-1.webp',
-    caption: 'Signature Upholstered Bed · Efive Store Collection',
+    id: 'villa-1',
+    url: '/hero/hero-1.jpg',
+    position: 'center 58%',
+    caption: 'Circular Oculus Residence · Timber, Concrete & Exposed Brick',
   },
   {
-    id: 'bed-2',
-    url: '/hero/hero-2.webp',
-    caption: 'Somnus Hydraulic Bed · German Lift Mechanism',
+    id: 'villa-2',
+    url: '/hero/hero-2.jpg',
+    position: 'center 56%',
+    caption: 'Oculus Courtyard House · Contemporary Brick & Glass',
   },
   {
-    id: 'bed-3',
-    url: '/hero/hero-3.webp',
-    caption: 'Bespoke Bedroom Suite · Tailored Joinery',
+    id: 'villa-3',
+    url: '/hero/hero-3.jpg',
+    position: 'center 55%',
+    caption: 'Terracotta Jali Residence · Louvered Cantilever Facade',
   },
   {
-    id: 'bed-4',
-    url: '/hero/hero-4.webp',
-    caption: 'Mesa Solid Teak Canopy · Architectural Craft',
+    id: 'villa-4',
+    url: '/hero/hero-4.jpg',
+    position: 'center 55%',
+    caption: 'Villa 08 · Pivoting Timber Louvers & Stone Cladding',
+  },
+  {
+    id: 'villa-5',
+    url: '/hero/hero-5.jpg',
+    position: 'center center',
+    caption: 'Curved Brick Monolith · Rooftop Atrium Architecture',
   },
 ];
 

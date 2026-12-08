@@ -3,37 +3,31 @@ import { HERO_SLIDES } from '../data/studioData';
 
 export default function Hero({ onOpenPage }) {
   const [current, setCurrent] = useState(0);
-  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0]));
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
   const touchStartX = useRef(0);
 
+  // Warm remaining hero slides immediately after mount so 1s transitions have zero blank flash
   useEffect(() => {
-    const nextIdx = (current + 1) % HERO_SLIDES.length;
     const warmTimer = setTimeout(() => {
-      setLoadedSlides((prev) => {
-        if (prev.has(current) && prev.has(nextIdx)) return prev;
-        const nextSet = new Set(prev);
-        nextSet.add(current);
-        nextSet.add(nextIdx);
-        return nextSet;
-      });
-    }, 400);
+      setLoadedSlides(new Set(HERO_SLIDES.map((_, idx) => idx)));
+    }, 120);
+    return () => clearTimeout(warmTimer);
+  }, []);
 
+  // Auto-advance every 1 second across all 5 architectural residences
+  useEffect(() => {
     const id = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       setCurrent((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 5000);
-    return () => {
-      clearTimeout(warmTimer);
-      clearInterval(id);
-    };
+    }, 1000);
+    return () => clearInterval(id);
   }, [current]);
 
   const goToSlide = (target) => {
     setLoadedSlides((prevSet) => {
-      const nextIdx = (target + 1) % HERO_SLIDES.length;
-      if (prevSet.has(target) && prevSet.has(nextIdx)) return prevSet;
+      if (prevSet.has(target)) return prevSet;
       const nextSet = new Set(prevSet);
       nextSet.add(target);
-      nextSet.add(nextIdx);
       return nextSet;
     });
     setCurrent(target);
@@ -57,8 +51,19 @@ export default function Hero({ onOpenPage }) {
           <div
             key={slide.id}
             className={`slide ${idx === current ? 'active' : ''}`}
-            style={loadedSlides.has(idx) ? { backgroundImage: `url('${slide.url}')` } : undefined}
-          />
+          >
+            {loadedSlides.has(idx) && (
+              <img
+                src={slide.url}
+                alt={slide.caption}
+                className="slide-img"
+                style={{ objectPosition: slide.position || 'center 56%' }}
+                loading={idx === 0 ? 'eager' : 'eager'}
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                decoding="async"
+              />
+            )}
+          </div>
         ))}
       </div>
       <div className="hero-overlay" />
