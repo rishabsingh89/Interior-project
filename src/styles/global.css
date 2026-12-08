@@ -1460,10 +1460,9 @@ button {
   flex-direction: column;
   padding: 1.5rem 1.25rem 1.4rem;
   border-radius: 16px;
-  background: linear-gradient(168deg, rgba(16, 48, 35, 0.84) 0%, rgba(8, 28, 20, 0.9) 100%);
-  border: 1px solid rgba(168, 208, 182, 0.18);
-  box-shadow: 0 12px 28px rgba(2, 12, 8, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(8px);
+  background: linear-gradient(168deg, #0b0c0e 0%, #070809 100%);
+  border: 1px solid rgba(200, 169, 110, 0.24);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   cursor: pointer;
   overflow: hidden;
   transition:
@@ -1488,12 +1487,12 @@ button {
 .process-card:hover,
 .process-card.active {
   transform: translateY(-6px);
-  border-color: rgba(200, 169, 110, 0.72);
-  background: linear-gradient(168deg, rgba(22, 66, 48, 0.96) 0%, rgba(10, 34, 24, 0.98) 100%);
+  border-color: rgba(200, 169, 110, 0.78);
+  background: linear-gradient(168deg, #131518 0%, #090a0c 100%);
   box-shadow:
-    0 22px 48px rgba(2, 12, 8, 0.56),
+    0 24px 52px rgba(0, 0, 0, 0.65),
     0 0 0 1px rgba(200, 169, 110, 0.24),
-    inset 0 1px 0 rgba(232, 207, 152, 0.16);
+    inset 0 1px 0 rgba(232, 207, 152, 0.14);
 }
 
 .process-card:hover::before,
@@ -1564,7 +1563,7 @@ button {
 
 .process-card-body p {
   font-size: 0.83rem;
-  color: rgba(226, 238, 231, 0.78);
+  color: rgba(235, 237, 236, 0.76);
   line-height: 1.62;
   margin-bottom: 1.15rem;
 }
@@ -1572,7 +1571,7 @@ button {
 .process-card-footer {
   margin-top: auto;
   padding-top: 0.95rem;
-  border-top: 1px solid rgba(168, 208, 182, 0.14);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .process-deliv-label {
@@ -1581,7 +1580,7 @@ button {
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(214, 228, 219, 0.56);
+  color: rgba(255, 255, 255, 0.48);
   margin-bottom: 0.55rem;
 }
 
