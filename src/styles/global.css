@@ -592,21 +592,6 @@ button {
   flex-wrap: wrap;
 }
 
-.hero-caption-pill {
-  position: absolute;
-  bottom: 2rem;
-  left: 2rem;
-  z-index: 2;
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  background: rgba(15, 15, 15, 0.58);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.86);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-}
-
 .hero-scroll-hint {
   position: absolute;
   bottom: 1.2rem;
@@ -2766,10 +2751,6 @@ button {
   }
 
   .ab-img-accent {
-    display: none;
-  }
-
-  .hero-caption-pill {
     display: none;
   }
 }

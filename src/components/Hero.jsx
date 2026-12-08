@@ -117,10 +117,6 @@ export default function Hero({ onOpenPage }) {
         </div>
       </div>
 
-      <div className="hero-caption-pill">
-        {HERO_SLIDES[current].caption}
-      </div>
-
       <div className="hero-scroll-hint">
         <span>Scroll</span>
         <div className="scroll-line" />
