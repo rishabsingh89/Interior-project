@@ -83,12 +83,6 @@ export const SERVICES = [
       '3D interior views and execution coordination',
     ],
     preset: 'Prestige (₹1,450/sq ft — Design, 3D & Supervision)',
-    quickAction: {
-      label: 'View Packages',
-      icon: 'fa-layer-group',
-      type: 'section',
-      target: 'pricing',
-    },
   },
   {
     id: 'vastu',
@@ -373,55 +367,6 @@ export const PROCESS_STEPS = [
   },
 ];
 
-export const PACKAGES = [
-  {
-    tier: 'Foundational',
-    subtitle: 'Design & Drawing Package',
-    price: '₹ 850',
-    featured: false,
-    preset: 'Foundational (₹850/sq ft — Design & Drawings)',
-    features: [
-      { text: 'Detailed Space Planning', included: true },
-      { text: '2D Furniture & MEP Drawings', included: true },
-      { text: 'Material & Finish Schedule', included: true },
-      { text: 'Colour & Lighting Concept', included: true },
-      { text: '3D Photorealistic Renders (Add-on)', included: false },
-      { text: 'On-Site Execution (Client Contractor)', included: false },
-    ],
-  },
-  {
-    tier: 'Prestige',
-    subtitle: 'Design + 3D + Supervision',
-    price: '₹ 1,450',
-    featured: true,
-    badge: 'Most Popular',
-    preset: 'Prestige (₹1,450/sq ft — Design, 3D & Supervision)',
-    features: [
-      { text: 'Everything in Foundational', included: true },
-      { text: 'Full 3D Visualization (All Rooms)', included: true },
-      { text: 'Custom Joinery & Millwork GFC', included: true },
-      { text: 'Itemized Vendor BOQ Preparation', included: true },
-      { text: 'Scheduled Site Supervision Visits', included: true },
-      { text: 'Material & Turnkey Build (Optional)', included: false },
-    ],
-  },
-  {
-    tier: 'Elite',
-    subtitle: 'Complete Turnkey Design & Build',
-    price: '₹ 2,200',
-    featured: false,
-    preset: 'Elite (₹2,200/sq ft — Complete Turnkey)',
-    features: [
-      { text: 'Everything in Prestige', included: true },
-      { text: 'End-to-End Turnkey Execution', included: true },
-      { text: 'Dedicated On-Site Engineer', included: true },
-      { text: 'Loose Furniture & Decor Sourcing', included: true },
-      { text: '1-Year Workmanship Warranty', included: true },
-      { text: 'Post-Handover Maintenance Support', included: true },
-    ],
-  },
-];
-
 export const TESTIMONIALS = [
   {
     text: '"Efive Studio transformed our villa with remarkable discipline. Every finish matched the approved 3D renders, and their weekly site reports meant we never had to chase contractors."',
@@ -479,7 +424,6 @@ export const LEGAL_DOCS = {
       { label: 'Core Services', href: '#services' },
       { label: 'Featured Projects & Case Studies', href: '#projects' },
       { label: '5-Step Process', href: '#process' },
-      { label: 'Interior Packages & Pricing', href: '#pricing' },
       { label: 'Client Reviews', href: '#testimonials' },
       { label: 'Start a Project / Enquiry', href: '#contact' },
     ],

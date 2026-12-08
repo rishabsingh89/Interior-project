@@ -24,7 +24,6 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
     { href: '#services', id: 'services', label: 'Services' },
     { href: '#projects', id: 'projects', label: 'Projects' },
     { href: '#process', id: 'process', label: 'Process' },
-    { href: '#pricing', id: 'pricing', label: 'Packages' },
     { href: '#why-us', id: 'why-us', label: 'Why Us' },
   ];
 

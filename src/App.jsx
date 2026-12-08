@@ -23,7 +23,6 @@ import ProjectShowcase from './components/ProjectShowcase';
 import Services from './components/Services';
 import Projects from './components/Projects';
 import Process from './components/Process';
-import Pricing from './components/Pricing';
 import WhyChooseUs from './components/WhyChooseUs';
 import EnquirySection from './components/EnquirySection';
 import Footer from './components/Footer';
@@ -190,7 +189,7 @@ export default function App() {
     sections.forEach((s) => obs.observe(s));
 
     const revealTargets = document.querySelectorAll(
-      '.about-images, .about-text, .service-card, .project-circle-item, .pricing-card, .enquiry-card, .enquiry-sidebar'
+      '.about-images, .about-text, .service-card, .project-circle-item, .enquiry-card, .enquiry-sidebar'
     );
     revealTargets.forEach((el, idx) => {
       el.classList.add('reveal-modern');
@@ -338,7 +337,6 @@ export default function App() {
             />
             <Projects onOpenProject={(data) => setModal({ type: 'project', data })} />
             <Process />
-            <Pricing onSelectPackage={handleSelectPreset} />
             <WhyChooseUs />
             <EnquirySection
               selectedPackage={selectedPackage}
