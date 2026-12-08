@@ -3,18 +3,7 @@ import { SERVICES } from '../data/studioData';
 export default function Services({
   serviceImages = {},
   onOpenService,
-  onOpenPage,
-  onNavigateSection,
 }) {
-  const handleQuickAction = (action) => {
-    if (!action) return;
-    if (action.type === 'page' && onOpenPage) {
-      onOpenPage(action.target);
-    } else if (action.type === 'section' && onNavigateSection) {
-      onNavigateSection(action.target);
-    }
-  };
-
   return (
     <section id="services" className="section-pad services-section">
       <div className="container">
@@ -77,16 +66,6 @@ export default function Services({
                       <span>Scope &amp; Deliverables</span>
                       <i className="fa fa-arrow-right" />
                     </button>
-                    {service.quickAction && (
-                      <button
-                        type="button"
-                        className="btn-service-secondary"
-                        onClick={() => handleQuickAction(service.quickAction)}
-                      >
-                        <i className={`fa ${service.quickAction.icon}`} />
-                        <span>{service.quickAction.label}</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               </article>

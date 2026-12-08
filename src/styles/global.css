@@ -826,19 +826,19 @@ button {
 .services-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.35rem;
-  max-width: 1120px;
+  gap: clamp(1.1rem, 2vw, 1.65rem);
+  max-width: 1180px;
   margin: 0 auto;
   align-items: stretch;
 }
 
 .service-card {
   background: var(--clr-white);
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
   position: relative;
-  box-shadow: 0 10px 28px rgba(15, 14, 11, 0.06);
-  border: 1px solid #e7e1d5;
+  box-shadow: 0 12px 32px rgba(15, 14, 11, 0.06);
+  border: 1px solid #e6dfd2;
   display: flex;
   flex-direction: column;
   transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
@@ -847,19 +847,18 @@ button {
 }
 
 .service-card:hover {
-  transform: translateY(-7px);
-  box-shadow:
-    0 22px 48px rgba(15, 14, 11, 0.14),
-    0 0 0 1px rgba(200, 169, 110, 0.25);
-  border-color: rgba(200, 169, 110, 0.78);
+  transform: translateY(-6px);
+  box-shadow: 0 24px 52px rgba(15, 14, 11, 0.13);
+  border-color: rgba(200, 169, 110, 0.72);
 }
 
 .service-media {
   position: relative;
-  height: 194px;
+  height: 205px;
   overflow: hidden;
   flex-shrink: 0;
   background: #141414;
+  border-bottom: 1px solid #ede7db;
 }
 
 .service-media img {
@@ -961,7 +960,7 @@ button {
 }
 
 .service-body {
-  padding: 1.25rem 1.25rem 1.15rem;
+  padding: 1.45rem 1.45rem 1.35rem;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -969,36 +968,37 @@ button {
 
 .service-heading-row h3 {
   font-family: var(--ff-serif);
-  font-size: 1.5rem;
+  font-size: 1.55rem;
   font-weight: 500;
   line-height: 1.18;
+  letter-spacing: -0.01em;
   color: var(--clr-dark);
-  margin-bottom: 0.42rem;
+  margin-bottom: 0.45rem;
 }
 
 .service-copy {
-  font-size: 0.84rem;
-  color: var(--clr-gray);
-  line-height: 1.56;
-  margin-bottom: 0.85rem;
+  font-size: 0.86rem;
+  color: #5b574f;
+  line-height: 1.6;
+  margin-bottom: 1rem;
 }
 
 .service-highlights {
   display: flex;
   flex-direction: column;
-  gap: 0.42rem;
-  margin-bottom: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #f0ebe1;
+  gap: 0.55rem;
+  margin-bottom: 1.15rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #ede7db;
 }
 
 .service-highlights li {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  font-size: 0.78rem;
+  font-size: 0.79rem;
   color: #36342f;
-  line-height: 1.42;
+  line-height: 1.45;
 }
 
 .service-highlights li i {
@@ -1017,67 +1017,47 @@ button {
 
 .service-actions {
   margin-top: auto;
-  padding-top: 0.85rem;
-  border-top: 1px solid #efeae0;
+  padding-top: 1rem;
+  border-top: 1px solid #ede7db;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.btn-service-primary,
-.btn-service-secondary {
-  min-height: 38px;
-  border-radius: 9px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.52rem 0.85rem;
-  transition: var(--transition);
 }
 
 .btn-service-primary {
-  flex: 1 1 155px;
-  background: #141414;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #121213;
   color: var(--clr-white);
-  border: 1.5px solid #141414;
+  border: 1.5px solid #121213;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.25rem;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
 }
 
 .btn-service-primary:hover {
-  background: var(--clr-gold);
+  background: #1c1b18;
   border-color: var(--clr-gold);
-  color: #0b0b0c;
+  color: var(--clr-white);
+  box-shadow: 0 10px 24px rgba(18, 18, 19, 0.22);
+  transform: translateY(-1px);
 }
 
 .btn-service-primary i {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
+  color: var(--clr-gold-lt);
   transition: transform 0.3s ease;
 }
 
 .btn-service-primary:hover i {
-  transform: translateX(3px);
-}
-
-.btn-service-secondary {
-  flex: 0 1 auto;
-  background: #faf8f4;
-  color: var(--clr-dark);
-  border: 1.5px solid #ded7c9;
-}
-
-.btn-service-secondary i {
-  color: #9e7832;
-  font-size: 0.74rem;
-}
-
-.btn-service-secondary:hover {
-  background: rgba(200, 169, 110, 0.16);
-  border-color: var(--clr-gold);
-  color: var(--clr-dark);
+  transform: translateX(4px);
 }
 
 /* ─── TYPES OF PROJECTS (CIRCLE GRID) ─── */
@@ -2547,7 +2527,9 @@ button {
 
   .services-grid--trio .service-card--modern:last-child .service-media {
     height: 100%;
-    min-height: 300px;
+    min-height: 290px;
+    border-bottom: none;
+    border-right: 1px solid #ede7db;
   }
 
   .stats-grid {
@@ -2698,24 +2680,20 @@ button {
   .services-grid--trio .service-card--modern:last-child .service-media {
     height: 215px;
     min-height: 0;
+    border-right: none;
+    border-bottom: 1px solid #ede7db;
   }
 
   .service-media {
-    height: 186px;
+    height: 196px;
   }
 
   .service-body {
-    padding: 1.15rem 1.1rem 1.05rem;
+    padding: 1.25rem 1.15rem 1.15rem;
   }
 
-  .service-actions {
-    flex-direction: column;
-  }
-
-  .btn-service-primary,
-  .btn-service-secondary {
+  .btn-service-primary {
     width: 100%;
-    flex: none;
   }
 
   .testi-card {
@@ -2927,24 +2905,10 @@ button {
   -webkit-backdrop-filter: blur(20px) saturate(180%);
 }
 
-/* Modern subtle card sheen on services & pricing */
+/* Modern subtle card performance hint */
 .service-card,
 .pricing-card {
   will-change: transform;
-}
-
-.service-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 18px;
-  border: 1px solid rgba(200, 169, 110, 0);
-  pointer-events: none;
-  transition: border-color 0.35s ease;
-}
-
-.service-card:hover::after {
-  border-color: rgba(200, 169, 110, 0.45);
 }
 
 
