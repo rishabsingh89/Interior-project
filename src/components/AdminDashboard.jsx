@@ -437,8 +437,8 @@ export default function AdminDashboard({
             </h1>
             <p className="calc-hero-sub">
               Build organized projects (Project 01, Project 02, Project 05...) — every new project you publish
-              automatically appears FIRST (#1) on screen, shifting earlier projects behind it, and slides smoothly every
-              3 seconds.
+              automatically appears FIRST (#1) on screen, shifting earlier projects behind it, with full Project Details
+              and manual arrow &amp; thumbnail controls.
             </p>
           </div>
         </div>

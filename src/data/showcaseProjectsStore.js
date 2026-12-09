@@ -223,6 +223,10 @@ export async function saveShowcaseProjects(projects, passwordOverride) {
         id: project.id,
         code: String(project.code || 'Project').trim(),
         subtitle: String(project.subtitle || 'Interior Design').trim(),
+        size: String(project.size || '').trim(),
+        projectType: String(project.projectType || '').trim(),
+        category: String(project.category || '').trim(),
+        scope: String(project.scope || '').trim(),
         images: uploadedImages,
       });
     }
@@ -243,7 +247,16 @@ export async function saveShowcaseProjects(projects, passwordOverride) {
 
   if (!res.ok) {
     const errBody = await res.json().catch(() => null);
-    throw new Error(errBody?.error || 'Failed to save showcase projects to cloud.');
+    const errMsg = errBody?.error || 'Failed to save showcase projects to cloud.';
+    if (/BLOB_READ_WRITE_TOKEN/i.test(errMsg)) {
+      writeShowcaseCache(prepared);
+      return {
+        projects: prepared,
+        cloudConfigured: false,
+        savedLocalOnly: true,
+      };
+    }
+    throw new Error(errMsg);
   }
 
   const data = await res.json();

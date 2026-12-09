@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 
+const WHATSAPP_NUMBER = '918690020072';
+const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
+
 export default function ProjectShowcase({ projects = [], previewMode = false }) {
   const validProjects = useMemo(
     () =>
@@ -11,17 +14,18 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
 
   const [activeProjectIdx, setActiveProjectIdx] = useState(0);
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [slideTransition, setSlideTransition] = useState({
+    prevIdx: null,
+    dir: 'next',
+    seq: 0,
+  });
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [isCompactLayout, setIsCompactLayout] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= 639 : false
-  );
+  const [contactOpen, setContactOpen] = useState(false);
   const [landscapeFlags, setLandscapeFlags] = useState({});
 
-  const sectionRef = useRef(null);
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
   const touchStartX = useRef(0);
-  const isSectionVisibleRef = useRef(true);
 
   const projectCount = validProjects.length;
   const safeProjectIdx = projectCount > 0 ? activeProjectIdx % projectCount : 0;
@@ -31,20 +35,13 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   const safePhotoIdx = imageCount > 0 ? activePhotoIdx % imageCount : 0;
   const currentHero = imageCount > 0 ? images[safePhotoIdx] : null;
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mq = window.matchMedia('(max-width: 639px)');
-    const sync = () => setIsCompactLayout(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
-
   const firstProjectId = validProjects[0]?.id || '';
 
   useEffect(() => {
     setActiveProjectIdx(0);
     setActivePhotoIdx(0);
+    setSlideTransition({ prevIdx: null, dir: 'next', seq: 0 });
+    setContactOpen(false);
   }, [firstProjectId]);
 
   useEffect(() => {
@@ -56,89 +53,55 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   const handleImageLoad = useCallback((url, e) => {
     const img = e.currentTarget;
     if (!url || !img?.naturalWidth || !img?.naturalHeight) return;
-    const wide = img.naturalWidth / img.naturalHeight >= 1.25;
-    setLandscapeFlags((prev) => (prev[url] === wide ? prev : { ...prev, [url]: wide }));
+    const isWide = img.naturalWidth / img.naturalHeight >= 1.12;
+    setLandscapeFlags((prev) => (prev[url] === isWide ? prev : { ...prev, [url]: isWide }));
   }, []);
 
-  const jumpToSlide = useCallback((pIdx, iIdx) => {
+  const switchProject = useCallback((pIdx) => {
     setActiveProjectIdx(pIdx);
-    setActivePhotoIdx(iIdx);
+    setActivePhotoIdx(0);
+    setSlideTransition((prev) => ({ prevIdx: null, dir: 'next', seq: prev.seq + 1 }));
+    setContactOpen(false);
   }, []);
+
+  const goToPhoto = useCallback(
+    (targetIdx, explicitDir) => {
+      if (imageCount <= 1) return;
+      const normalized = ((targetIdx % imageCount) + imageCount) % imageCount;
+      if (normalized === safePhotoIdx) return;
+      const dir = explicitDir || (normalized > safePhotoIdx ? 'next' : 'prev');
+      setSlideTransition((prev) => ({
+        prevIdx: safePhotoIdx,
+        dir,
+        seq: prev.seq + 1,
+      }));
+      setActivePhotoIdx(normalized);
+    },
+    [imageCount, safePhotoIdx]
+  );
 
   const handleAdvanceSlide = useCallback(() => {
-    if (projectCount === 0 || imageCount === 0) return;
-
-    if (safePhotoIdx + 1 < imageCount) {
-      setActivePhotoIdx(safePhotoIdx + 1);
-      return;
-    }
-
-    if (projectCount > 1) {
-      setActiveProjectIdx((safeProjectIdx + 1) % projectCount);
-      setActivePhotoIdx(0);
-    } else {
-      setActivePhotoIdx(0);
-    }
-  }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx]);
+    if (imageCount <= 1) return;
+    goToPhoto(safePhotoIdx + 1, 'next');
+  }, [imageCount, safePhotoIdx, goToPhoto]);
 
   const handlePrevSlide = useCallback(() => {
-    if (projectCount === 0 || imageCount === 0) return;
+    if (imageCount <= 1) return;
+    goToPhoto(safePhotoIdx - 1, 'prev');
+  }, [imageCount, safePhotoIdx, goToPhoto]);
 
-    if (safePhotoIdx > 0) {
-      setActivePhotoIdx(safePhotoIdx - 1);
-    } else if (projectCount > 1) {
-      const prevProjIdx = (safeProjectIdx - 1 + projectCount) % projectCount;
-      const prevProjImages = validProjects[prevProjIdx]?.images || [];
-      setActiveProjectIdx(prevProjIdx);
-      setActivePhotoIdx(Math.max(0, prevProjImages.length - 1));
-    } else {
-      setActivePhotoIdx(imageCount - 1);
-    }
-  }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, validProjects]);
-
-  // Preload both immediate next & prev views so switching never stalls
+  // Preload immediate adjacent photos of the active project for zero-lag manual switching
   useEffect(() => {
-    if (projectCount === 0 || imageCount === 0) return undefined;
-    const urls = [];
-    if (safePhotoIdx + 1 < imageCount) {
-      urls.push(images[safePhotoIdx + 1]?.image);
-    } else if (projectCount > 1) {
-      urls.push(validProjects[(safeProjectIdx + 1) % projectCount]?.images?.[0]?.image);
-    }
-    if (safePhotoIdx > 0) {
-      urls.push(images[safePhotoIdx - 1]?.image);
-    }
-    urls.filter(Boolean).forEach((url) => {
+    if (imageCount <= 1) return undefined;
+    const nextUrl = images[(safePhotoIdx + 1) % imageCount]?.image;
+    const prevUrl = images[(safePhotoIdx - 1 + imageCount) % imageCount]?.image;
+    [nextUrl, prevUrl].filter(Boolean).forEach((url) => {
       const preloader = new Image();
       preloader.decoding = 'async';
       preloader.src = url;
     });
     return undefined;
-  }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, images, validProjects]);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        isSectionVisibleRef.current = Boolean(entry?.isIntersecting);
-      },
-      { rootMargin: '150px 0px' }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  // Auto-advance every 3 seconds when showcase is visible in viewport
-  useEffect(() => {
-    if (projectCount === 0 || imageCount === 0 || lightboxOpen) return undefined;
-    const timer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      if (!isSectionVisibleRef.current) return;
-      handleAdvanceSlide();
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [projectCount, imageCount, lightboxOpen, handleAdvanceSlide]);
+  }, [imageCount, safePhotoIdx, images]);
 
   useEffect(() => {
     const viewport = thumbsViewportRef.current;
@@ -169,23 +132,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     };
   }, [lightboxOpen, imageCount, handleAdvanceSlide, handlePrevSlide]);
 
-  const activeIsWideLandscape = Boolean(currentHero?.image && landscapeFlags[currentHero.image]);
-  const useTriptych = !isCompactLayout && imageCount >= 3 && !activeIsWideLandscape;
-  const useDuet = !isCompactLayout && imageCount === 2 && !activeIsWideLandscape;
-
-  const triptychSlides = useMemo(() => {
-    if (!useTriptych) return [];
-    const last = images[images.length - 1];
-    const first = images[0];
-    const second = images[1];
-    return [
-      { item: last, origIdx: images.length - 1, key: `pre-${last.id || 'last'}` },
-      ...images.map((item, idx) => ({ item, origIdx: idx, key: `main-${item.id || idx}` })),
-      { item: first, origIdx: 0, key: `post-0-${first.id || 'first'}` },
-      { item: second, origIdx: 1, key: `post-1-${second.id || 'second'}` },
-    ];
-  }, [useTriptych, images]);
-
   if (projectCount === 0) {
     if (previewMode) return null;
     return (
@@ -209,9 +155,70 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     );
   }
 
+  const prevPhoto =
+    slideTransition.prevIdx !== null &&
+    slideTransition.prevIdx !== safePhotoIdx &&
+    images[slideTransition.prevIdx]
+      ? images[slideTransition.prevIdx]
+      : null;
+
+  const projectTitle = currentProject.code || 'Project';
+  const detailSize = currentProject.size || 'On Request';
+  const detailType = currentProject.projectType || 'Architecture & Interior';
+  const detailCategory = currentProject.category || 'Residential';
+  const detailScope = currentProject.scope || currentProject.subtitle || 'Design + Execution';
+
+  const inquirySummary = [
+    `Hello Efive Studio, I am interested in "${projectTitle}" from your portfolio.`,
+    `• Size: ${detailSize}`,
+    `• Project Type: ${detailType}`,
+    `• Category: ${detailCategory}`,
+    `• Scope: ${detailScope}`,
+    'Please share details and schedule a consultation.',
+  ].join('\n');
+
+  const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(inquirySummary)}`;
+  const emailHref = `mailto:${STUDIO_EMAIL}?subject=${encodeURIComponent(
+    `Project Enquiry — ${projectTitle}`
+  )}&body=${encodeURIComponent(inquirySummary)}`;
+
+  const renderStageSlide = (photo, layerType) => {
+    if (!photo) return null;
+    const isWide = Boolean(photo.image && landscapeFlags[photo.image]);
+    const enterClass =
+      layerType === 'active' && slideTransition.seq > 0 && prevPhoto
+        ? slideTransition.dir === 'prev'
+          ? 'is-entering-prev'
+          : 'is-entering-next'
+        : '';
+
+    return (
+      <div
+        key={layerType === 'active' ? `active-${currentProject.id}-${safePhotoIdx}-${slideTransition.seq}` : `prev-${currentProject.id}-${slideTransition.prevIdx}`}
+        className={`ps-stage-layer ${layerType === 'prev' ? 'is-underlay' : 'is-active'} ${enterClass}`}
+      >
+        {!isWide && (
+          <img
+            src={photo.image}
+            alt=""
+            aria-hidden="true"
+            className="ps-stage-ambient"
+            decoding="async"
+          />
+        )}
+        <img
+          src={photo.image}
+          alt={`${projectTitle} — ${photo.label || detailScope}`}
+          className={`ps-frame-img ${isWide ? 'ps-frame-img--cover' : 'ps-frame-img--contain'}`}
+          onLoad={(e) => handleImageLoad(photo.image, e)}
+          decoding="async"
+        />
+      </div>
+    );
+  };
+
   return (
     <section
-      ref={sectionRef}
       id={previewMode ? undefined : 'latest-projects'}
       className={previewMode ? 'ps-preview-wrap' : 'section-pad ps-section'}
     >
@@ -233,7 +240,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                   role="tab"
                   aria-selected={idx === safeProjectIdx}
                   className={`ps-project-tab ${idx === safeProjectIdx ? 'active' : ''}`}
-                  onClick={() => jumpToSlide(idx, 0)}
+                  onClick={() => switchProject(idx)}
                 >
                   <span>{proj.code}</span>
                   <small>{proj.images.length} views</small>
@@ -250,7 +257,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                 key={proj.id}
                 type="button"
                 className={`ps-project-tab ${idx === safeProjectIdx ? 'active' : ''}`}
-                onClick={() => jumpToSlide(idx, 0)}
+                onClick={() => switchProject(idx)}
               >
                 <span>{proj.code}</span>
                 <small>{proj.images.length} views</small>
@@ -259,215 +266,167 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
           </div>
         )}
 
-        <div className="ps-showcase-card">
-          {/* Premier Full-Width Architectural Showcase Stage (Zero Corner Clutter) */}
-          <div
-            className="ps-hero-stage"
-            onTouchStart={(e) => {
-              touchStartX.current = e.touches[0].clientX;
-            }}
-            onTouchEnd={(e) => {
-              const diff = touchStartX.current - e.changedTouches[0].clientX;
-              if (Math.abs(diff) > 40) {
-                diff > 0 ? handleAdvanceSlide() : handlePrevSlide();
-              }
-            }}
-          >
-            <div key={currentProject.id} className="ps-hero-viewport ps-project-reveal">
-              {useTriptych ? (
-                <div
-                  className="ps-triptych-track"
-                  style={{
-                    transform: `translate3d(-${safePhotoIdx * 33.333333}%, 0, 0)`,
-                  }}
-                >
-                  {triptychSlides.map((slot, slotIndex) => {
-                    const isCenter = slotIndex === safePhotoIdx + 1;
-                    const isLeftFlank = slotIndex === safePhotoIdx;
-                    const isRightFlank = slotIndex === safePhotoIdx + 2;
-                    const isInWindow = isCenter || isLeftFlank || isRightFlank;
-
-                    return (
-                      <div
-                        key={slot.key}
-                        className={`ps-triptych-slide ${isCenter ? 'is-center' : 'is-side'}`}
-                      >
-                        <button
-                          type="button"
-                          className="ps-triptych-frame"
-                          onClick={() => {
-                            if (isCenter) {
-                              setLightboxOpen(true);
-                            } else if (isLeftFlank) {
-                              handlePrevSlide();
-                            } else if (isRightFlank) {
-                              handleAdvanceSlide();
-                            } else {
-                              setActivePhotoIdx(slot.origIdx);
-                            }
-                          }}
-                          aria-label={
-                            isCenter
-                              ? `View ${slot.item.label || currentProject.code} fullscreen`
-                              : `Select ${slot.item.label || `view ${slot.origIdx + 1}`}`
-                          }
-                        >
-                          <img
-                            src={slot.item.image}
-                            alt={`${currentProject.code} — ${slot.item.label || currentProject.subtitle}`}
-                            className="ps-frame-img"
-                            loading={isInWindow ? 'eager' : 'lazy'}
-                            fetchPriority={isCenter ? 'high' : isInWindow ? 'auto' : 'low'}
-                            onLoad={(e) => handleImageLoad(slot.item.image, e)}
-                            decoding="async"
-                          />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : useDuet ? (
-                <div className="ps-duet-grid">
-                  {images.map((item, idx) => {
-                    const isActive = idx === safePhotoIdx;
-                    return (
-                      <button
-                        key={item.id || `${currentProject.id}-${idx}`}
-                        type="button"
-                        className={`ps-duet-frame ${isActive ? 'is-center' : 'is-side'}`}
-                        onClick={() => {
-                          if (isActive) {
-                            setLightboxOpen(true);
-                          } else {
-                            setActivePhotoIdx(idx);
-                          }
-                        }}
-                        aria-label={`View ${item.label || currentProject.code}`}
-                      >
-                        <img
-                          src={item.image}
-                          alt={`${currentProject.code} — ${item.label || currentProject.subtitle}`}
-                          className="ps-frame-img"
-                          loading={idx === safePhotoIdx || Math.abs(idx - safePhotoIdx) <= 1 ? 'eager' : 'lazy'}
-                          fetchPriority={idx === safePhotoIdx ? 'high' : 'low'}
-                          onLoad={(e) => handleImageLoad(item.image, e)}
-                          decoding="async"
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div
-                  className="ps-single-track"
-                  style={{
-                    transform: `translate3d(-${safePhotoIdx * 100}%, 0, 0)`,
-                  }}
-                >
-                  {images.map((item, idx) => (
-                    <div key={item.id || `${currentProject.id}-${idx}`} className="ps-single-slide">
-                      <button
-                        type="button"
-                        className={`ps-single-frame ${activeIsWideLandscape ? 'is-wide' : ''}`}
-                        onClick={() => setLightboxOpen(true)}
-                        aria-label={`View ${item.label || currentProject.code} fullscreen`}
-                      >
-                        <img
-                          src={item.image}
-                          alt={`${currentProject.code} — ${item.label || currentProject.subtitle}`}
-                          className="ps-frame-img"
-                          loading={idx === safePhotoIdx || Math.abs(idx - safePhotoIdx) <= 1 ? 'eager' : 'lazy'}
-                          fetchPriority={idx === safePhotoIdx ? 'high' : 'low'}
-                          onLoad={(e) => handleImageLoad(item.image, e)}
-                          decoding="async"
-                        />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+        <div key={currentProject.id} className="ps-showcase-card ps-project-reveal">
+          <div className="ps-card-head">
+            <div className="ps-card-head-left">
+              <h3 className="ps-card-title">{projectTitle}</h3>
+              {currentProject.subtitle && (
+                <span className="ps-card-subtitle">{currentProject.subtitle}</span>
               )}
             </div>
+            <div className="ps-card-counter" aria-live="polite">
+              <span>{String(safePhotoIdx + 1).padStart(2, '0')} / {String(imageCount).padStart(2, '0')}</span>
+              {currentHero?.label && <small>· {currentHero.label}</small>}
+            </div>
+          </div>
 
-            <button
-              type="button"
-              className="ps-stage-arrow ps-stage-arrow--prev"
-              aria-label="Previous photo"
-              onClick={(e) => {
-                e.stopPropagation();
-                handlePrevSlide();
-              }}
-            >
-              <i className="fa fa-chevron-left" />
-            </button>
-            <button
-              type="button"
-              className="ps-stage-arrow ps-stage-arrow--next"
-              aria-label="Next photo"
-              onClick={(e) => {
-                e.stopPropagation();
-                handleAdvanceSlide();
-              }}
-            >
-              <i className="fa fa-chevron-right" />
-            </button>
-
-            {!lightboxOpen && (
+          <div className="ps-video-grid">
+            {/* LEFT COLUMN: Single Main Stage + Thumbs Directly Beneath */}
+            <div className="ps-gallery-col">
               <div
-                key={`prog-${safeProjectIdx}-${safePhotoIdx}`}
-                className="ps-progress-line"
-                aria-hidden="true"
-              />
-            )}
-          </div>
+                className="ps-hero-stage"
+                onTouchStart={(e) => {
+                  touchStartX.current = e.touches[0].clientX;
+                }}
+                onTouchEnd={(e) => {
+                  const diff = touchStartX.current - e.changedTouches[0].clientX;
+                  if (Math.abs(diff) > 40) {
+                    diff > 0 ? handleAdvanceSlide() : handlePrevSlide();
+                  }
+                }}
+              >
+                <button
+                  type="button"
+                  className="ps-stage-trigger"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label={`View ${currentHero?.label || projectTitle} fullscreen`}
+                >
+                  {prevPhoto && renderStageSlide(prevPhoto, 'prev')}
+                  {currentHero && renderStageSlide(currentHero, 'active')}
+                </button>
 
-          {/* Center Double-Chevron Separator */}
-          <div className="ps-chevron-divider" aria-hidden="true">
-            <svg viewBox="0 0 32 24" width="20" height="15" fill="none">
-              <path
-                d="M5 4L16 13L27 4"
-                stroke="#e8c67f"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M5 12L16 21L27 12"
-                stroke="#c8a96e"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
+                {imageCount > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="ps-stage-arrow ps-stage-arrow--prev"
+                      aria-label="Previous photo"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handlePrevSlide();
+                      }}
+                    >
+                      <i className="fa fa-chevron-left" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ps-stage-arrow ps-stage-arrow--next"
+                      aria-label="Next photo"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAdvanceSlide();
+                      }}
+                    >
+                      <i className="fa fa-chevron-right" />
+                    </button>
+                  </>
+                )}
+              </div>
 
-          {/* Compact Bottom Thumbnail Strip */}
-          <div className="ps-thumbs-bar">
-            <div ref={thumbsViewportRef} className="ps-thumbs-viewport">
-              <div className="ps-thumbs-track">
-                {images.map((item, idx) => (
-                  <button
-                    key={item.id || `${currentProject.id}-${idx}`}
-                    ref={(el) => {
-                      thumbButtonRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    className={`ps-thumb-card ${idx === safePhotoIdx ? 'active' : ''}`}
-                    onClick={() => jumpToSlide(safeProjectIdx, idx)}
-                    aria-label={`View ${item.label || `photo ${idx + 1}`} of ${currentProject.code}`}
-                  >
-                    <div className="ps-thumb-media">
-                      <img
-                        src={item.image}
-                        alt={item.label || `${currentProject.code} view ${idx + 1}`}
-                        decoding="async"
-                      />
-                      {idx === 0 && <span className="ps-thumb-hero-dot">HERO</span>}
-                    </div>
-                    {item.label && <div className="ps-thumb-label">{item.label}</div>}
-                  </button>
-                ))}
+              <div className="ps-thumbs-bar">
+                <div ref={thumbsViewportRef} className="ps-thumbs-viewport">
+                  <div className="ps-thumbs-track">
+                    {images.map((item, idx) => (
+                      <button
+                        key={item.id || `${currentProject.id}-${idx}`}
+                        ref={(el) => {
+                          thumbButtonRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        className={`ps-thumb-card ${idx === safePhotoIdx ? 'active' : ''}`}
+                        onClick={() => goToPhoto(idx)}
+                        aria-label={`View ${item.label || `photo ${idx + 1}`} of ${projectTitle}`}
+                      >
+                        <div className="ps-thumb-media">
+                          <img
+                            src={item.image}
+                            alt={item.label || `${projectTitle} view ${idx + 1}`}
+                            decoding="async"
+                          />
+                        </div>
+                        {item.label && <div className="ps-thumb-label">{item.label}</div>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
+
+            {/* RIGHT COLUMN: Project Details + Direct Contact CTA */}
+            <aside className="ps-details-col">
+              <div className="ps-details-panel">
+                <h4 className="ps-details-heading">Project Details</h4>
+
+                <dl className="ps-details-list">
+                  <div className="ps-detail-row">
+                    <dt>Size</dt>
+                    <dd>{detailSize}</dd>
+                  </div>
+                  <div className="ps-detail-row">
+                    <dt>Project Type</dt>
+                    <dd>{detailType}</dd>
+                  </div>
+                  <div className="ps-detail-row">
+                    <dt>Category</dt>
+                    <dd>{detailCategory}</dd>
+                  </div>
+                  <div className="ps-detail-row">
+                    <dt>Scope</dt>
+                    <dd>{detailScope}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="ps-inspire-card">
+                <h4 className="ps-inspire-title">
+                  Inspired by the <em>project?</em>
+                </h4>
+                <p className="ps-inspire-sub">
+                  Great Design Begins With a Simple Conversation - Let&apos;s Talk!
+                </p>
+
+                <button
+                  type="button"
+                  className={`ps-inspire-btn ${contactOpen ? 'is-open' : ''}`}
+                  aria-expanded={contactOpen}
+                  onClick={() => setContactOpen((prev) => !prev)}
+                >
+                  <span>Contact Us</span>
+                  <i className={`fa ${contactOpen ? 'fa-chevron-up' : 'fa-arrow-right'}`} />
+                </button>
+
+                {contactOpen && (
+                  <div className="ps-contact-direct" role="region" aria-label="Direct contact channels">
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="ps-direct-link ps-direct-link--wa"
+                    >
+                      <i className="fab fa-whatsapp" />
+                      <span>WhatsApp Us</span>
+                    </a>
+                    <a
+                      href={emailHref}
+                      className="ps-direct-link ps-direct-link--mail"
+                    >
+                      <i className="fa fa-envelope" />
+                      <span>Email Us</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            </aside>
           </div>
         </div>
       </div>
@@ -477,7 +436,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
           className="lp-lightbox-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={`${currentProject.code} Fullscreen View`}
+          aria-label={`${projectTitle} Fullscreen View`}
           onClick={() => setLightboxOpen(false)}
         >
           <div className="lp-lightbox-box" onClick={(e) => e.stopPropagation()}>
@@ -491,27 +450,29 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
             </button>
             <img
               src={currentHero.image}
-              alt={`${currentProject.code} — ${currentHero.label || currentProject.subtitle}`}
+              alt={`${projectTitle} — ${currentHero.label || detailScope}`}
               className="lp-lightbox-img"
             />
             <div className="lp-lightbox-caption">
               <div>
                 <strong>
-                  {currentProject.code}
+                  {projectTitle}
                   {currentHero.label ? ` · ${currentHero.label}` : ''}
                 </strong>
                 <span>
-                  {currentProject.subtitle} · View {safePhotoIdx + 1} of {imageCount}
+                  {detailType} · {detailSize} · View {safePhotoIdx + 1} of {imageCount}
                 </span>
               </div>
-              <div className="lp-lightbox-nav">
-                <button type="button" aria-label="Previous" onClick={handlePrevSlide}>
-                  <i className="fa fa-chevron-left" />
-                </button>
-                <button type="button" aria-label="Next" onClick={handleAdvanceSlide}>
-                  <i className="fa fa-chevron-right" />
-                </button>
-              </div>
+              {imageCount > 1 && (
+                <div className="lp-lightbox-nav">
+                  <button type="button" aria-label="Previous" onClick={handlePrevSlide}>
+                    <i className="fa fa-chevron-left" />
+                  </button>
+                  <button type="button" aria-label="Next" onClick={handleAdvanceSlide}>
+                    <i className="fa fa-chevron-right" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

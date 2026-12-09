@@ -139,6 +139,10 @@ export function normalizeShowcaseList(items) {
       id: sanitizeId(project.id || `sc-proj-${i + 1}`),
       code: String(project.code || `Project ${String(normalized.length + 1).padStart(2, '0')}`).trim(),
       subtitle: String(project.subtitle || 'Interior Design').trim(),
+      size: String(project.size || '').trim(),
+      projectType: String(project.projectType || '').trim(),
+      category: String(project.category || '').trim(),
+      scope: String(project.scope || '').trim(),
       images,
     });
   }

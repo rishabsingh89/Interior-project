@@ -3,6 +3,10 @@
     "id": "sc-proj-01",
     "code": "Project 01",
     "subtitle": "Architecture & Interior Design",
+    "size": "6,500 sqft",
+    "projectType": "Luxury Villa",
+    "category": "Residential",
+    "scope": "Design + Execution",
     "images": [
       {
         "id": "sc-01-main",
@@ -45,6 +49,10 @@
     "id": "sc-proj-02",
     "code": "Project 02",
     "subtitle": "Louvered Timber Residence",
+    "size": "4,800 sqft",
+    "projectType": "Residence",
+    "category": "Residential",
+    "scope": "Architecture & Facade",
     "images": [
       {
         "id": "sc-02-main",
@@ -76,7 +84,11 @@
   {
     "id": "sc-proj-03",
     "code": "Project 03",
-    "subtitle": "Residence 06 \u00b7 Dusk Facade",
+    "subtitle": "Residence 06 · Dusk Facade",
+    "size": "5,200 sqft",
+    "projectType": "Bungalow",
+    "category": "Residential",
+    "scope": "Architecture + Interiors",
     "images": [
       {
         "id": "sc-03-main",
@@ -99,6 +111,10 @@
     "id": "sc-proj-04",
     "code": "Project 04",
     "subtitle": "Brick Jali Concrete Villa",
+    "size": "7,400 sqft",
+    "projectType": "Villa",
+    "category": "Residential",
+    "scope": "Turnkey Execution",
     "images": [
       {
         "id": "sc-04-main",

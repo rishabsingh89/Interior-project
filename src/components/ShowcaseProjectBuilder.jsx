@@ -14,10 +14,37 @@ import {
 import ProjectShowcase from './ProjectShowcase';
 
 const SUBTITLE_SUGGESTIONS = [
-  'Interior Design',
   'Architecture & Interior Design',
-  'Exterior Elevation',
+  'Louvered Timber Residence',
+  'Interior Design',
   'Complete Turnkey Villa',
+];
+
+const PROJECT_TYPE_SUGGESTIONS = [
+  'Bungalow',
+  'Villa',
+  'Luxury Villa',
+  'Residence',
+  'Farmhouse',
+  'Apartment',
+  'Penthouse',
+  'Commercial',
+  'Resort',
+];
+
+const CATEGORY_SUGGESTIONS = [
+  'Residential',
+  'Commercial',
+  'Hospitality',
+  'Institutional',
+];
+
+const SCOPE_SUGGESTIONS = [
+  'Design + Execution',
+  'Architecture + Interiors',
+  'Architecture & Facade',
+  'Turnkey Execution',
+  'Interior Design + BOQ',
 ];
 
 function getNextProjectCode(list = []) {
@@ -80,13 +107,29 @@ export default function ShowcaseProjectBuilder({
 
   const [editingId, setEditingId] = useState(null);
   const [projectCode, setProjectCode] = useState(nextDefaultCode);
-  const [projectSubtitle, setProjectSubtitle] = useState('Interior Design');
+  const [projectSubtitle, setProjectSubtitle] = useState('Architecture & Interior Design');
+  const [projectSize, setProjectSize] = useState('');
+  const [projectType, setProjectType] = useState('Villa');
+  const [projectCategory, setProjectCategory] = useState('Residential');
+  const [projectScope, setProjectScope] = useState('Design + Execution');
   const [bringEditToFirst, setBringEditToFirst] = useState(true);
   const [draftImages, setDraftImages] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showLibraryPicker, setShowLibraryPicker] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+
+  // Inline quick-edit state for any published project card
+  const [inlineEditId, setInlineEditId] = useState(null);
+  const [inlineDraft, setInlineDraft] = useState({
+    code: '',
+    subtitle: '',
+    size: '',
+    projectType: '',
+    category: '',
+    scope: '',
+  });
+  const [isSavingInline, setIsSavingInline] = useState(false);
 
   const fileInputRef = useRef(null);
   const rawFileMapRef = useRef(new Map());
@@ -138,7 +181,7 @@ export default function ShowcaseProjectBuilder({
         setDraftImages(nextDraft);
         setStatusMessage(
           keptNew.length > 0
-            ? `Added ${keptNew.length} photo(s) to draft. Photo #1 is set as the Big Hero image — click "Make Big Hero ★" on any photo to change it.`
+            ? `Added ${keptNew.length} photo(s) to draft. Photo #1 is the first cover — click "Make Big Hero ★" on any photo to change it.`
             : 'All pasted/selected photos are already in this project.'
         );
       } catch {
@@ -227,7 +270,11 @@ export default function ShowcaseProjectBuilder({
     setEditingId(null);
     setBringEditToFirst(true);
     setProjectCode(getNextProjectCode(nextList));
-    setProjectSubtitle('Interior Design');
+    setProjectSubtitle('Architecture & Interior Design');
+    setProjectSize('');
+    setProjectType('Villa');
+    setProjectCategory('Residential');
+    setProjectScope('Design + Execution');
     setDraftImages([]);
     rawFileMapRef.current.clear();
   };
@@ -267,6 +314,10 @@ export default function ShowcaseProjectBuilder({
         id: editingId || `sc-proj-${Date.now()}`,
         code: String(projectCode || nextDefaultCode).trim(),
         subtitle: String(projectSubtitle || 'Interior Design').trim(),
+        size: String(projectSize || '').trim(),
+        projectType: String(projectType || '').trim(),
+        category: String(projectCategory || '').trim(),
+        scope: String(projectScope || '').trim(),
         images: uploadedImages,
       };
 
@@ -282,10 +333,18 @@ export default function ShowcaseProjectBuilder({
       }
 
       setStatusMessage('Publishing project portfolio to live website...');
-      await onSaveShowcaseProjects(nextList, activePassword);
-      setStatusMessage(
-        `${projectPayload.code} is now live at Position #1 (shown first on website). Earlier projects shifted back automatically.`
-      );
+      const saveResult = await onSaveShowcaseProjects(nextList, activePassword);
+      if (saveResult?.savedLocalOnly) {
+        setStatusMessage(
+          `${projectPayload.code} updated on this browser! Note: to sync admin edits across all visitors on www.efivestudio.in, add BLOB_READ_WRITE_TOKEN in Vercel project "efive-studio-interior".`
+        );
+      } else {
+        setStatusMessage(
+          editingId
+            ? `Updated "${projectPayload.code}" details & gallery live.`
+            : `${projectPayload.code} is now live at Position #1 (shown first on website). Earlier projects shifted back automatically.`
+        );
+      }
       resetForm(nextList);
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') {
@@ -299,14 +358,66 @@ export default function ShowcaseProjectBuilder({
   };
 
   const handleEditSaved = (project) => {
+    setInlineEditId(null);
     setEditingId(project.id);
-    setBringEditToFirst(true);
+    setBringEditToFirst(false);
     setProjectCode(project.code || 'Project');
     setProjectSubtitle(project.subtitle || 'Interior Design');
+    setProjectSize(project.size || '');
+    setProjectType(project.projectType || '');
+    setProjectCategory(project.category || '');
+    setProjectScope(project.scope || '');
     setDraftImages((project.images || []).map((img) => ({ ...img })));
     rawFileMapRef.current.clear();
-    setStatusMessage(`Loaded "${project.code}" into editor. Reorder, change Main Hero ★, or add photos.`);
+    setStatusMessage(`Loaded "${project.code}" into editor. Update Project Details, edit labels, or swap photos.`);
     window.scrollTo({ top: 180, behavior: 'smooth' });
+  };
+
+  const startInlineEdit = (project) => {
+    setInlineEditId(project.id);
+    setInlineDraft({
+      code: project.code || '',
+      subtitle: project.subtitle || '',
+      size: project.size || '',
+      projectType: project.projectType || '',
+      category: project.category || '',
+      scope: project.scope || '',
+    });
+  };
+
+  const handleSaveInlineDetails = async (e, projectId) => {
+    e.preventDefault();
+    setIsSavingInline(true);
+    try {
+      const nextList = showcaseProjects.map((proj) =>
+        proj.id === projectId
+          ? {
+              ...proj,
+              code: String(inlineDraft.code || proj.code).trim(),
+              subtitle: String(inlineDraft.subtitle || '').trim(),
+              size: String(inlineDraft.size || '').trim(),
+              projectType: String(inlineDraft.projectType || '').trim(),
+              category: String(inlineDraft.category || '').trim(),
+              scope: String(inlineDraft.scope || '').trim(),
+            }
+          : proj
+      );
+      const saveResult = await onSaveShowcaseProjects(nextList, getStoredAdminPassword() || passwordFallback);
+      setInlineEditId(null);
+      setStatusMessage(
+        saveResult?.savedLocalOnly
+          ? `Saved Project Details for "${inlineDraft.code || 'Project'}" on this browser! Add BLOB_READ_WRITE_TOKEN to Vercel "efive-studio-interior" to publish across all devices.`
+          : `Saved Project Details for "${inlineDraft.code || 'Project'}".`
+      );
+    } catch (err) {
+      if (err?.message === 'ADMIN_UNAUTHORIZED') {
+        onAuthError();
+      } else {
+        setStatusMessage(err?.message || 'Could not update project details.');
+      }
+    } finally {
+      setIsSavingInline(false);
+    }
   };
 
   const handleMakeFirstSaved = async (index) => {
@@ -351,7 +462,10 @@ export default function ShowcaseProjectBuilder({
       if (editingId === id) {
         resetForm(next);
       }
-      setStatusMessage(`Removed "${code}" from Signature Project Portfolios.`);
+      if (inlineEditId === id) {
+        setInlineEditId(null);
+      }
+      setStatusMessage(`Removed "${code}" from Our Latest Project.`);
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') {
         onAuthError();
@@ -367,6 +481,10 @@ export default function ShowcaseProjectBuilder({
           id: editingId || 'preview',
           code: projectCode || nextDefaultCode,
           subtitle: projectSubtitle || 'Interior Design',
+          size: projectSize || 'On Request',
+          projectType: projectType || 'Architecture & Interior',
+          category: projectCategory || 'Residential',
+          scope: projectScope || projectSubtitle || 'Design + Execution',
           images: draftImages,
         }
       : null;
@@ -374,35 +492,94 @@ export default function ShowcaseProjectBuilder({
   return (
     <div>
       <form className="admin-upload-panel" onSubmit={handlePublishProject}>
-        <div className="admin-builder-meta">
+        <div className="admin-builder-meta admin-builder-meta--details">
           <div className="admin-builder-field">
-            <label htmlFor="scProjectCode">Project Number / Title (Top-Left Corner)</label>
+            <label htmlFor="scProjectCode">Project Title</label>
             <input
               id="scProjectCode"
               type="text"
               value={projectCode}
               onChange={(e) => setProjectCode(e.target.value)}
-              placeholder="Project 01"
+              placeholder="e.g. Orchard House / Project 01"
               required
             />
           </div>
           <div className="admin-builder-field">
-            <label htmlFor="scProjectSubtitle">Category / Subtitle (Below Title)</label>
+            <label htmlFor="scProjectSubtitle">Subtitle / Highlights</label>
             <input
               id="scProjectSubtitle"
               type="text"
               value={projectSubtitle}
               onChange={(e) => setProjectSubtitle(e.target.value)}
-              placeholder="Interior Design"
+              placeholder="Architecture & Interior Design"
               list="sc-subtitle-list"
             />
-            <datalist id="sc-subtitle-list">
-              {SUBTITLE_SUGGESTIONS.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
+          </div>
+          <div className="admin-builder-field">
+            <label htmlFor="scProjectSize">Size (Sq Ft)</label>
+            <input
+              id="scProjectSize"
+              type="text"
+              value={projectSize}
+              onChange={(e) => setProjectSize(e.target.value)}
+              placeholder="e.g. 10000 sqft"
+            />
+          </div>
+          <div className="admin-builder-field">
+            <label htmlFor="scProjectType">Project Type</label>
+            <input
+              id="scProjectType"
+              type="text"
+              value={projectType}
+              onChange={(e) => setProjectType(e.target.value)}
+              placeholder="e.g. Bungalow / Villa"
+              list="sc-type-list"
+            />
+          </div>
+          <div className="admin-builder-field">
+            <label htmlFor="scProjectCategory">Category</label>
+            <input
+              id="scProjectCategory"
+              type="text"
+              value={projectCategory}
+              onChange={(e) => setProjectCategory(e.target.value)}
+              placeholder="e.g. Residential"
+              list="sc-category-list"
+            />
+          </div>
+          <div className="admin-builder-field">
+            <label htmlFor="scProjectScope">Scope</label>
+            <input
+              id="scProjectScope"
+              type="text"
+              value={projectScope}
+              onChange={(e) => setProjectScope(e.target.value)}
+              placeholder="e.g. Design + Execution"
+              list="sc-scope-list"
+            />
           </div>
         </div>
+
+        <datalist id="sc-subtitle-list">
+          {SUBTITLE_SUGGESTIONS.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+        <datalist id="sc-type-list">
+          {PROJECT_TYPE_SUGGESTIONS.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+        <datalist id="sc-category-list">
+          {CATEGORY_SUGGESTIONS.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+        <datalist id="sc-scope-list">
+          {SCOPE_SUGGESTIONS.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
 
         <input
           ref={fileInputRef}
@@ -511,11 +688,11 @@ export default function ShowcaseProjectBuilder({
             <div className="admin-draft-header">
               <div>
                 <h4>
-                  Selected Photos ({draftImages.length}) · Image #1 = Big Cover on Top
+                  Selected Photos ({draftImages.length}) · Image #1 = Default Hero Image
                 </h4>
                 <p>
-                  Click <strong>Make Big Hero ★</strong> on whichever image should appear large on top. Add optional
-                  room labels (Living Area, Bedroom, Kitchen...) below each thumbnail.
+                  Click <strong>Make Big Hero ★</strong> on whichever image should appear first. Edit optional room
+                  labels (Living Area, Bedroom, Kitchen...) below each thumbnail.
                 </p>
               </div>
               <div style={{ display: 'flex', gap: '0.7rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -557,7 +734,7 @@ export default function ShowcaseProjectBuilder({
                   <div className="admin-draft-media">
                     <img src={item.image} alt={item.label || `Photo ${idx + 1}`} />
                     {idx === 0 ? (
-                      <span className="admin-draft-hero-badge">★ Big Hero Cover</span>
+                      <span className="admin-draft-hero-badge">★ Main Cover #1</span>
                     ) : (
                       <span className="admin-draft-sub-badge">Thumb #{String(idx + 1).padStart(2, '0')}</span>
                     )}
@@ -572,8 +749,8 @@ export default function ShowcaseProjectBuilder({
                     />
                     <div className="admin-draft-controls">
                       {idx > 0 ? (
-                        <button type="button" onClick={() => handleMakeHero(idx)} title="Set as main big top image">
-                          Make Big Hero ★
+                        <button type="button" onClick={() => handleMakeHero(idx)} title="Set as main first image">
+                          Make Hero ★
                         </button>
                       ) : (
                         <button type="button" disabled>
@@ -615,7 +792,7 @@ export default function ShowcaseProjectBuilder({
             {previewProject && (
               <div style={{ marginTop: '1.5rem' }}>
                 <strong style={{ display: 'block', marginBottom: '0.35rem', fontSize: '0.88rem' }}>
-                  Live Website Layout Preview (Auto-slides every 3 seconds):
+                  Live Website Layout Preview (Manual Left/Right arrows &amp; thumbnail navigation):
                 </strong>
                 <ProjectShowcase projects={[previewProject]} previewMode />
               </div>
@@ -640,7 +817,9 @@ export default function ShowcaseProjectBuilder({
             Published Project Portfolios <span>({showcaseProjects.length})</span>
           </h2>
           <p>
-            Newest project at <strong>#1</strong> opens first on the website (every slide advances every 3 seconds).
+            Every project displays its photo gallery on the left and editable <strong>Project Details</strong> (Size,
+            Project Type, Category, Scope) on the right. Use <strong>Edit Details</strong> below any project or{' '}
+            <strong>Edit Project</strong> to update images too.
           </p>
         </div>
       </div>
@@ -653,65 +832,179 @@ export default function ShowcaseProjectBuilder({
         </div>
       ) : (
         <div className="admin-saved-projects-list">
-          {showcaseProjects.map((proj, idx) => (
-            <div key={proj.id} className="admin-saved-project-card">
-              <div className="admin-saved-project-top">
-                <div>
-                  <span className={`admin-pos-badge ${idx === 0 ? 'is-first' : ''}`}>
-                    {idx === 0 ? '#1 · Shown First on Website' : `#${idx + 1} in Queue`}
-                  </span>
-                  <strong>{proj.code}</strong>
-                  <span>
-                    {proj.subtitle} · {proj.images?.length || 0} photos
-                  </span>
-                </div>
-                <div className="admin-draft-controls">
-                  {idx > 0 && (
+          {showcaseProjects.map((proj, idx) => {
+            const isInlineEditing = inlineEditId === proj.id;
+            return (
+              <div key={proj.id} className="admin-saved-project-card">
+                <div className="admin-saved-project-top">
+                  <div>
+                    <span className={`admin-pos-badge ${idx === 0 ? 'is-first' : ''}`}>
+                      {idx === 0 ? '#1 · Shown First on Website' : `#${idx + 1} in Queue`}
+                    </span>
+                    <strong>{proj.code}</strong>
+                    <span>
+                      {proj.subtitle} · {proj.images?.length || 0} photos
+                    </span>
+                  </div>
+                  <div className="admin-draft-controls">
+                    {idx > 0 && (
+                      <button
+                        type="button"
+                        className="admin-make-first-btn"
+                        onClick={() => handleMakeFirstSaved(idx)}
+                        title="Bring to Position #1 (first on screen)"
+                      >
+                        Make #1 ★
+                      </button>
+                    )}
+                    <button type="button" onClick={() => handleEditSaved(proj)}>
+                      <i className="fa fa-edit" /> Edit Photos
+                    </button>
                     <button
                       type="button"
-                      className="admin-make-first-btn"
-                      onClick={() => handleMakeFirstSaved(idx)}
-                      title="Bring to Position #1 (first on screen)"
+                      onClick={() => (isInlineEditing ? setInlineEditId(null) : startInlineEdit(proj))}
                     >
-                      Make #1 ★
+                      <i className={`fa ${isInlineEditing ? 'fa-times' : 'fa-sliders-h'}`} />{' '}
+                      {isInlineEditing ? 'Close' : 'Edit Details'}
                     </button>
-                  )}
-                  <button type="button" onClick={() => handleEditSaved(proj)}>
-                    <i className="fa fa-edit" /> Edit
-                  </button>
-                  <button
-                    type="button"
-                    disabled={idx === 0}
-                    onClick={() => handleReorderSaved(idx, -1)}
-                    title="Move Up"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    disabled={idx === showcaseProjects.length - 1}
-                    onClick={() => handleReorderSaved(idx, 1)}
-                    title="Move Down"
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    className="danger"
-                    onClick={() => handleDeleteSaved(proj.id, proj.code)}
-                    title="Delete project"
-                  >
-                    <i className="fa fa-trash-alt" />
-                  </button>
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => handleReorderSaved(idx, -1)}
+                      title="Move Up"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === showcaseProjects.length - 1}
+                      onClick={() => handleReorderSaved(idx, 1)}
+                      title="Move Down"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => handleDeleteSaved(proj.id, proj.code)}
+                      title="Delete project"
+                    >
+                      <i className="fa fa-trash-alt" />
+                    </button>
+                  </div>
                 </div>
+
+                {/* Project Images Row with Caption under every image */}
+                <div className="admin-saved-project-thumbs">
+                  {(proj.images || []).map((img, iIdx) => (
+                    <div key={img.id || img.image} className="admin-saved-thumb-item">
+                      <img src={img.image} alt={img.label || proj.code} />
+                      <span>{img.label || `View ${iIdx + 1}`}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Project Details Box directly under every project's images */}
+                {!isInlineEditing ? (
+                  <div className="admin-saved-details-box">
+                    <div className="admin-saved-details-grid">
+                      <div>
+                        <small>Size</small>
+                        <strong>{proj.size || 'Not set'}</strong>
+                      </div>
+                      <div>
+                        <small>Project Type</small>
+                        <strong>{proj.projectType || 'Not set'}</strong>
+                      </div>
+                      <div>
+                        <small>Category</small>
+                        <strong>{proj.category || 'Not set'}</strong>
+                      </div>
+                      <div>
+                        <small>Scope</small>
+                        <strong>{proj.scope || proj.subtitle || 'Not set'}</strong>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="admin-saved-details-edit-btn"
+                      onClick={() => startInlineEdit(proj)}
+                    >
+                      <i className="fa fa-pen" /> Edit Details
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    className="admin-saved-details-editor"
+                    onSubmit={(e) => handleSaveInlineDetails(e, proj.id)}
+                  >
+                    <div className="admin-saved-details-fields">
+                      <div className="admin-builder-field">
+                        <label>Title</label>
+                        <input
+                          type="text"
+                          value={inlineDraft.code}
+                          onChange={(e) => setInlineDraft((d) => ({ ...d, code: e.target.value }))}
+                          required
+                        />
+                      </div>
+                      <div className="admin-builder-field">
+                        <label>Size</label>
+                        <input
+                          type="text"
+                          value={inlineDraft.size}
+                          onChange={(e) => setInlineDraft((d) => ({ ...d, size: e.target.value }))}
+                          placeholder="e.g. 10000 sqft"
+                        />
+                      </div>
+                      <div className="admin-builder-field">
+                        <label>Project Type</label>
+                        <input
+                          type="text"
+                          value={inlineDraft.projectType}
+                          onChange={(e) => setInlineDraft((d) => ({ ...d, projectType: e.target.value }))}
+                          placeholder="e.g. Bungalow"
+                          list="sc-type-list"
+                        />
+                      </div>
+                      <div className="admin-builder-field">
+                        <label>Category</label>
+                        <input
+                          type="text"
+                          value={inlineDraft.category}
+                          onChange={(e) => setInlineDraft((d) => ({ ...d, category: e.target.value }))}
+                          placeholder="e.g. Residential"
+                          list="sc-category-list"
+                        />
+                      </div>
+                      <div className="admin-builder-field">
+                        <label>Scope</label>
+                        <input
+                          type="text"
+                          value={inlineDraft.scope}
+                          onChange={(e) => setInlineDraft((d) => ({ ...d, scope: e.target.value }))}
+                          placeholder="e.g. Design + Execution"
+                          list="sc-scope-list"
+                        />
+                      </div>
+                    </div>
+                    <div className="admin-saved-details-actions">
+                      <button type="submit" className="btn btn-gold btn-sm" disabled={isSavingInline}>
+                        <i className={`fa ${isSavingInline ? 'fa-spinner fa-spin' : 'fa-check'}`} /> Save Details
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-tool-btn"
+                        onClick={() => setInlineEditId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
-              <div className="admin-saved-project-thumbs">
-                {(proj.images || []).map((img) => (
-                  <img key={img.id || img.image} src={img.image} alt={img.label || proj.code} />
-                ))}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
