@@ -2759,6 +2759,20 @@ button {
   display: block;
 }
 
+@media (max-width: 1366px) {
+  .why-us-section {
+    padding: 72px 0;
+  }
+
+  .why-us-heading {
+    font-size: clamp(1.78rem, 3vw, 2.55rem);
+  }
+
+  .why-us-canvas-wrap {
+    height: clamp(360px, 42vw, 480px);
+  }
+}
+
 @media (max-width: 1024px) {
   .why-us-split {
     grid-template-columns: 1fr;
@@ -2787,13 +2801,19 @@ button {
   }
 
   .why-us-canvas-wrap {
-    height: clamp(340px, 52vw, 440px);
+    height: clamp(340px, 50vw, 450px);
+    max-width: 680px;
+    margin: 0 auto;
   }
 }
 
 @media (max-width: 640px) {
   .why-us-section {
-    padding: 72px 0;
+    padding: 58px 0;
+  }
+
+  .why-us-pillars {
+    gap: 0.5rem;
   }
 
   .why-us-actions {
@@ -2802,7 +2822,7 @@ button {
   }
 
   .why-us-canvas-wrap {
-    height: clamp(290px, 74vw, 355px);
+    height: clamp(280px, 74vw, 355px);
   }
 }
 

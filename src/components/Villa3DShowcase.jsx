@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 
-const LOOP_DURATION_SEC = 8.0;
+const LOOP_DURATION_SEC = 10.0;
 
 /** Generate subtle architectural concrete albedo texture on an offscreen canvas. */
 function createConcreteTexture() {
@@ -313,49 +313,51 @@ export default function Villa3DShowcase({ className = '' }) {
     soil.receiveShadow = true;
     villaRoot.add(soil);
 
-    // ─── 2. STEPS & TRAVERTINE PORCH ───
+    // ─── 2. STEPS, TRAVERTINE PORCH & REAR WATER COURT ───
     addBox(villaRoot, 8.75, 0.12, 4.15, matInteriorFloor, 0.05, 0.33, -0.08);
+    // Front entry steps
     addBox(villaRoot, 3.8, 0.08, 0.55, matStepStone, 0.35, 0.30, 2.15);
     addBox(villaRoot, 3.5, 0.07, 0.48, matStepStone, 0.35, 0.22, 2.48);
     addBox(villaRoot, 3.25, 0.06, 0.44, matStepStone, 0.35, 0.14, 2.78);
-    // Warm under-step LED strip
     addBox(villaRoot, 3.1, 0.025, 0.04, matWarmGlow, 0.35, 0.19, 2.66, false);
+    // Rear patio deck steps & subtle reflecting water basin on back side
+    addBox(villaRoot, 3.8, 0.08, 0.52, matStepStone, 0.4, 0.30, -2.25);
+    addBox(villaRoot, 3.5, 0.07, 0.46, matStepStone, 0.4, 0.22, -2.56);
+    addBox(villaRoot, 3.1, 0.025, 0.04, matWarmGlow, 0.4, 0.19, -2.42, false);
+    addBox(villaRoot, 3.2, 0.04, 0.85, matGlass, -2.15, 0.30, -2.38, false);
 
-    // ─── 3. GROUND FLOOR PAVILION & WARM LIVING ROOM INTERIOR ───
+    // ─── 3. GROUND FLOOR 360° GLAZED PAVILION & LIVING INTERIOR ───
     const gfFloorY = 0.39;
     const gfCeilingY = 3.02;
 
-    // Ground floor back limestone wall & right architectural cheek wall
-    addBox(villaRoot, 8.65, 2.65, 0.24, matInteriorWall, 0.0, 1.72, -1.95);
-    addBox(villaRoot, 0.26, 2.65, 3.6, matConcrete, -4.18, 1.72, -0.15);
-    addBox(villaRoot, 0.28, 2.65, 3.55, matConcrete, 4.2, 1.72, -0.15);
+    // Structural architectural concrete side wings & interior feature piers (open front + back sightlines)
+    addBox(villaRoot, 0.28, 2.65, 3.6, matConcrete, -4.18, 1.72, -0.15);
+    addBox(villaRoot, 0.28, 2.65, 3.6, matConcrete, 4.2, 1.72, -0.15);
+    addBox(villaRoot, 1.45, 2.65, 0.28, matInteriorWall, -3.35, 1.72, -1.86);
+    addBox(villaRoot, 1.15, 2.65, 0.28, matInteriorWall, 3.55, 1.72, -1.86);
+    addBox(villaRoot, 0.45, 2.65, 0.55, matInteriorWall, -1.55, 1.72, -0.35);
 
-    // Glowing architectural back interior cove column strips
-    addBox(villaRoot, 0.07, 2.45, 0.05, matWarmGlow, -0.75, 1.65, -1.8, false);
-    addBox(villaRoot, 0.07, 2.45, 0.05, matWarmGlow, 2.35, 1.65, -1.8, false);
+    // Warm interior glowing architectural cove strips visible from front & rear
+    addBox(villaRoot, 0.07, 2.45, 0.07, matWarmGlow, -1.32, 1.65, -0.35, false);
+    addBox(villaRoot, 0.07, 2.45, 0.07, matWarmGlow, 2.95, 1.65, -1.78, false);
 
-    // Interior furniture visible through front & right glazing
+    // Interior furniture visible through front, side & rear glazing
     const gfInterior = new THREE.Group();
     villaRoot.add(gfInterior);
-    // Rug
-    addBox(gfInterior, 3.2, 0.03, 2.0, matConcrete, 0.85, gfFloorY + 0.015, 0.1, false);
-    // L-Shaped Cream Luxury Sofa
+    addBox(gfInterior, 3.2, 0.03, 2.2, matConcrete, 0.85, gfFloorY + 0.015, -0.05, false);
     addBox(gfInterior, 2.35, 0.36, 0.82, matSofa, 1.1, gfFloorY + 0.22, -0.45);
     addBox(gfInterior, 2.35, 0.42, 0.2, matSofa, 1.1, gfFloorY + 0.56, -0.78);
     addBox(gfInterior, 0.82, 0.36, 1.55, matSofa, 1.88, gfFloorY + 0.22, -0.05);
-    // Coffee Table & Accent Centerpiece
     addBox(gfInterior, 1.15, 0.18, 0.72, matConcrete, 0.65, gfFloorY + 0.14, 0.48);
     addBox(gfInterior, 0.22, 0.12, 0.22, matDarkBronze, 0.65, gfFloorY + 0.28, 0.48, false);
-    // Secondary Lounge Chair
     addBox(gfInterior, 0.72, 0.38, 0.72, matSofa, -0.6, gfFloorY + 0.21, 0.25);
-    // Warm Staircase / Rear Divider Fin Wall
     addBox(gfInterior, 0.16, 2.5, 1.8, matLouver, -1.45, 1.65, -0.65);
 
     // Ground floor overhanging timber soffit & concrete roof slab
-    addBox(villaRoot, 8.85, 0.12, 4.18, matTimber, 0.02, gfCeilingY - 0.02, 0.06);
-    addBox(villaRoot, 8.95, 0.22, 4.26, matConcrete, 0.02, gfCeilingY + 0.14, 0.08);
+    addBox(villaRoot, 8.85, 0.12, 4.28, matTimber, 0.02, gfCeilingY - 0.02, -0.02);
+    addBox(villaRoot, 8.95, 0.22, 4.38, matConcrete, 0.02, gfCeilingY + 0.14, -0.02);
 
-    // Ground floor front & right glass glazing + sleek black mullions
+    // Ground floor front, right & rear glass glazing + sleek black mullions
     const glassHeight = 2.52;
     const glassCenterY = gfFloorY + glassHeight / 2;
     const addGlazingWall = (x, y, z, width, rotY = 0, panels = 5) => {
@@ -363,7 +365,6 @@ export default function Villa3DShowcase({ className = '' }) {
       grp.position.set(x, y, z);
       grp.rotation.y = rotY;
       addBox(grp, width, glassHeight, 0.03, matGlass, 0, 0, 0, false);
-      // Top & bottom frame channels
       addBox(grp, width + 0.04, 0.05, 0.06, matDarkBronze, 0, glassHeight / 2, 0);
       addBox(grp, width + 0.04, 0.05, 0.06, matDarkBronze, 0, -glassHeight / 2, 0);
       for (let i = 0; i <= panels; i++) {
@@ -373,9 +374,10 @@ export default function Villa3DShowcase({ className = '' }) {
       villaRoot.add(grp);
     };
     addGlazingWall(0.65, glassCenterY, 1.72, 4.75, 0, 5);
-    addGlazingWall(3.03, glassCenterY, 0.65, 2.15, Math.PI / 2, 2);
+    addGlazingWall(0.65, glassCenterY, -1.78, 4.65, 0, 5);
+    addGlazingWall(3.03, glassCenterY, 0.02, 3.45, Math.PI / 2, 3);
 
-    // Vertical dark architectural louvers flanking Ground Floor left & right bays
+    // Vertical dark architectural louvers flanking front & back corners + left wall
     const addLouverBay = (startX, endX, z, yBot, yTop, count, depth = 0.26, rotY = 0) => {
       const grp = new THREE.Group();
       const h = yTop - yBot;
@@ -388,83 +390,94 @@ export default function Villa3DShowcase({ className = '' }) {
       if (rotY) grp.position.x = z;
       villaRoot.add(grp);
     };
-    // Left GF louver wing
     addLouverBay(-4.05, -2.75, 1.55, gfFloorY, gfCeilingY, 11, 0.24);
     addLouverBay(-2.25, -1.78, 1.72, gfFloorY, gfCeilingY, 5, 0.22);
-    // Right GF corner louver screen
     addLouverBay(3.18, 4.02, 1.55, gfFloorY, gfCeilingY, 7, 0.24);
+    addLouverBay(-3.95, -2.65, -1.62, gfFloorY, gfCeilingY, 10, 0.24);
+    addLouverBay(3.15, 4.02, -1.62, gfFloorY, gfCeilingY, 7, 0.24);
 
-    // ─── 4. SECOND STORY CANTILEVERED CONCRETE FRAME & LOUNGE ───
+    // ─── 4. SECOND STORY 360° CANTILEVERED CONCRETE FRAME & LOUNGE ───
     const ufFloorY = 3.26;
     const ufCeilingY = 5.66;
 
-    // Left recessed upper room with pale concrete frame & louver accent
-    addBox(villaRoot, 2.95, 0.18, 3.65, matConcrete, -2.85, ufFloorY + 0.04, -0.15);
-    addBox(villaRoot, 0.26, 2.55, 3.55, matConcrete, -4.22, 4.5, -0.15);
-    addBox(villaRoot, 3.05, 0.22, 3.7, matConcrete, -2.82, 5.68, -0.15);
-    addBox(villaRoot, 2.85, 2.35, 0.22, matInteriorWall, -2.82, 4.48, -1.85);
+    // Left upper suite with concrete frame, front + back glazing & left elevation louver slot
+    addBox(villaRoot, 2.95, 0.18, 3.75, matConcrete, -2.85, ufFloorY + 0.04, -0.15);
+    addBox(villaRoot, 0.26, 2.55, 1.45, matConcrete, -4.22, 4.5, 0.92);
+    addBox(villaRoot, 0.26, 2.55, 1.25, matConcrete, -4.22, 4.5, -1.35);
+    addBox(villaRoot, 0.26, 0.42, 1.05, matConcrete, -4.22, 5.56, -0.22);
+    addGlazingWall(-4.14, 4.46, -0.22, 0.95, Math.PI / 2, 1);
+    for (let s = 0; s < 4; s++) {
+      addBox(villaRoot, 0.14, 2.15, 0.045, matLouver, -4.26, 4.42, -0.58 + s * 0.24);
+    }
+    addBox(villaRoot, 3.05, 0.22, 3.8, matConcrete, -2.82, 5.68, -0.15);
     addGlazingWall(-3.1, 4.44, 1.38, 1.75, 0, 2);
+    addGlazingWall(-2.85, 4.44, -1.68, 2.25, 0, 3);
     addLouverBay(-2.05, -1.25, 1.48, ufFloorY + 0.1, ufCeilingY - 0.1, 7, 0.22);
+    addLouverBay(-3.95, -2.6, -1.78, ufFloorY + 0.1, ufCeilingY - 0.1, 8, 0.22);
 
-    // RIGHT PROTRUDING CANTILEVERED CONCRETE PORTAL (signature hero volume of Image 2)
-    // Top roof portal slab protruding forward to z = 2.48
-    addBox(villaRoot, 5.45, 0.26, 4.65, matConcrete, 1.6, 5.82, 0.22);
-    // Underside fluted warm timber soffit inside upper porch
-    addBox(villaRoot, 4.92, 0.09, 4.42, matTimber, 1.6, 5.65, 0.20);
-    // Bottom cantilevered concrete terrace floor extending forward
-    addBox(villaRoot, 5.45, 0.24, 4.55, matConcrete, 1.6, ufFloorY + 0.06, 0.22);
-    // Left cheek concrete wall of upper protruding box
-    addBox(villaRoot, 0.28, 2.74, 4.58, matConcrete, -0.98, 4.54, 0.22);
-    // Right concrete facade wall with vertical side louver window feature (visible during side orbit!)
+    // RIGHT PROTRUDING CANTILEVERED CONCRETE PORTAL (with matching rear terrace opening!)
+    addBox(villaRoot, 5.45, 0.26, 4.75, matConcrete, 1.6, 5.82, 0.18);
+    addBox(villaRoot, 4.92, 0.09, 4.52, matTimber, 1.6, 5.65, 0.18);
+    addBox(villaRoot, 5.45, 0.24, 4.68, matConcrete, 1.6, ufFloorY + 0.06, 0.18);
+    addBox(villaRoot, 0.28, 2.74, 4.68, matConcrete, -0.98, 4.54, 0.18);
     addBox(villaRoot, 0.28, 2.74, 2.05, matConcrete, 4.18, 4.54, 1.45);
-    addBox(villaRoot, 0.28, 2.74, 1.55, matConcrete, 4.18, 4.54, -1.30);
+    addBox(villaRoot, 0.28, 2.74, 1.55, matConcrete, 4.18, 4.54, -1.35);
     addBox(villaRoot, 0.28, 0.45, 1.15, matConcrete, 4.18, 5.64, 0.05);
-    // Recessed vertical glass & louver slot in right wall
     addGlazingWall(4.12, 4.46, 0.02, 1.0, Math.PI / 2, 1);
     for (let s = 0; s < 4; s++) {
       addBox(villaRoot, 0.16, 2.35, 0.045, matLouver, 4.22, 4.46, -0.34 + s * 0.24);
     }
 
-    // Back wall of upper suite
-    addBox(villaRoot, 5.0, 2.42, 0.22, matInteriorWall, 1.6, 4.52, -1.95);
-    // Warm wall wash strips inside upstairs suite
-    addBox(villaRoot, 0.06, 2.2, 0.04, matWarmGlow, 0.65, 4.45, -1.82, false);
-    addBox(villaRoot, 0.06, 2.2, 0.04, matWarmGlow, 2.75, 4.45, -1.82, false);
+    // Upstairs interior partition & double-sided warm cove accents
+    addBox(villaRoot, 0.9, 2.42, 0.24, matInteriorWall, -0.2, 4.52, -0.55);
+    addBox(villaRoot, 0.06, 2.2, 0.06, matWarmGlow, 0.26, 4.45, -0.55, false);
+    addBox(villaRoot, 0.06, 2.2, 0.06, matWarmGlow, 3.65, 4.45, -1.55, false);
 
     // Upstairs lounge sofa & terrace coffee bar
-    addBox(villaRoot, 2.2, 0.36, 0.85, matSofa, 1.35, ufFloorY + 0.32, 0.42);
-    addBox(villaRoot, 0.9, 0.18, 0.55, matConcrete, 1.35, ufFloorY + 0.24, 1.25);
+    addBox(villaRoot, 2.2, 0.36, 0.85, matSofa, 1.35, ufFloorY + 0.32, 0.15);
+    addBox(villaRoot, 0.9, 0.18, 0.55, matConcrete, 1.35, ufFloorY + 0.24, 1.05);
 
-    // Upper floor full-height glazing
+    // Upper floor front & rear full-height glazing
     addGlazingWall(1.42, 4.51, 0.72, 4.35, 0, 4);
+    addGlazingWall(1.52, 4.51, -1.18, 4.15, 0, 4);
     addLouverBay(-0.78, 0.12, 1.12, ufFloorY + 0.18, ufCeilingY, 7, 0.22);
 
-    // Upper front CLEAR GLASS BALUSTRADE & handrail at z = 2.38
+    // Upper FRONT & REAR CLEAR GLASS BALUSTRADES
     addBox(villaRoot, 4.92, 0.84, 0.035, matGlass, 1.6, ufFloorY + 0.60, 2.36, false);
     addBox(villaRoot, 4.94, 0.055, 0.075, matDarkBronze, 1.6, ufFloorY + 0.20, 2.36);
     addBox(villaRoot, 4.94, 0.04, 0.055, matDarkBronze, 1.6, ufFloorY + 1.03, 2.36);
 
-    // Recessed warm soffit downlight pucks (GF + Upper cantilevers)
+    addBox(villaRoot, 4.92, 0.84, 0.035, matGlass, 1.6, ufFloorY + 0.60, -2.02, false);
+    addBox(villaRoot, 4.94, 0.055, 0.075, matDarkBronze, 1.6, ufFloorY + 0.20, -2.02);
+    addBox(villaRoot, 4.94, 0.04, 0.055, matDarkBronze, 1.6, ufFloorY + 1.03, -2.02);
+
+    // Recessed warm soffit downlight pucks (Front + Rear cantilevers)
     const puckGeo = track(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12));
     [
       [-0.4, gfCeilingY - 0.07, 1.85],
       [1.1, gfCeilingY - 0.07, 1.85],
       [2.5, gfCeilingY - 0.07, 1.85],
+      [-0.4, gfCeilingY - 0.07, -1.88],
+      [1.1, gfCeilingY - 0.07, -1.88],
+      [2.5, gfCeilingY - 0.07, -1.88],
       [-0.1, 5.61, 2.15],
       [1.25, 5.61, 2.15],
       [2.6, 5.61, 2.15],
       [3.55, 5.61, 2.15],
+      [0.2, 5.61, -1.85],
+      [1.6, 5.61, -1.85],
+      [3.1, 5.61, -1.85],
     ].forEach(([px, py, pz]) => {
       const p = new THREE.Mesh(puckGeo, matWarmGlow);
       p.position.set(px, py, pz);
       villaRoot.add(p);
     });
 
-    // ─── 5. SUBTLE BACK FIN TOWER & GOLD ORBITAL HALO ARC (Matching Image 2!) ───
+    // ─── 5. FLUSH CORNER FIN SPINE & GOLD ORBITAL HALO ARC ───
     const finGroup = new THREE.Group();
-    finGroup.position.set(3.05, 5.2, -3.55);
-    for (let f = 0; f < 8; f++) {
-      addBox(finGroup, 0.11, 7.2, 0.34, matDarkBronze, -0.9 + f * 0.28, 1.4, 0, false);
+    finGroup.position.set(3.25, 5.15, -2.28);
+    for (let f = 0; f < 6; f++) {
+      addBox(finGroup, 0.11, 5.6, 0.42, matDarkBronze, -0.65 + f * 0.26, 1.2, 0, false);
     }
     villaRoot.add(finGroup);
 
@@ -542,11 +555,17 @@ export default function Villa3DShowcase({ className = '' }) {
     addPlanter(-0.4, gfFloorY, 1.25, 1.05);
     addPlanter(2.45, gfFloorY, 1.2, 1.05);
     addPlanter(3.48, ufFloorY + 0.18, 1.82, 1.12);
+    addPlanter(3.45, ufFloorY + 0.18, -1.58, 1.08);
+    addPlanter(-0.35, ufFloorY + 0.18, -1.58, 1.0);
 
-    // Front garden shrubs & warm amber garden uplight dots
+    // 360-degree oval garden perimeter shrubs & warm amber uplight dots
     const shrubAngles = [
+      // Front left & right beds
       2.35, 2.52, 2.7, 2.88, 3.04, 3.22,
       -0.08, 0.1, 0.28, 0.46, 0.64, 0.82,
+      // Rear left & right beds (excluding back steps around -PI/2)
+      3.48, 3.68, 3.9, 4.12, 4.3,
+      5.15, 5.36, 5.58, 5.8, 6.02,
     ];
     shrubAngles.forEach((ang, idx) => {
       const sx = Math.cos(ang) * 5.15;
@@ -562,13 +581,13 @@ export default function Villa3DShowcase({ className = '' }) {
 
       if (idx % 2 === 1) {
         const upDot = new THREE.Mesh(track(new THREE.SphereGeometry(0.045, 8, 8)), matWarmGlow);
-        upDot.position.set(sx * 0.96, 0.30, sz + 0.16);
+        upDot.position.set(sx * 0.98, 0.30, sz * 1.05);
         villaRoot.add(upDot);
       }
     });
 
-    // ─── 7. ARCHITECTURAL & GOLDEN CINEMATIC LIGHTING ───
-    const hemi = new THREE.HemisphereLight(0xbcc9d8, 0x261d14, 0.58);
+    // ─── 7. 360° ARCHITECTURAL & GOLDEN CINEMATIC LIGHTING ───
+    const hemi = new THREE.HemisphereLight(0xc2cfde, 0x261d14, 0.72);
     scene.add(hemi);
 
     const keySun = new THREE.DirectionalLight(0xffdca8, 2.15);
@@ -584,94 +603,109 @@ export default function Villa3DShowcase({ className = '' }) {
     keySun.shadow.bias = -0.0005;
     scene.add(keySun);
 
-    const rimFill = new THREE.DirectionalLight(0x88a4c8, 0.65);
-    rimFill.position.set(-9, 6, -6);
+    // Warm golden backlight so the rear & side elevations glow richly during 360° orbit
+    const rearSun = new THREE.DirectionalLight(0xffd296, 1.55);
+    rearSun.position.set(-7.5, 8.5, -10.5);
+    scene.add(rearSun);
+
+    const rimFill = new THREE.DirectionalLight(0x88a4c8, 0.75);
+    rimFill.position.set(-9, 6, 4);
     scene.add(rimFill);
 
     // Warm interior room glow PointLights (living pavilion + upper suite + subtle porch uplight)
-    const gfWarmLight = new THREE.PointLight(0xffbf70, 8.5, 11, 1.6);
-    gfWarmLight.position.set(0.95, 2.45, -0.35);
+    const gfWarmLight = new THREE.PointLight(0xffbf70, 9.0, 12, 1.5);
+    gfWarmLight.position.set(0.95, 2.45, -0.05);
     villaRoot.add(gfWarmLight);
 
-    const ufWarmLight = new THREE.PointLight(0xffc97f, 7.2, 10, 1.6);
-    ufWarmLight.position.set(1.55, 5.05, 0.15);
+    const ufWarmLight = new THREE.PointLight(0xffc97f, 7.8, 11, 1.5);
+    ufWarmLight.position.set(1.55, 5.05, 0.05);
     villaRoot.add(ufWarmLight);
 
-    const leftRoomLight = new THREE.PointLight(0xffb45c, 4.2, 6, 1.7);
-    leftRoomLight.position.set(-2.9, 4.6, -0.2);
+    const leftRoomLight = new THREE.PointLight(0xffb45c, 4.8, 7, 1.6);
+    leftRoomLight.position.set(-2.9, 4.6, -0.1);
     villaRoot.add(leftRoomLight);
 
-    // ─── 8. CLOSED 8-SECOND 5-SCENE CINEMATIC 3D CAMERA PATH ───
+    // ─── 8. FULL 360° SEAMLESS CLOCKWISE ORBIT (FRONT -> BACK -> FRONT) ───
     const camPosCurve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(-1.15, 2.35, 13.8), // Scene 1 (0.0s): Iconic Front Hero View
-        new THREE.Vector3(0.45, 2.05, 9.95),  // Scene 2 (2.2s): Forward Dolly-In (Glass & Timber Soffit)
-        new THREE.Vector3(4.95, 2.25, 9.65),  // Scene 3 (3.8s): Smooth Side-to-Side Shift
-        new THREE.Vector3(6.45, 3.05, 7.75),  // Scene 4 (5.2s): Partial Circular 3D Orbit
-        new THREE.Vector3(2.95, 4.15, 11.4),  // Scene 4->5: Orbital Rise
-        new THREE.Vector3(-1.85, 4.35, 13.3), // Scene 5 (6.8s): Elevated Final Pullback -> loops seamlessly
+        new THREE.Vector3(-1.1, 2.35, 13.8),  // 0.00: Front Hero View
+        new THREE.Vector3(0.4, 2.08, 10.6),   // 0.14: Dolly forward onto front facade
+        new THREE.Vector3(8.4, 2.45, 9.5),    // 0.28: Clockwise turn right-front
+        new THREE.Vector3(12.9, 2.95, 0.2),   // 0.42: Full right elevation view
+        new THREE.Vector3(7.9, 3.45, -10.8),  // 0.56: Clockwise sweep to rear quarter
+        new THREE.Vector3(-0.6, 3.35, -13.4), // 0.68: Full Back / Rear Elevation view
+        new THREE.Vector3(-10.8, 3.05, -6.2), // 0.80: Clockwise left-rear sweep
+        new THREE.Vector3(-12.2, 2.75, 2.6),  // 0.88: Full left side elevation
+        new THREE.Vector3(-7.6, 2.45, 10.9),  // 0.94: Returning cleanly toward front left
       ],
       true,
       'catmullrom',
-      0.42
+      0.46
     );
 
     const camTargetCurve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(0.30, 2.55, 0.0),
-        new THREE.Vector3(0.60, 2.65, 0.25),
-        new THREE.Vector3(0.55, 2.55, 0.05),
-        new THREE.Vector3(0.35, 2.45, 0.0),
-        new THREE.Vector3(0.30, 2.45, 0.0),
-        new THREE.Vector3(0.25, 2.45, 0.0),
+        new THREE.Vector3(0.25, 2.52, 0.0),
+        new THREE.Vector3(0.45, 2.58, 0.15),
+        new THREE.Vector3(0.35, 2.52, 0.0),
+        new THREE.Vector3(0.2, 2.48, 0.0),
+        new THREE.Vector3(0.15, 2.45, -0.05),
+        new THREE.Vector3(0.15, 2.45, -0.05),
+        new THREE.Vector3(0.15, 2.48, 0.0),
+        new THREE.Vector3(0.15, 2.5, 0.0),
+        new THREE.Vector3(0.2, 2.52, 0.0),
       ],
       true,
       'catmullrom',
-      0.42
+      0.46
     );
 
     const posScratch = new THREE.Vector3();
     const targetScratch = new THREE.Vector3();
-    let isMobileMode = getIsMobile();
+    let fitScale = 1.0;
 
     const updateSize = () => {
-      const w = container.clientWidth || 560;
-      const h = container.clientHeight || 420;
-      isMobileMode = w < 720;
-      const dpr = Math.min(window.devicePixelRatio || 1, isMobileMode ? 1.5 : 2);
+      const w = Math.max(240, container.clientWidth || window.innerWidth || 560);
+      const h = Math.max(220, container.clientHeight || 420);
+      const isNarrow = w < 720;
+      const dpr = Math.min(window.devicePixelRatio || 1, isNarrow ? 1.5 : 2);
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
 
-      const aspect = w / Math.max(1, h);
+      const aspect = w / h;
       camera.aspect = aspect;
-      // Slightly wider FOV & pullback distance on narrower mobile screens so full plinth + trees remain cleanly framed
-      camera.fov = aspect < 1.18 ? 43 : 36;
+      camera.fov = aspect < 0.95 ? 45 : aspect < 1.25 ? 40 : 35;
+      const vHalfRad = THREE.MathUtils.degToRad(camera.fov / 2);
+      const minHalfSpan = Math.min(Math.tan(vHalfRad), aspect * Math.tan(vHalfRad));
+      fitScale = THREE.MathUtils.clamp(0.32 / Math.max(0.18, minHalfSpan), 0.94, 1.48);
       camera.updateProjectionMatrix();
     };
 
     updateSize();
     window.addEventListener('resize', updateSize);
+    const resizeObs =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => updateSize()) : null;
+    resizeObs?.observe(container);
 
     let animId = null;
     let isInView = true;
-    let startTime = performance.now();
+    const startTime = performance.now();
 
     const applyFrameAt = (u) => {
       camPosCurve.getPointAt(u, posScratch);
       camTargetCurve.getPointAt(u, targetScratch);
 
-      if (camera.aspect < 1.18) {
-        const pullback = 1.14;
-        posScratch.sub(targetScratch).multiplyScalar(pullback).add(targetScratch);
+      if (Math.abs(fitScale - 1.0) > 0.005) {
+        posScratch.sub(targetScratch).multiplyScalar(fitScale).add(targetScratch);
       }
 
       camera.position.copy(posScratch);
       camera.lookAt(targetScratch);
 
-      // Smooth gliding champagne-gold light movement across glass & concrete over 8s cycle
+      // Smooth golden directional sun glide orbiting harmoniously with the camera
       const sunAngle = u * Math.PI * 2;
-      keySun.position.x = 7.2 * Math.cos(sunAngle * 0.5 + 0.45);
-      keySun.position.z = 8.5 + 2.4 * Math.sin(sunAngle);
+      keySun.position.x = 9.5 * Math.cos(sunAngle + 0.55);
+      keySun.position.z = 9.5 * Math.sin(sunAngle + 0.55);
       keySun.intensity = 2.05 + 0.25 * Math.sin(sunAngle);
 
       renderer.render(scene, camera);
@@ -730,6 +764,7 @@ export default function Villa3DShowcase({ className = '' }) {
     return () => {
       stopLoop();
       observer?.disconnect();
+      resizeObs?.disconnect();
       window.removeEventListener('resize', updateSize);
       envTarget.dispose();
       disposables.forEach((d) => {
