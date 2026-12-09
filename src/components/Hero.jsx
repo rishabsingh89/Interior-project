@@ -46,47 +46,64 @@ export default function Hero({ onOpenPage }) {
         if (Math.abs(diff) > 50) diff > 0 ? next() : prev();
       }}
     >
-      <div className="hero-slides">
-        {HERO_SLIDES.map((slide, idx) => (
-          <div
-            key={slide.id}
-            className={`slide ${idx === current ? 'active' : ''}`}
-          >
-            {loadedSlides.has(idx) && (
-              <>
-                {!slide.isLandscape && (
+      <div className="hero-visual-stage">
+        <div className="hero-slides">
+          {HERO_SLIDES.map((slide, idx) => (
+            <div
+              key={slide.id}
+              className={`slide ${idx === current ? 'active' : ''}`}
+            >
+              {loadedSlides.has(idx) && (
+                <>
                   <img
                     src={slide.url}
                     alt=""
                     aria-hidden="true"
-                    className="slide-ambient"
+                    className={`slide-ambient ${slide.isLandscape ? 'slide-ambient--wide' : ''}`}
                     decoding="async"
                   />
-                )}
-                <img
-                  src={slide.url}
-                  alt={slide.caption}
-                  className={`slide-img ${slide.isLandscape ? 'slide-img--wide' : 'slide-img--portrait'}`}
-                  style={{ objectPosition: slide.position || 'center 55%' }}
-                  loading="eager"
-                  fetchPriority={idx === 0 ? 'high' : 'auto'}
-                  decoding="async"
-                />
-              </>
-            )}
+                  <img
+                    src={slide.url}
+                    alt={slide.caption}
+                    className={`slide-img ${slide.isLandscape ? 'slide-img--wide' : 'slide-img--portrait'}`}
+                    style={{ objectPosition: slide.position || 'center 60%' }}
+                    loading="eager"
+                    fetchPriority={idx === 0 ? 'high' : 'auto'}
+                    decoding="async"
+                  />
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="hero-overlay" />
+
+        <div className="slide-controls">
+          <button className="slide-prev" onClick={prev} aria-label="Previous slide">
+            <i className="fa fa-chevron-left" />
+          </button>
+          <div className="slide-dots">
+            {HERO_SLIDES.map((s, idx) => (
+              <button
+                key={s.id}
+                className={`slide-dot ${idx === current ? 'active' : ''}`}
+                aria-label={`Slide ${idx + 1}`}
+                onClick={() => goToSlide(idx)}
+              />
+            ))}
           </div>
-        ))}
+          <button className="slide-next" onClick={next} aria-label="Next slide">
+            <i className="fa fa-chevron-right" />
+          </button>
+        </div>
       </div>
-      <div className="hero-overlay" />
 
       <div className="hero-content--editorial">
         <h1 className="hero-title">
-          Bespoke Architecture, Construction &amp;<br />
-          Interior Projects — <em>Designed with Purpose,<br />Built to Last</em>
+          Thoughtful Architecture, Interiors &amp; <em>Bespoke Furniture</em>
         </h1>
         <p className="hero-sub">
-          At Efive Studio, every project is chosen with intent. We blend thoughtful architectural design,
-          meticulous construction, and refined interiors to create spaces that are distinctive, functional, and enduring.
+          EFIVE Studio crafts tailored residences, Vastu-aligned layouts, and timeless living pieces.
         </p>
 
         <div className="hero-actions">
@@ -130,25 +147,6 @@ export default function Hero({ onOpenPage }) {
       <div className="hero-scroll-hint">
         <span>Scroll</span>
         <div className="scroll-line" />
-      </div>
-
-      <div className="slide-controls">
-        <button className="slide-prev" onClick={prev} aria-label="Previous slide">
-          <i className="fa fa-chevron-left" />
-        </button>
-        <div className="slide-dots">
-          {HERO_SLIDES.map((s, idx) => (
-            <button
-              key={s.id}
-              className={`slide-dot ${idx === current ? 'active' : ''}`}
-              aria-label={`Slide ${idx + 1}`}
-              onClick={() => goToSlide(idx)}
-            />
-          ))}
-        </div>
-        <button className="slide-next" onClick={next} aria-label="Next slide">
-          <i className="fa fa-chevron-right" />
-        </button>
       </div>
     </section>
   );
