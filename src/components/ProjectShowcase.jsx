@@ -21,6 +21,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   });
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [aspectRatios, setAspectRatios] = useState({});
 
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
@@ -48,6 +49,14 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
       setActiveProjectIdx(safeProjectIdx);
     }
   }, [safeProjectIdx, activeProjectIdx]);
+
+  const handleImageLoad = useCallback((url, e) => {
+    const img = e.currentTarget;
+    if (!url || !img?.naturalWidth || !img?.naturalHeight) return;
+    const raw = img.naturalWidth / img.naturalHeight;
+    const clamped = Number(Math.max(0.6, Math.min(1.6, raw)).toFixed(3));
+    setAspectRatios((prev) => (prev[url] === clamped ? prev : { ...prev, [url]: clamped }));
+  }, []);
 
   const switchProject = useCallback((pIdx) => {
     setActiveProjectIdx(pIdx);
@@ -176,6 +185,8 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     `Project Enquiry — ${projectTitle}`
   )}&body=${encodeURIComponent(inquirySummary)}`;
 
+  const activeRatio = (currentHero?.image && aspectRatios[currentHero.image]) || 0.68;
+
   const renderStageSlide = (photo, layerType) => {
     if (!photo) return null;
     const enterClass =
@@ -194,6 +205,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
           src={photo.image}
           alt={`${projectTitle} — ${photo.label || detailScope}`}
           className="ps-frame-img"
+          onLoad={(e) => handleImageLoad(photo.image, e)}
           decoding="async"
         />
       </div>
@@ -265,7 +277,10 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
 
           <div className="ps-video-grid">
             {/* LEFT COLUMN: Single Main Stage + Thumbs Directly Beneath */}
-            <div className="ps-gallery-col">
+            <div
+              className="ps-gallery-col"
+              style={{ '--ps-stage-ratio': String(activeRatio) }}
+            >
               <div
                 className="ps-hero-stage"
                 onTouchStart={(e) => {
