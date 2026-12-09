@@ -190,11 +190,11 @@ export const MILESTONE_STAGES = [
 /* ─── VASTU COST CALCULATOR DATA ─── */
 
 export const VASTU_PROPERTY_TYPES = [
-  { id: 'plot-villa', label: 'New Plot / Villa Build', baseFee: 18000, ratePerSqFt: 14, icon: 'fa-home' },
-  { id: 'apartment', label: 'Apartment / Flat', baseFee: 11000, ratePerSqFt: 9, icon: 'fa-building' },
-  { id: 'bungalow', label: 'Existing Bungalow / Duplex', baseFee: 16000, ratePerSqFt: 12, icon: 'fa-landmark' },
-  { id: 'commercial', label: 'Office / Retail Showroom', baseFee: 22000, ratePerSqFt: 15, icon: 'fa-briefcase' },
-  { id: 'hospitality', label: 'Resort / Clinic / Hotel', baseFee: 32000, ratePerSqFt: 16, icon: 'fa-hotel' },
+  { id: 'plot-villa', label: 'New Plot / Villa Build', baseFee: 5000, ratePerSqFt: 14, icon: 'fa-home' },
+  { id: 'apartment', label: 'Apartment / Flat', baseFee: 5000, ratePerSqFt: 9, icon: 'fa-building' },
+  { id: 'bungalow', label: 'Existing Bungalow / Duplex', baseFee: 5000, ratePerSqFt: 12, icon: 'fa-landmark' },
+  { id: 'commercial', label: 'Office / Retail Showroom', baseFee: 5000, ratePerSqFt: 15, icon: 'fa-briefcase' },
+  { id: 'hospitality', label: 'Resort / Clinic / Hotel', baseFee: 10000, ratePerSqFt: 16, icon: 'fa-hotel' },
 ];
 
 export const VASTU_SCOPES = [
