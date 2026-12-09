@@ -14,7 +14,6 @@ function VillaFallbackFrame() {
       <img
         src="/why-us/villa-fallback.jpg"
         alt="EFIVE Studio Modern Concrete and Glass Villa"
-        loading="lazy"
         decoding="async"
       />
     </div>

@@ -4,24 +4,47 @@ import { HERO_SLIDES } from '../data/studioData';
 export default function Hero({ onOpenPage }) {
   const [current, setCurrent] = useState(0);
   const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
+  const heroRef = useRef(null);
   const touchStartX = useRef(0);
+  const isHeroVisibleRef = useRef(true);
 
-  // Warm remaining hero slides immediately after mount so 1s transitions have zero blank flash
+  // Warm remaining hero slides smoothly right after mount so 1s transitions never flash
   useEffect(() => {
-    const warmTimer = setTimeout(() => {
+    const warmAll = () => {
       setLoadedSlides(new Set(HERO_SLIDES.map((_, idx) => idx)));
-    }, 120);
+      HERO_SLIDES.slice(1).forEach((s) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = s.url;
+      });
+    };
+    const warmTimer = setTimeout(warmAll, 140);
     return () => clearTimeout(warmTimer);
+  }, []);
+
+  // Pause hero slide timer when scrolled out of view so scrolling stays silky-smooth
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        isHeroVisibleRef.current = Boolean(entry?.isIntersecting);
+      },
+      { rootMargin: '120px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
   }, []);
 
   // Auto-advance every 1 second across all 5 architectural residences
   useEffect(() => {
     const id = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
+      if (!isHeroVisibleRef.current) return;
       setCurrent((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 1000);
     return () => clearInterval(id);
-  }, [current]);
+  }, []);
 
   const goToSlide = (target) => {
     setLoadedSlides((prevSet) => {
@@ -40,6 +63,7 @@ export default function Hero({ onOpenPage }) {
   return (
     <section
       id="hero"
+      ref={heroRef}
       onTouchStart={(e) => { touchStartX.current = e.touches[0].clientX; }}
       onTouchEnd={(e) => {
         const diff = touchStartX.current - e.changedTouches[0].clientX;

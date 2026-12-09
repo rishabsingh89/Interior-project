@@ -41,38 +41,30 @@ function writeServiceImagesCache(imagesMap) {
   }
 }
 
-export async function loadServiceImages() {
+export async function loadServiceImages(onFastReady) {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') {
     return DEFAULT_SERVICE_IMAGES;
   }
 
-  try {
-    const res = await fetch(`/api/service-images?t=${Date.now()}`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.initialized && data?.images) {
-        const merged = mergeServiceImages(data.images);
-        writeServiceImagesCache(merged);
-        return merged;
-      }
-    }
-  } catch {
-    // Fall back cleanly to static manifest or defaults
-  }
-
-  try {
-    const staticRes = await fetch('/service-images.json');
-    if (staticRes.ok) {
-      const staticData = await staticRes.json();
+  const staticPromise = fetch('/service-images.json')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((staticData) => {
+      if (!staticData) return null;
       const merged = mergeServiceImages(staticData);
-      writeServiceImagesCache(merged);
+      if (typeof onFastReady === 'function') onFastReady(merged);
       return merged;
-    }
-  } catch {
-    // Fall back cleanly to defaults
-  }
+    })
+    .catch(() => null);
 
-  return readServiceImagesCacheSync() || DEFAULT_SERVICE_IMAGES;
+  const cloudPromise = fetch('/api/service-images', { cache: 'no-store' })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => (data?.initialized && data?.images ? mergeServiceImages(data.images) : null))
+    .catch(() => null);
+
+  const [cloud, published] = await Promise.all([cloudPromise, staticPromise]);
+  const chosen = cloud || published || readServiceImagesCacheSync() || DEFAULT_SERVICE_IMAGES;
+  writeServiceImagesCache(chosen);
+  return chosen;
 }
 
 export async function saveServiceImages(imagesMap, passwordOverride) {

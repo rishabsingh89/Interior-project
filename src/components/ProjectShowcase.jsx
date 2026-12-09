@@ -17,9 +17,11 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   );
   const [landscapeFlags, setLandscapeFlags] = useState({});
 
+  const sectionRef = useRef(null);
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
   const touchStartX = useRef(0);
+  const isSectionVisibleRef = useRef(true);
 
   const projectCount = validProjects.length;
   const safeProjectIdx = projectCount > 0 ? activeProjectIdx % projectCount : 0;
@@ -94,28 +96,45 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
     }
   }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, validProjects]);
 
-  // Preload only the immediate next view so transitions never flash
+  // Preload both immediate next & prev views so switching never stalls
   useEffect(() => {
     if (projectCount === 0 || imageCount === 0) return undefined;
-    let nextUrl = '';
+    const urls = [];
     if (safePhotoIdx + 1 < imageCount) {
-      nextUrl = images[safePhotoIdx + 1]?.image || '';
+      urls.push(images[safePhotoIdx + 1]?.image);
     } else if (projectCount > 1) {
-      const nextProj = validProjects[(safeProjectIdx + 1) % projectCount];
-      nextUrl = nextProj?.images?.[0]?.image || '';
+      urls.push(validProjects[(safeProjectIdx + 1) % projectCount]?.images?.[0]?.image);
     }
-    if (!nextUrl) return undefined;
-    const preloader = new Image();
-    preloader.decoding = 'async';
-    preloader.src = nextUrl;
+    if (safePhotoIdx > 0) {
+      urls.push(images[safePhotoIdx - 1]?.image);
+    }
+    urls.filter(Boolean).forEach((url) => {
+      const preloader = new Image();
+      preloader.decoding = 'async';
+      preloader.src = url;
+    });
     return undefined;
   }, [projectCount, imageCount, safePhotoIdx, safeProjectIdx, images, validProjects]);
 
-  // Auto-advance every 3 seconds continuously regardless of mouse hover
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        isSectionVisibleRef.current = Boolean(entry?.isIntersecting);
+      },
+      { rootMargin: '150px 0px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  // Auto-advance every 3 seconds when showcase is visible in viewport
   useEffect(() => {
     if (projectCount === 0 || imageCount === 0 || lightboxOpen) return undefined;
     const timer = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
+      if (!isSectionVisibleRef.current) return;
       handleAdvanceSlide();
     }, 3000);
     return () => clearInterval(timer);
@@ -192,6 +211,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
 
   return (
     <section
+      ref={sectionRef}
       id={previewMode ? undefined : 'latest-projects'}
       className={previewMode ? 'ps-preview-wrap' : 'section-pad ps-section'}
     >
@@ -439,7 +459,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                       <img
                         src={item.image}
                         alt={item.label || `${currentProject.code} view ${idx + 1}`}
-                        loading="lazy"
+                        decoding="async"
                       />
                       {idx === 0 && <span className="ps-thumb-hero-dot">HERO</span>}
                     </div>

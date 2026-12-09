@@ -7,16 +7,31 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
 
   useEffect(() => {
     let lastY = window.scrollY;
-    const onScroll = () => {
+    let rafId = 0;
+
+    const updateNav = () => {
+      rafId = 0;
       const y = window.scrollY;
-      setScrolled(y > 60);
-      if (y > 300 && y > lastY + 4) setHidden(true);
-      else if (y < lastY - 4) setHidden(false);
+      const nextScrolled = y > 60;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+      if (y > 300 && y > lastY + 4) {
+        setHidden((prev) => (prev ? prev : true));
+      } else if (y < lastY - 4) {
+        setHidden((prev) => (prev ? false : prev));
+      }
       lastY = y;
     };
-    onScroll();
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateNav);
+    };
+
+    updateNav();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const links = [

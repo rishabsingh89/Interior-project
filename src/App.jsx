@@ -88,7 +88,13 @@ export default function App() {
         );
       }
     });
-    loadServiceImages().then((storedServiceImgs) => {
+    loadServiceImages((fastImgs) => {
+      if (mounted && fastImgs) {
+        setServiceImages((prev) =>
+          JSON.stringify(prev) === JSON.stringify(fastImgs) ? prev : fastImgs
+        );
+      }
+    }).then((storedServiceImgs) => {
       if (mounted && storedServiceImgs) {
         setServiceImages((prev) =>
           JSON.stringify(prev) === JSON.stringify(storedServiceImgs) ? prev : storedServiceImgs
@@ -169,9 +175,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setShowBackTop(window.scrollY > 400);
+    let rafId = 0;
+    const updateBackTop = () => {
+      rafId = 0;
+      const shouldShow = window.scrollY > 400;
+      setShowBackTop((prev) => (prev === shouldShow ? prev : shouldShow));
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateBackTop);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   useEffect(() => {
@@ -184,7 +201,7 @@ export default function App() {
           if (entry.isIntersecting) setActiveSection(entry.target.id);
         });
       },
-      { threshold: 0.35 }
+      { threshold: 0.3 }
     );
     sections.forEach((s) => obs.observe(s));
 
@@ -193,7 +210,7 @@ export default function App() {
     );
     revealTargets.forEach((el, idx) => {
       el.classList.add('reveal-modern');
-      el.style.transitionDelay = `${Math.min((idx % 4) * 70, 210)}ms`;
+      el.style.transitionDelay = `${Math.min((idx % 3) * 45, 90)}ms`;
     });
 
     const revealObs = new IntersectionObserver(
@@ -205,13 +222,41 @@ export default function App() {
           }
         });
       },
-      { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.04, rootMargin: '0px 0px 90px 0px' }
     );
     revealTargets.forEach((el) => revealObs.observe(el));
+
+    // Pre-warm Three.js Villa showcase chunk and below-the-fold images cleanly during idle time
+    let idleTimer = 0;
+    let idleId = 0;
+    const warmBelowFold = () => {
+      import('./components/Villa3DShowcase').catch(() => {});
+      const imgs = [
+        serviceImages?.architecture || '/services/architecture-design.webp',
+        serviceImages?.interiors || '/services/interior-design.webp',
+        serviceImages?.vastu || '/services/vastu-design.webp',
+        '/why-us/villa-fallback.jpg',
+      ];
+      imgs.forEach((src) => {
+        const im = new Image();
+        im.decoding = 'async';
+        im.src = src;
+      });
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(warmBelowFold, { timeout: 1100 });
+    } else {
+      idleTimer = window.setTimeout(warmBelowFold, 650);
+    }
 
     return () => {
       obs.disconnect();
       revealObs.disconnect();
+      if (idleId && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (idleTimer) window.clearTimeout(idleTimer);
     };
   }, [activePage]);
 

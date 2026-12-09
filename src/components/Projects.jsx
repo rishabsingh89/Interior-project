@@ -28,7 +28,7 @@ export default function Projects({ onOpenProject }) {
                   <img
                     src={item.image}
                     alt={`${item.title} architecture and interior project by Efive Studio`}
-                    loading="lazy"
+                    fetchPriority={idx < 8 ? 'auto' : 'low'}
                     decoding="async"
                   />
                   <div className="project-circle-vignette" aria-hidden="true" />
