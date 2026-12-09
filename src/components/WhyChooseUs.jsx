@@ -1,24 +1,8 @@
-import { lazy, Suspense } from 'react';
-
-const Villa3DShowcase = lazy(() => import('./Villa3DShowcase'));
-
 const EXPERIENCE_PILLARS = [
   'Architectural Design',
   'Interior Design',
   'Vastu Consultation',
 ];
-
-function VillaFallbackFrame() {
-  return (
-    <div className="villa-3d-fallback">
-      <img
-        src="/why-us/villa-fallback.jpg"
-        alt="EFIVE Studio Modern Concrete and Glass Villa"
-        decoding="async"
-      />
-    </div>
-  );
-}
 
 export default function WhyChooseUs() {
   return (
@@ -71,9 +55,16 @@ export default function WhyChooseUs() {
         </div>
 
         <div className="why-us-canvas-wrap">
-          <Suspense fallback={<VillaFallbackFrame />}>
-            <Villa3DShowcase />
-          </Suspense>
+          <div className="villa-2d-stage">
+            <div className="villa-2d-halo" aria-hidden="true" />
+            <img
+              src="/why-us/villa-showcase.jpg"
+              alt="EFIVE Studio Modern Concrete, Timber and Glass Villa"
+              className="villa-2d-img"
+              decoding="async"
+            />
+            <div className="villa-2d-sheen" aria-hidden="true" />
+          </div>
         </div>
       </div>
     </section>

@@ -226,16 +226,15 @@ export default function App() {
     );
     revealTargets.forEach((el) => revealObs.observe(el));
 
-    // Pre-warm Three.js Villa showcase chunk and below-the-fold images cleanly during idle time
+    // Pre-warm below-the-fold images cleanly during idle time
     let idleTimer = 0;
     let idleId = 0;
     const warmBelowFold = () => {
-      import('./components/Villa3DShowcase').catch(() => {});
       const imgs = [
         serviceImages?.architecture || '/services/architecture-design.webp',
         serviceImages?.interiors || '/services/interior-design.webp',
         serviceImages?.vastu || '/services/vastu-design.webp',
-        '/why-us/villa-fallback.jpg',
+        '/why-us/villa-showcase.jpg',
       ];
       imgs.forEach((src) => {
         const im = new Image();
