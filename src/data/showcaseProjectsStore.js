@@ -223,6 +223,7 @@ export async function saveShowcaseProjects(projects, passwordOverride) {
         id: project.id,
         code: String(project.code || 'Project').trim(),
         subtitle: String(project.subtitle || 'Interior Design').trim(),
+        location: String(project.location || '').trim(),
         size: String(project.size || '').trim(),
         projectType: String(project.projectType || '').trim(),
         category: String(project.category || '').trim(),

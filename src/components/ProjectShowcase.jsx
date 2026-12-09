@@ -21,7 +21,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
   });
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
-  const [landscapeFlags, setLandscapeFlags] = useState({});
 
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
@@ -49,13 +48,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
       setActiveProjectIdx(safeProjectIdx);
     }
   }, [safeProjectIdx, activeProjectIdx]);
-
-  const handleImageLoad = useCallback((url, e) => {
-    const img = e.currentTarget;
-    if (!url || !img?.naturalWidth || !img?.naturalHeight) return;
-    const isWide = img.naturalWidth / img.naturalHeight >= 1.12;
-    setLandscapeFlags((prev) => (prev[url] === isWide ? prev : { ...prev, [url]: isWide }));
-  }, []);
 
   const switchProject = useCallback((pIdx) => {
     setActiveProjectIdx(pIdx);
@@ -163,6 +155,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
       : null;
 
   const projectTitle = currentProject.code || 'Project';
+  const detailLocation = currentProject.location || 'Delhi NCR';
   const detailSize = currentProject.size || 'On Request';
   const detailType = currentProject.projectType || 'Architecture & Interior';
   const detailCategory = currentProject.category || 'Residential';
@@ -170,6 +163,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
 
   const inquirySummary = [
     `Hello Efive Studio, I am interested in "${projectTitle}" from your portfolio.`,
+    `• Location: ${detailLocation}`,
     `• Size: ${detailSize}`,
     `• Project Type: ${detailType}`,
     `• Category: ${detailCategory}`,
@@ -184,7 +178,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
 
   const renderStageSlide = (photo, layerType) => {
     if (!photo) return null;
-    const isWide = Boolean(photo.image && landscapeFlags[photo.image]);
     const enterClass =
       layerType === 'active' && slideTransition.seq > 0 && prevPhoto
         ? slideTransition.dir === 'prev'
@@ -197,20 +190,10 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
         key={layerType === 'active' ? `active-${currentProject.id}-${safePhotoIdx}-${slideTransition.seq}` : `prev-${currentProject.id}-${slideTransition.prevIdx}`}
         className={`ps-stage-layer ${layerType === 'prev' ? 'is-underlay' : 'is-active'} ${enterClass}`}
       >
-        {!isWide && (
-          <img
-            src={photo.image}
-            alt=""
-            aria-hidden="true"
-            className="ps-stage-ambient"
-            decoding="async"
-          />
-        )}
         <img
           src={photo.image}
           alt={`${projectTitle} — ${photo.label || detailScope}`}
-          className={`ps-frame-img ${isWide ? 'ps-frame-img--cover' : 'ps-frame-img--contain'}`}
-          onLoad={(e) => handleImageLoad(photo.image, e)}
+          className="ps-frame-img"
           decoding="async"
         />
       </div>
@@ -368,6 +351,10 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                 <h4 className="ps-details-heading">Project Details</h4>
 
                 <dl className="ps-details-list">
+                  <div className="ps-detail-row">
+                    <dt>Location</dt>
+                    <dd>{detailLocation}</dd>
+                  </div>
                   <div className="ps-detail-row">
                     <dt>Size</dt>
                     <dd>{detailSize}</dd>

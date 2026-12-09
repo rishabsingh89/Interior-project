@@ -39,6 +39,15 @@ const CATEGORY_SUGGESTIONS = [
   'Institutional',
 ];
 
+const LOCATION_SUGGESTIONS = [
+  'Gurgaon, Delhi NCR',
+  'Noida, Delhi NCR',
+  'Greater Noida',
+  'New Delhi',
+  'Mumbai',
+  'Bangalore',
+];
+
 const SCOPE_SUGGESTIONS = [
   'Design + Execution',
   'Architecture + Interiors',
@@ -108,6 +117,7 @@ export default function ShowcaseProjectBuilder({
   const [editingId, setEditingId] = useState(null);
   const [projectCode, setProjectCode] = useState(nextDefaultCode);
   const [projectSubtitle, setProjectSubtitle] = useState('Architecture & Interior Design');
+  const [projectLocation, setProjectLocation] = useState('Gurgaon, Delhi NCR');
   const [projectSize, setProjectSize] = useState('');
   const [projectType, setProjectType] = useState('Villa');
   const [projectCategory, setProjectCategory] = useState('Residential');
@@ -124,6 +134,7 @@ export default function ShowcaseProjectBuilder({
   const [inlineDraft, setInlineDraft] = useState({
     code: '',
     subtitle: '',
+    location: '',
     size: '',
     projectType: '',
     category: '',
@@ -271,6 +282,7 @@ export default function ShowcaseProjectBuilder({
     setBringEditToFirst(true);
     setProjectCode(getNextProjectCode(nextList));
     setProjectSubtitle('Architecture & Interior Design');
+    setProjectLocation('Gurgaon, Delhi NCR');
     setProjectSize('');
     setProjectType('Villa');
     setProjectCategory('Residential');
@@ -314,6 +326,7 @@ export default function ShowcaseProjectBuilder({
         id: editingId || `sc-proj-${Date.now()}`,
         code: String(projectCode || nextDefaultCode).trim(),
         subtitle: String(projectSubtitle || 'Interior Design').trim(),
+        location: String(projectLocation || '').trim(),
         size: String(projectSize || '').trim(),
         projectType: String(projectType || '').trim(),
         category: String(projectCategory || '').trim(),
@@ -363,6 +376,7 @@ export default function ShowcaseProjectBuilder({
     setBringEditToFirst(false);
     setProjectCode(project.code || 'Project');
     setProjectSubtitle(project.subtitle || 'Interior Design');
+    setProjectLocation(project.location || '');
     setProjectSize(project.size || '');
     setProjectType(project.projectType || '');
     setProjectCategory(project.category || '');
@@ -378,6 +392,7 @@ export default function ShowcaseProjectBuilder({
     setInlineDraft({
       code: project.code || '',
       subtitle: project.subtitle || '',
+      location: project.location || '',
       size: project.size || '',
       projectType: project.projectType || '',
       category: project.category || '',
@@ -395,6 +410,7 @@ export default function ShowcaseProjectBuilder({
               ...proj,
               code: String(inlineDraft.code || proj.code).trim(),
               subtitle: String(inlineDraft.subtitle || '').trim(),
+              location: String(inlineDraft.location || '').trim(),
               size: String(inlineDraft.size || '').trim(),
               projectType: String(inlineDraft.projectType || '').trim(),
               category: String(inlineDraft.category || '').trim(),
@@ -481,6 +497,7 @@ export default function ShowcaseProjectBuilder({
           id: editingId || 'preview',
           code: projectCode || nextDefaultCode,
           subtitle: projectSubtitle || 'Interior Design',
+          location: projectLocation || 'Delhi NCR',
           size: projectSize || 'On Request',
           projectType: projectType || 'Architecture & Interior',
           category: projectCategory || 'Residential',
@@ -523,6 +540,17 @@ export default function ShowcaseProjectBuilder({
               value={projectSize}
               onChange={(e) => setProjectSize(e.target.value)}
               placeholder="e.g. 10000 sqft"
+            />
+          </div>
+          <div className="admin-builder-field">
+            <label htmlFor="scProjectLocation">Location</label>
+            <input
+              id="scProjectLocation"
+              type="text"
+              value={projectLocation}
+              onChange={(e) => setProjectLocation(e.target.value)}
+              placeholder="e.g. Gurgaon, Delhi NCR"
+              list="sc-location-list"
             />
           </div>
           <div className="admin-builder-field">
@@ -577,6 +605,11 @@ export default function ShowcaseProjectBuilder({
         </datalist>
         <datalist id="sc-scope-list">
           {SCOPE_SUGGESTIONS.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+        <datalist id="sc-location-list">
+          {LOCATION_SUGGESTIONS.map((s) => (
             <option key={s} value={s} />
           ))}
         </datalist>
@@ -913,6 +946,10 @@ export default function ShowcaseProjectBuilder({
                         <strong>{proj.size || 'Not set'}</strong>
                       </div>
                       <div>
+                        <small>Location</small>
+                        <strong>{proj.location || 'Not set'}</strong>
+                      </div>
+                      <div>
                         <small>Project Type</small>
                         <strong>{proj.projectType || 'Not set'}</strong>
                       </div>
@@ -955,6 +992,16 @@ export default function ShowcaseProjectBuilder({
                           value={inlineDraft.size}
                           onChange={(e) => setInlineDraft((d) => ({ ...d, size: e.target.value }))}
                           placeholder="e.g. 10000 sqft"
+                        />
+                      </div>
+                      <div className="admin-builder-field">
+                        <label>Location</label>
+                        <input
+                          type="text"
+                          value={inlineDraft.location}
+                          onChange={(e) => setInlineDraft((d) => ({ ...d, location: e.target.value }))}
+                          placeholder="e.g. Gurgaon, Delhi NCR"
+                          list="sc-location-list"
                         />
                       </div>
                       <div className="admin-builder-field">
