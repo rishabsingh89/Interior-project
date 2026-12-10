@@ -55,14 +55,29 @@ export default function WhyChooseUs() {
         </div>
 
         <div className="why-us-canvas-wrap">
-          <div className="villa-2d-stage">
+          <div className="villa-3d-stage">
             <div className="villa-2d-halo" aria-hidden="true" />
-            <img
-              src="/why-us/villa-showcase.jpg"
-              alt="EFIVE Studio Modern Concrete, Timber and Glass Villa"
-              className="villa-2d-img"
-              decoding="async"
-            />
+            <div className="villa-3d-orbit-ring" aria-hidden="true" />
+            <div className="villa-3d-rotor">
+              <div className="villa-3d-face villa-3d-face--front">
+                <img
+                  src="/why-us/villa-showcase.jpg"
+                  alt="EFIVE Studio Modern Concrete, Timber and Glass Villa — Front Elevation"
+                  className="villa-3d-img"
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
+              <div className="villa-3d-face villa-3d-face--back">
+                <img
+                  src="/why-us/villa-showcase-back.jpg"
+                  alt="EFIVE Studio Modern Concrete, Timber and Glass Villa — Rear Elevation"
+                  className="villa-3d-img"
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
+            </div>
             <div className="villa-2d-sheen" aria-hidden="true" />
           </div>
         </div>

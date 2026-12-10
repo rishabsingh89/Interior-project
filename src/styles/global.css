@@ -2741,7 +2741,7 @@ button {
   mask-image: radial-gradient(ellipse 96% 95% at 50% 50%, #000 76%, transparent 100%);
 }
 
-.villa-2d-stage {
+.villa-3d-stage {
   position: relative;
   width: 100%;
   height: 100%;
@@ -2749,6 +2749,8 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  perspective: 1450px;
+  -webkit-perspective: 1450px;
   background: radial-gradient(circle at 52% 52%, rgba(214, 178, 114, 0.14) 0%, #08080a 72%);
 }
 
@@ -2756,100 +2758,143 @@ button {
   position: absolute;
   inset: -12%;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 54%, rgba(214, 178, 114, 0.18) 0%, transparent 62%);
-  animation: villaHaloPulse 10s ease-in-out infinite;
+  background: radial-gradient(circle at 50% 54%, rgba(214, 178, 114, 0.2) 0%, transparent 62%);
+  animation: villaHaloPulse 12s ease-in-out infinite;
 }
 
-.villa-2d-img {
+.villa-3d-orbit-ring {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  width: 78%;
+  height: 26%;
+  transform: translateX(-50%) rotateX(76deg);
+  border-radius: 50%;
+  border: 1.5px solid rgba(226, 188, 118, 0.34);
+  box-shadow:
+    0 0 28px rgba(214, 178, 114, 0.22),
+    0 0 18px rgba(214, 178, 114, 0.12) inset;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.villa-3d-rotor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform;
+  animation: villaTurntable3D 12s linear infinite;
+}
+
+.villa-3d-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.villa-3d-face--front {
+  transform: rotateY(0deg) translateZ(2px);
+}
+
+.villa-3d-face--back {
+  transform: rotateY(180deg) translateZ(2px);
+}
+
+.villa-3d-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
   user-select: none;
   -webkit-user-drag: none;
-  will-change: transform;
-  animation: villaShowcaseOrbit2D 10s ease-in-out infinite;
 }
 
 .villa-2d-sheen {
   position: absolute;
   inset: 0;
+  z-index: 3;
   pointer-events: none;
   background: linear-gradient(
     112deg,
     transparent 34%,
-    rgba(255, 224, 168, 0.12) 49%,
-    rgba(255, 240, 206, 0.16) 52%,
+    rgba(255, 224, 168, 0.1) 49%,
+    rgba(255, 240, 206, 0.14) 52%,
     transparent 67%
   );
   transform: translate3d(-115%, 0, 0);
-  animation: villaGoldSheen 10s ease-in-out infinite;
+  animation: villaGoldSheen 12s ease-in-out infinite;
 }
 
-@keyframes villaShowcaseOrbit2D {
+@keyframes villaTurntable3D {
   0% {
-    transform: translate3d(0%, 0%, 0) scale(1);
+    transform: translateZ(0px) rotateY(0deg) rotateX(0deg) scale(1);
   }
-  /* 1. Left side -> Right side sweep */
-  14% {
-    transform: translate3d(-3.6%, 0%, 0) scale(1.06);
+  10% {
+    transform: translateZ(8px) rotateY(5deg) rotateX(0.6deg) scale(1.012);
   }
-  28% {
-    transform: translate3d(3.6%, 0%, 0) scale(1.06);
+  22% {
+    transform: translateZ(10px) rotateY(12deg) rotateX(0.8deg) scale(1.018);
   }
-  /* 2. Up -> Down vertical glide */
-  42% {
-    transform: translate3d(0%, -3.4%, 0) scale(1.065);
+  33% {
+    transform: translateZ(-26px) rotateY(90deg) rotateX(1.8deg) scale(0.94);
+  }
+  44% {
+    transform: translateZ(8px) rotateY(168deg) rotateX(0.8deg) scale(1.015);
   }
   56% {
-    transform: translate3d(0%, 3.0%, 0) scale(1.065);
+    transform: translateZ(10px) rotateY(180deg) rotateX(0deg) scale(1.018);
   }
-  /* 3. Smooth circular sweep while pulling gently back ('peeche ki taraf') */
-  67% {
-    transform: translate3d(3.2%, -2.0%, 0) scale(0.93);
+  68% {
+    transform: translateZ(8px) rotateY(192deg) rotateX(0.8deg) scale(1.015);
   }
-  75% {
-    transform: translate3d(3.5%, 2.0%, 0) scale(0.89);
+  80% {
+    transform: translateZ(-26px) rotateY(270deg) rotateX(1.8deg) scale(0.94);
   }
-  83% {
-    transform: translate3d(-3.2%, 2.1%, 0) scale(0.89);
-  }
-  91% {
-    transform: translate3d(-2.4%, -1.8%, 0) scale(0.94);
+  92% {
+    transform: translateZ(4px) rotateY(348deg) rotateX(0.4deg) scale(1.006);
   }
   100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
+    transform: translateZ(0px) rotateY(360deg) rotateX(0deg) scale(1);
   }
 }
 
 @keyframes villaGoldSheen {
-  0%, 10% {
+  0%, 16% {
     transform: translate3d(-115%, 0, 0);
   }
-  38%, 55% {
+  34%, 50% {
     transform: translate3d(115%, 0, 0);
   }
-  65% {
-    transform: translate3d(115%, 0, 0);
+  66%, 86% {
+    transform: translate3d(-115%, 0, 0);
   }
-  95%, 100% {
+  100% {
     transform: translate3d(-115%, 0, 0);
   }
 }
 
 @keyframes villaHaloPulse {
-  0%, 56%, 100% {
+  0%, 24%, 56%, 100% {
     opacity: 0.72;
     transform: scale(1);
   }
-  78% {
+  33%, 80% {
     opacity: 1;
     transform: scale(1.08);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .villa-2d-img,
+  .villa-3d-rotor,
   .villa-2d-halo,
   .villa-2d-sheen {
     animation: none;
