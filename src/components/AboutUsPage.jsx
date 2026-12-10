@@ -216,8 +216,14 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
     DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'rishabh');
   const architectMember =
     DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'ajay');
+  const internArchitectMember =
+    DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'adarsh');
   const coreTeamMembers = DEFAULT_TEAM_MEMBERS.filter(
-    (m) => m.id !== 'abhimanyu' && m.id !== 'rishabh' && m.id !== 'ajay'
+    (m) =>
+      m.id !== 'abhimanyu' &&
+      m.id !== 'rishabh' &&
+      m.id !== 'ajay' &&
+      m.id !== 'adarsh'
   );
 
   return (
@@ -399,6 +405,15 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             accent="amber"
             subLabel={<>Project Architect at <strong>EFive Studio</strong> · Design &amp; Site Execution</>}
             captionRole="Architect · EFive Studio"
+          />
+
+          {/* ── 04 ARCHITECTURE INTERN & FREELANCER SPOTLIGHT (CIRCLE IMAGE LEFT · DETAILS RIGHT) ── */}
+          <LeadershipSpotlight
+            member={internArchitectMember}
+            reversed={true}
+            accent="sky"
+            subLabel={<>Architecture Intern &amp; Freelancer at <strong>EFive Studio</strong> · 2D/3D &amp; Spatial Concepts</>}
+            captionRole="Architecture Intern & Freelancer · EFive Studio"
           />
 
           {/* ── CORE LEADERSHIP & STUDIO TEAM GRID ── */}

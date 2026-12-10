@@ -4954,6 +4954,30 @@ button {
 .founder-spotlight-card--amber .founder-portrait-caption span {
   color: #fcd34d;
 }
+.founder-spotlight-card--sky {
+  border-top-color: rgba(56, 189, 248, 0.78);
+  background: linear-gradient(148deg, #0a0e12 0%, #060709 100%);
+}
+.founder-spotlight-card--sky .founder-role-eyebrow {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #7dd3fc;
+}
+.founder-spotlight-card--sky .founder-vision-quote {
+  border-left-color: #38bdf8;
+  color: #bae6fd;
+}
+.founder-spotlight-card--sky .founder-portrait-stage {
+  background:
+    radial-gradient(circle at 50% 44%, rgba(56, 189, 248, 0.14) 0%, rgba(200, 169, 110, 0.04) 48%, transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(10, 10, 12, 0.65) 100%);
+}
+.founder-spotlight-card--sky .founder-portrait-stage:hover {
+  border-color: rgba(56, 189, 248, 0.42);
+}
+.founder-spotlight-card--sky .founder-portrait-caption span {
+  color: #7dd3fc;
+}
 .founder-left-col {
   min-width: 0;
   display: flex;
@@ -5114,6 +5138,12 @@ button {
   border-color: rgba(255, 255, 255, 0.9);
   box-shadow:
     0 0 0 8px rgba(245, 158, 11, 0.13),
+    0 26px 56px rgba(0, 0, 0, 0.78);
+}
+.founder-portrait-ring--sky {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 0 0 8px rgba(56, 189, 248, 0.13),
     0 26px 56px rgba(0, 0, 0, 0.78);
 }
 .founder-portrait-monogram {
