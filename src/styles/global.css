@@ -3482,6 +3482,77 @@ button {
   background: rgba(200, 169, 110, 0.22);
   color: var(--clr-gold-lt) !important;
 }
+.calc-interior-card {
+  height: 100%;
+  padding: 1.15rem 1.1rem;
+}
+.calc-interior-desc {
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.72rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+.calc-interior-card.active .calc-interior-desc {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.calc-interior-specs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+.calc-interior-specs li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.48rem;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.calc-interior-specs li i {
+  color: var(--clr-gold);
+  font-size: 0.66rem;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.calc-spec-text {
+  display: inline !important;
+  font-size: 0.76rem !important;
+  line-height: 1.42 !important;
+  color: var(--clr-gray) !important;
+}
+.calc-spec-key,
+.calc-spec-sep,
+.calc-spec-val {
+  display: inline !important;
+  font-size: inherit !important;
+}
+.calc-spec-key {
+  color: var(--clr-gray) !important;
+  font-weight: 500;
+}
+.calc-interior-specs li.is-feature-only .calc-spec-key {
+  color: var(--clr-dark) !important;
+  font-weight: 600;
+}
+.calc-spec-val {
+  color: var(--clr-dark) !important;
+  font-weight: 600;
+}
+.calc-interior-card.active .calc-spec-key,
+.calc-interior-card.active .calc-spec-sep {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+.calc-interior-card.active .calc-interior-specs li.is-feature-only .calc-spec-key,
+.calc-interior-card.active .calc-spec-val {
+  color: #ffffff !important;
+}
+.calc-interior-note {
+  margin: 0.85rem 0 0;
+  font-size: 0.76rem;
+  font-style: italic;
+  color: var(--clr-gray);
+}
 
 /* Area Slider & Floor Selector */
 .calc-area-control {
@@ -6129,8 +6200,6 @@ button {
 
 .ps-showcase-card {
   position: relative;
-  max-width: 1120px;
-  margin: 0 auto;
   border-radius: 20px;
   overflow: hidden;
   padding: clamp(1.25rem, 2.6vw, 2rem) clamp(1.25rem, 2.8vw, 2.2rem);
@@ -6193,27 +6262,22 @@ button {
 }
 
 .ps-video-grid {
-  --ps-stage-h: clamp(470px, 68vh, 620px);
   display: grid;
-  grid-template-columns: auto minmax(320px, 1fr);
-  gap: clamp(1.35rem, 2.8vw, 2.4rem);
+  grid-template-columns: minmax(0, 1.72fr) minmax(275px, 0.92fr);
+  gap: clamp(1.25rem, 2.5vw, 2.15rem);
   align-items: stretch;
 }
 
 .ps-gallery-col {
   display: flex;
   flex-direction: column;
-  width: clamp(360px, calc(var(--ps-stage-h) * var(--ps-stage-ratio, 0.68)), 680px);
-  max-width: 100%;
   min-width: 0;
-  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ps-hero-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: var(--ps-stage-ratio, 0.68);
-  max-height: var(--ps-stage-h);
+  height: clamp(460px, 64vh, 595px);
   border-radius: 14px;
   background: #0c0d10;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -6308,7 +6372,7 @@ button {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center center;
+  object-position: center 48%;
   display: block;
   user-select: none;
   -webkit-user-drag: none;
@@ -6316,7 +6380,7 @@ button {
 }
 
 .ps-hero-stage:hover .ps-stage-layer.is-active .ps-frame-img {
-  transform: scale(1.012);
+  transform: scale(1.016);
 }
 
 .ps-stage-arrow {
@@ -6368,8 +6432,6 @@ button {
 }
 
 .ps-thumbs-bar {
-  width: 100%;
-  min-width: 0;
   margin-top: 0.75rem;
   padding: 0;
   background: transparent;
@@ -7030,13 +7092,6 @@ button {
   .ps-video-grid {
     grid-template-columns: 1fr;
   }
-  .ps-gallery-col {
-    width: min(100%, 520px);
-    margin: 0 auto;
-  }
-  .ps-hero-stage {
-    max-height: 70vh;
-  }
   .admin-builder-meta--details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -7052,9 +7107,12 @@ button {
   .admin-services-grid {
     grid-template-columns: 1fr;
   }
+  .ps-hero-stage {
+    height: clamp(360px, 56vh, 470px);
+  }
   .ps-thumb-card {
-    flex: 0 0 92px;
-    max-width: 112px;
+    flex: 0 0 98px;
+    max-width: 120px;
   }
 }
 
@@ -7089,11 +7147,8 @@ button {
     padding: 0.44rem 0.82rem;
     font-size: 0.76rem;
   }
-  .ps-gallery-col {
-    width: 100%;
-  }
   .ps-hero-stage {
-    max-height: 78vh;
+    height: clamp(275px, 72vw, 390px);
     border-radius: 12px;
   }
   .ps-stage-arrow {

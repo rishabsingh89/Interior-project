@@ -135,7 +135,7 @@ export default function ConstructionCalculator({ onBackHome, onSwitchPage, onPro
         `• Building Type: ${projectType.label}\n` +
         `• Footprint & Floors: ${safeAreaPerFloor.toLocaleString('en-IN')} sq ft × ${floors} (${floorLabel}) = ${totalBuiltUpSqFt.toLocaleString('en-IN')} sq ft total\n` +
         `• Construction Tier: ${tier.name} (${formatINR(calculation.adjustedCoreRate)}/sq ft)\n` +
-        `• Interior Package: ${interiorPkg.label}\n` +
+        `• Interior Package: ${interiorPkg.summaryLabel || interiorPkg.label}\n` +
         `• Add-ons: ${addonNames}\n` +
         `• Estimated Total Budget: ${formatINR(calculation.grandTotal)} (~${formatINR(calculation.effectiveRate)}/sq ft)`,
     });
@@ -149,7 +149,7 @@ export default function ConstructionCalculator({ onBackHome, onSwitchPage, onPro
       `• Project Type: ${encodeURIComponent(projectType.label)}%0A` +
       `• Built-up Area: ${totalBuiltUpSqFt.toLocaleString('en-IN')} sq ft (${floorLabel})%0A` +
       `• Specification Tier: ${encodeURIComponent(tier.name)}%0A` +
-      `• Interiors: ${encodeURIComponent(interiorPkg.label)}%0A` +
+      `• Interiors: ${encodeURIComponent(interiorPkg.summaryLabel || interiorPkg.label)}%0A` +
       `• Total Estimate: ${encodeURIComponent(formatINR(calculation.grandTotal))} (${encodeURIComponent(formatINRCompact(calculation.grandTotal))})%0A` +
       `• Timeline: ${calculation.minMonths}–${calculation.maxMonths} Months%0A%0A` +
       `Please share a detailed BOQ consultation.`;
@@ -384,21 +384,42 @@ export default function ConstructionCalculator({ onBackHome, onSwitchPage, onPro
                   <button
                     key={pkg.id}
                     type="button"
-                    className={`calc-select-card ${interiorId === pkg.id ? 'active' : ''}`}
+                    className={`calc-select-card calc-interior-card ${interiorId === pkg.id ? 'active' : ''}`}
                     onClick={() => setInteriorId(pkg.id)}
                   >
                     <div className="calc-card-info">
                       <div className="calc-interior-top">
                         <strong>{pkg.label}</strong>
                         <span className="calc-rate-pill">
-                          {pkg.rate === 0 ? '₹0' : `+₹${pkg.rate.toLocaleString('en-IN')}/sq ft`}
+                          {pkg.rate === 0 ? 'Core Civil · ₹0' : `+₹${pkg.rate.toLocaleString('en-IN')}/sq ft`}
                         </span>
                       </div>
-                      <span>{pkg.desc}</span>
+                      <span className="calc-interior-desc">{pkg.desc}</span>
+                      {Array.isArray(pkg.specs) && pkg.specs.length > 0 && (
+                        <ul className="calc-interior-specs">
+                          {pkg.specs.map((spec) => (
+                            <li key={spec.feature} className={spec.value ? '' : 'is-feature-only'}>
+                              <i className="fa fa-check" aria-hidden="true" />
+                              <span className="calc-spec-text">
+                                <span className="calc-spec-key">{spec.feature}</span>
+                                {spec.value ? (
+                                  <>
+                                    <span className="calc-spec-sep">: </span>
+                                    <b className="calc-spec-val">{spec.value}</b>
+                                  </>
+                                ) : null}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </button>
                 ))}
               </div>
+              <p className="calc-interior-note">
+                Brands are indicative specifications, not mandatory inclusions in every project.
+              </p>
             </div>
 
             {/* Step 6: Site & Structural Add-Ons */}
