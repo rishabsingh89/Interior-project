@@ -64,24 +64,59 @@ export const DEFAULT_TEAM_MEMBERS = [
   },
 ];
 
+export const CORE_SPECIALIZATIONS = [
+  {
+    num: '01',
+    icon: 'fa-compass-drafting',
+    accent: 'gold',
+    title: 'Architectural Design',
+    subtitle: 'Form, Structure & Engineering',
+    desc: 'Innovative residential villas, commercial spaces, and masterplans balancing contemporary aesthetics with climate-responsive technical precision.',
+  },
+  {
+    num: '02',
+    icon: 'fa-couch',
+    accent: 'emerald',
+    title: 'Interior Design',
+    subtitle: 'Bespoke Surfaces & Lighting',
+    desc: 'Curated material palettes, custom joinery, layered illumination, and refined furniture compositions tailored to elevate everyday living.',
+  },
+  {
+    num: '03',
+    icon: 'fa-border-all',
+    accent: 'sky',
+    title: 'Space Planning',
+    subtitle: 'Intelligent Spatial Flow',
+    desc: 'Purposeful zoning, intuitive circulation, and volumetric optimization designed to maximize utility and natural light in every square foot.',
+  },
+  {
+    num: '04',
+    icon: 'fa-compass',
+    accent: 'amber',
+    title: 'Vastu Consultancy',
+    subtitle: '81-Pada Spatial Harmony',
+    desc: 'Authentic directional alignment and practical remedies seamlessly integrated into modern layouts without compromising architectural beauty.',
+  },
+];
+
 export const STUDIO_PILLARS = [
   {
     num: '01',
     icon: 'fa-drafting-compass',
-    title: 'Architectural Clarity',
-    desc: 'Every build begins with climate-responsive massing, daylight orientation, and clean GFC documentation before a single brick is laid.',
+    title: 'Design Excellence & Purpose',
+    desc: 'Every build begins with purposeful spatial zoning, daylight orientation, and meticulous GFC drawings engineered for lasting elegance.',
   },
   {
     num: '02',
     icon: 'fa-compass',
-    title: 'Vastu & Spatial Balance',
-    desc: 'We weave 81-Pada Vastu Shastra principles naturally into contemporary floor plans without compromising modern form or airflow.',
+    title: 'Vastu & Modern Principles',
+    desc: 'We unite 81-Pada Vastu alignment with contemporary architectural principles so form, energy, and lifestyle flow together effortlessly.',
   },
   {
     num: '03',
-    icon: 'fa-code',
-    title: 'Transparent Digital Tools',
-    desc: 'Real-time Construction and Vastu Cost Calculators give homeowners upfront commercial clarity across Gurgaon, Noida, and Greater Noida.',
+    icon: 'fa-globe',
+    title: 'India & International Delivery',
+    desc: 'From residential & commercial landmarks across India to global design advisory, transparent planning tools keep every milestone crystal clear.',
   },
 ];
 

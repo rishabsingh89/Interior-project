@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
+  CORE_SPECIALIZATIONS,
   DEFAULT_TEAM_MEMBERS,
   STUDIO_PILLARS,
   TEAM_STORAGE_KEY,
@@ -18,6 +19,81 @@ function loadStoredMembers() {
     });
   } catch {
     return DEFAULT_TEAM_MEMBERS;
+  }
+}
+
+function renderAboutIcon(key) {
+  switch (key) {
+    case '01':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 21h18" />
+          <path d="M5 21V7l7-4 7 4v14" />
+          <path d="M9 21v-6h6v6" />
+          <path d="M9 10h6" />
+        </svg>
+      );
+    case '02':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" />
+          <path d="M2 13a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4Z" />
+          <path d="M6 18v2" />
+          <path d="M18 18v2" />
+        </svg>
+      );
+    case '03':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <path d="M3 10h11" />
+          <path d="M14 3v18" />
+          <path d="M9 10v11" />
+        </svg>
+      );
+    case '04':
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6 15.5 8.5" />
+        </svg>
+      );
+    case 'vision':
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      );
+    case 'pillar-01':
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2L2 7l10 5 10-5-10-5Z" />
+          <path d="M2 17l10 5 10-5" />
+          <path d="M2 12l10 5 10-5" />
+        </svg>
+      );
+    case 'pillar-02':
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3v3" />
+          <path d="M12 18v3" />
+          <path d="M3 12h3" />
+          <path d="M18 12h3" />
+          <circle cx="12" cy="12" r="2.5" />
+        </svg>
+      );
+    case 'pillar-03':
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3 12h18" />
+          <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
+        </svg>
+      );
+    default:
+      return null;
   }
 }
 
@@ -165,36 +241,110 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
           </div>
 
           <div className="about-page-hero-grid">
-            <div className="about-page-hero-copy">
-              <span className="about-page-eyebrow">About Us · Efive Studio</span>
-              <h1 className="about-page-title">
-                About <em>Us</em>
-              </h1>
-              <p className="about-page-lead">
-                Founded on architectural discipline and modern engineering clarity, <strong>Efive Studio</strong> brings
-                together spatial design, 81-Pada Vastu alignment, and transparent digital tools across{' '}
-                <strong>Gurgaon, Noida, and Greater Noida</strong>.
-              </p>
+            {/* LEFT EQUAL PANEL: ABOUT EFIVE STUDIO & PRACTICE STORY */}
+            <div className="about-hero-card about-hero-card--story">
+              <div className="about-hero-head">
+                <span className="about-page-eyebrow">About Us · EFive Studio</span>
+                <h1 className="about-page-title">
+                  About <em>EFive Studio</em>
+                </h1>
+                <p className="about-hero-tagline">Designing Spaces. Inspiring Lifestyles.</p>
+              </div>
+
+              <div className="about-hero-paragraphs">
+                <p>
+                  <strong>EFive Studio</strong> is a multidisciplinary architecture and interior design practice
+                  delivering innovative, functional, and aesthetically refined spaces across{' '}
+                  <strong>India and international markets</strong>.
+                </p>
+                <p>
+                  We specialize in <strong>architectural design</strong>, <strong>interior design</strong>,{' '}
+                  <strong>space planning</strong>, and <strong>Vastu consultancy</strong>. Our approach blends
+                  originality, contemporary design principles, and technical expertise to transform ideas into
+                  meaningful spaces.
+                </p>
+                <p>
+                  We believe great design is never only about visual beauty — it is about enhancing lifestyles,
+                  maximizing functionality, and creating lasting experiences that endure for generations.
+                </p>
+              </div>
             </div>
 
-            <div className="about-page-stats-grid" aria-label="Studio Highlights">
-              <div className="about-stat-tile">
-                <strong>12+</strong>
-                <span>Years Practice</span>
+            {/* RIGHT EQUAL PANEL: OUR VISION & INDIA / GLOBAL CREDENTIALS */}
+            <div className="about-hero-card about-hero-card--vision">
+              <div className="about-vision-block">
+                <span className="about-vision-label">
+                  {renderAboutIcon('vision')} Our Vision
+                </span>
+                <blockquote className="about-vision-quote">
+                  “To redefine modern spaces through innovation, creativity, and design excellence.”
+                </blockquote>
+                <p className="about-vision-sub">
+                  Every commission—from private luxury residences to global commercial environments—balances human
+                  comfort, spatial clarity, and timeless craft.
+                </p>
+
+                <div className="about-focus-pills" aria-label="Design Values">
+                  <span className="about-focus-pill about-focus-pill--gold">Enhancing Lifestyles</span>
+                  <span className="about-focus-pill about-focus-pill--emerald">Maximizing Functionality</span>
+                  <span className="about-focus-pill about-focus-pill--sky">Lasting Experiences</span>
+                </div>
               </div>
-              <div className="about-stat-tile">
-                <strong>140+</strong>
-                <span>Delivered Spaces</span>
-              </div>
-              <div className="about-stat-tile">
-                <strong>96%</strong>
-                <span>On-Time Handover</span>
-              </div>
-              <div className="about-stat-tile">
-                <strong>NCR</strong>
-                <span>Gurgaon · Noida</span>
+
+              <div className="about-page-stats-grid" aria-label="Studio Highlights">
+                <div className="about-stat-tile">
+                  <strong>12+</strong>
+                  <span>Years Practice</span>
+                </div>
+                <div className="about-stat-tile">
+                  <strong>140+</strong>
+                  <span>Delivered Spaces</span>
+                </div>
+                <div className="about-stat-tile">
+                  <strong>96%</strong>
+                  <span>On-Time Handover</span>
+                </div>
+                <div className="about-stat-tile">
+                  <strong>India &amp; Global</strong>
+                  <span>International Markets</span>
+                </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── MULTIDISCIPLINARY SPECIALIZATIONS GRID ─── */}
+      <section className="about-disciplines-section" aria-labelledby="about-disciplines-heading">
+        <div className="container">
+          <div className="about-disciplines-header">
+            <span className="about-page-eyebrow">What We Specialize In</span>
+            <h2 id="about-disciplines-heading" className="about-section-heading">
+              Four Disciplines, <em>One Seamless Practice</em>
+            </h2>
+            <p className="about-section-sub">
+              Combining creative vision, modern design principles, and technical precision from initial spatial layout
+              to turnkey handover.
+            </p>
+          </div>
+
+          <div className="about-disciplines-grid">
+            {CORE_SPECIALIZATIONS.map((item) => (
+              <article
+                key={item.num}
+                className={`about-discipline-card about-discipline-card--${item.accent}`}
+              >
+                <div className="about-discipline-top">
+                  <span className="about-discipline-num">{item.num}</span>
+                  <span className="about-discipline-icon">
+                    {renderAboutIcon(item.num)}
+                  </span>
+                </div>
+                <span className="about-discipline-kicker">{item.subtitle}</span>
+                <h3>{item.title}</h3>
+                <p>{item.desc}</p>
+              </article>
+            ))}
           </div>
         </div>
       </section>
@@ -204,11 +354,11 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
         <div className="container">
           <div className="about-team-header">
             <div>
-              <span className="section-label">Leadership &amp; Core Team</span>
-              <h2 className="section-title">
+              <span className="about-page-eyebrow">Leadership &amp; Core Team</span>
+              <h2 className="about-section-heading">
                 The Minds Crafting <em>Every Space</em>
               </h2>
-              <p className="section-desc">
+              <p className="about-section-sub">
                 Tap any portrait space to upload a photo directly from your computer or folders, and customize member
                 details anytime.
               </p>
@@ -419,7 +569,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
               <div key={pillar.num} className="about-pillar-card">
                 <div className="about-pillar-top">
                   <span>{pillar.num}</span>
-                  <i className={`fa ${pillar.icon}`} />
+                  <div className="about-pillar-icon-wrap">{renderAboutIcon(`pillar-${pillar.num}`)}</div>
                 </div>
                 <h3>{pillar.title}</h3>
                 <p>{pillar.desc}</p>
@@ -429,9 +579,9 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
 
           <div className="about-cta-banner">
             <div>
-              <span className="section-label light">Gurgaon · Noida · Greater Noida</span>
-              <h3>Ready to Build With Efive Studio?</h3>
-              <p>Connect directly with Abhimanyu and our studio team to review your floor plan or project vision.</p>
+              <span className="about-page-eyebrow">India &amp; International Markets</span>
+              <h3>Ready to Transform Your Space With EFive Studio?</h3>
+              <p>Connect directly with Abhimanyu and our multidisciplinary studio team to discuss your vision or floor plan.</p>
             </div>
             <button type="button" className="btn btn-gold" onClick={onStartProject}>
               Start Your Project <i className="fa fa-arrow-right" />
