@@ -79,10 +79,137 @@ function renderAboutIcon(key) {
   }
 }
 
+function LeadershipSpotlight({ member, reversed = false, accent = 'gold', subLabel, captionRole }) {
+  if (!member) return null;
+
+  const detailsBlock = (
+    <div className="founder-left-col">
+      <div className="founder-header-block">
+        <span className="founder-role-eyebrow">
+          {member.num} · {member.role}
+        </span>
+        <h3 className="founder-name">{member.name}</h3>
+        <p className="founder-ventures">
+          {subLabel}{' '}
+          <a
+            href={member.storeUrl || 'https://www.efive.store/'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="founder-inline-link"
+          >
+            EFIVE.store ↗
+          </a>
+        </p>
+      </div>
+
+      <div className="founder-bio-paragraphs">
+        {member.bio
+          .split(/\n\s*\n/)
+          .filter(Boolean)
+          .map((paragraph, pIdx) => (
+            <p key={pIdx}>{paragraph}</p>
+          ))}
+      </div>
+
+      {member.vision && (
+        <blockquote className="founder-vision-quote">
+          “{member.vision}”
+        </blockquote>
+      )}
+
+      <div className="team-tags founder-tags">
+        {(member.tags || []).map((tag) => (
+          <span key={tag}>{tag}</span>
+        ))}
+      </div>
+
+      <div className="founder-footer-row">
+        <div className="founder-connect-links">
+          {member.email && (
+            <a href={`mailto:${member.email}`} className="founder-meta-link">
+              <i className="fa fa-envelope" /> {member.email}
+            </a>
+          )}
+          {member.linkedin && (
+            <a
+              href={member.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="founder-meta-link"
+            >
+              <i className="fab fa-linkedin-in" /> LinkedIn ↗
+            </a>
+          )}
+          {member.storeUrl && (
+            <a
+              href={member.storeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="founder-meta-link"
+            >
+              <i className="fa fa-couch" /> EFIVE.store ↗
+            </a>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const portraitBlock = (
+    <div className="founder-right-col">
+      <div className="founder-portrait-stage founder-portrait-stage--static">
+        <div className={`founder-portrait-ring founder-portrait-ring--${accent}`}>
+          {member.photo ? (
+            <img
+              src={member.photo}
+              alt={`${member.name} — ${member.role}`}
+              className="founder-portrait-img"
+            />
+          ) : (
+            <div className="founder-portrait-monogram" aria-label={`${member.name} monogram`}>
+              <span className="founder-monogram-initials">{member.initials}</span>
+              <small>Software · AI · Web</small>
+            </div>
+          )}
+        </div>
+
+        <div className="founder-portrait-caption">
+          <strong>{member.name}</strong>
+          <span>{captionRole}</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <article
+      className={`founder-spotlight-card founder-spotlight-card--${accent} ${
+        reversed ? 'founder-spotlight-card--reversed' : ''
+      }`}
+    >
+      {reversed ? (
+        <>
+          {portraitBlock}
+          {detailsBlock}
+        </>
+      ) : (
+        <>
+          {detailsBlock}
+          {portraitBlock}
+        </>
+      )}
+    </article>
+  );
+}
+
 export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }) {
   const founderMember =
     DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'abhimanyu') || DEFAULT_TEAM_MEMBERS[0];
-  const coreTeamMembers = DEFAULT_TEAM_MEMBERS.filter((m) => m.id !== 'abhimanyu');
+  const coFounderMember =
+    DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'rishabh');
+  const coreTeamMembers = DEFAULT_TEAM_MEMBERS.filter(
+    (m) => m.id !== 'abhimanyu' && m.id !== 'rishabh'
+  );
 
   return (
     <div className="about-page">
@@ -222,123 +349,46 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
         </div>
       </section>
 
-      {/* ─── FOUNDER SPOTLIGHT & LEADERSHIP TEAM ─── */}
+      {/* ─── FOUNDERS SPOTLIGHT & LEADERSHIP TEAM ─── */}
       <section className="about-team-section">
         <div className="container">
           <div className="about-team-header">
             <div>
-              <span className="about-page-eyebrow">Founder &amp; Leadership</span>
+              <span className="about-page-eyebrow">Founders &amp; Leadership</span>
               <h2 className="about-section-heading">
-                The Minds Behind EFive Studio. <em>Founder &amp; Architect.</em>
+                The Minds Behind EFive Studio. <em>Founders &amp; Leadership.</em>
               </h2>
               <p className="about-section-sub">
-                Led by our Founder and Principal Architect with a multidisciplinary studio team delivering architecture,
-                interiors, and Vastu excellence across India and international markets.
+                Uniting visionary architectural craftsmanship, Vastu discipline, and full-stack software engineering
+                across EFive Studio and EFIVE.store.
               </p>
             </div>
           </div>
 
           {/* ── 01 FOUNDER & ARCHITECT HORIZONTAL SPOTLIGHT (DETAILS LEFT · IMAGE RIGHT) ── */}
-          {founderMember && (
-            <article className="founder-spotlight-card">
-              {/* LEFT COLUMN: FOUNDER DETAILS */}
-              <div className="founder-left-col">
-                <div className="founder-header-block">
-                  <span className="founder-role-eyebrow">
-                    {founderMember.num} · {founderMember.role}
-                  </span>
-                  <h3 className="founder-name">{founderMember.name}</h3>
-                  <p className="founder-ventures">
-                    Founder of <strong>EFive Studio</strong> &amp;{' '}
-                    <a
-                      href={founderMember.storeUrl || 'https://www.efive.store/'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="founder-inline-link"
-                    >
-                      EFive.Store ↗
-                    </a>
-                  </p>
-                </div>
+          <LeadershipSpotlight
+            member={founderMember}
+            reversed={false}
+            accent="gold"
+            subLabel={<>Founder of <strong>EFive Studio</strong> &amp;</>}
+            captionRole="Founder · EFive Studio & EFIVE.store"
+          />
 
-                <div className="founder-bio-paragraphs">
-                  {founderMember.bio
-                    .split(/\n\s*\n/)
-                    .filter(Boolean)
-                    .map((paragraph, pIdx) => (
-                      <p key={pIdx}>{paragraph}</p>
-                    ))}
-                </div>
-
-                {founderMember.vision && (
-                  <blockquote className="founder-vision-quote">
-                    “{founderMember.vision}”
-                  </blockquote>
-                )}
-
-                <div className="team-tags founder-tags">
-                  {(founderMember.tags || []).map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-
-                <div className="founder-footer-row">
-                  <div className="founder-connect-links">
-                    {founderMember.email && (
-                      <a href={`mailto:${founderMember.email}`} className="founder-meta-link">
-                        <i className="fa fa-envelope" /> {founderMember.email}
-                      </a>
-                    )}
-                    {founderMember.linkedin && (
-                      <a
-                        href={founderMember.linkedin}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="founder-meta-link"
-                      >
-                        <i className="fab fa-linkedin-in" /> LinkedIn
-                      </a>
-                    )}
-                    {founderMember.storeUrl && (
-                      <a
-                        href={founderMember.storeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="founder-meta-link"
-                      >
-                        <i className="fa fa-couch" /> EFive.Store
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* RIGHT COLUMN: FOUNDER PORTRAIT */}
-              <div className="founder-right-col">
-                <div className="founder-portrait-stage founder-portrait-stage--static">
-                  <div className="founder-portrait-ring">
-                    <img
-                      src={founderMember.photo}
-                      alt={`${founderMember.name} — ${founderMember.role}`}
-                      className="founder-portrait-img"
-                    />
-                  </div>
-
-                  <div className="founder-portrait-caption">
-                    <strong>{founderMember.name}</strong>
-                    <span>Founder · EFive Studio &amp; EFive.Store</span>
-                  </div>
-                </div>
-              </div>
-            </article>
-          )}
+          {/* ── 02 CO-FOUNDER & SOFTWARE DEVELOPER SPOTLIGHT (CIRCLE IMAGE LEFT · DETAILS RIGHT) ── */}
+          <LeadershipSpotlight
+            member={coFounderMember}
+            reversed={true}
+            accent="emerald"
+            subLabel={<>Creator of <strong>EFive Studio Platform</strong> · Co-Founder of</>}
+            captionRole="Co-Founder · EFIVE.store · Lead Developer"
+          />
 
           {/* ── CORE LEADERSHIP & STUDIO TEAM GRID ── */}
           <div className="team-subgrid-head">
             <span>Core Studio Team</span>
           </div>
 
-          <div className="team-grid team-grid--trio">
+          <div className="team-grid team-grid--duo">
             {coreTeamMembers.map((member) => (
               <article key={member.id} className="team-card team-card--static">
                 <div className={`team-photo-slot ${member.photo ? 'has-photo' : 'team-photo-slot--crest'}`}>
