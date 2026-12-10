@@ -218,13 +218,6 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
     DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'ajay');
   const internArchitectMember =
     DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'adarsh');
-  const coreTeamMembers = DEFAULT_TEAM_MEMBERS.filter(
-    (m) =>
-      m.id !== 'abhimanyu' &&
-      m.id !== 'rishabh' &&
-      m.id !== 'ajay' &&
-      m.id !== 'adarsh'
-  );
 
   return (
     <div className="about-page">
@@ -415,55 +408,6 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             subLabel={<>Architecture Intern &amp; Freelancer at <strong>EFive Studio</strong> · 2D/3D &amp; Spatial Concepts</>}
             captionRole="Architecture Intern & Freelancer · EFive Studio"
           />
-
-          {/* ── CORE LEADERSHIP & STUDIO TEAM GRID ── */}
-          <div className="team-subgrid-head">
-            <span>Core Studio Team</span>
-          </div>
-
-          <div className="team-grid team-grid--duo">
-            {coreTeamMembers.map((member) => (
-              <article key={member.id} className="team-card team-card--static">
-                <div className={`team-photo-slot ${member.photo ? 'has-photo' : 'team-photo-slot--crest'}`}>
-                  <span className="team-slot-num">{member.num}</span>
-
-                  {member.photo ? (
-                    <>
-                      <img src={member.photo} alt={member.name} className="team-photo-img" />
-                      <div className="team-photo-scrim" />
-                    </>
-                  ) : (
-                    <div className="team-photo-empty">
-                      <div className="team-avatar-crest">
-                        <span>{member.initials}</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="team-card-body">
-                  <span className="team-dept">{member.department}</span>
-                  <div className="team-name-row">
-                    <h3>{member.name}</h3>
-                  </div>
-                  <p className="team-role">{member.role}</p>
-                  <p className="team-bio">{member.bio}</p>
-
-                  {member.email && (
-                    <a href={`mailto:${member.email}`} className="team-email-link">
-                      <i className="fa fa-envelope" /> {member.email}
-                    </a>
-                  )}
-
-                  <div className="team-tags">
-                    {(member.tags || []).map((tag) => (
-                      <span key={tag}>{tag}</span>
-                    ))}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
         </div>
       </section>
 

@@ -4904,6 +4904,9 @@ button {
   margin-bottom: 2.2rem;
   box-shadow: 0 28px 66px rgba(0, 0, 0, 0.65);
 }
+.founder-spotlight-card:last-of-type {
+  margin-bottom: 0;
+}
 .founder-spotlight-card--reversed {
   grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.32fr);
 }
