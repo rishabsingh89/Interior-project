@@ -124,11 +124,8 @@ export default function Hero({ onOpenPage }) {
 
       <div className="hero-content--editorial">
         <h1 className="hero-title">
-          Thoughtful Architecture, Interiors &amp; <em>Bespoke Furniture</em>
+          Thoughtful Architecture, Interiors &amp; <em>Vastu</em>
         </h1>
-        <p className="hero-sub">
-          EFIVE Studio crafts tailored residences, Vastu-aligned layouts, and timeless living pieces.
-        </p>
 
         <div className="hero-actions">
           <a

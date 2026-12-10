@@ -587,7 +587,7 @@ button {
   line-height: 1.18;
   letter-spacing: 0.01em;
   color: rgba(255, 255, 255, 0.96);
-  margin-bottom: 0.45rem;
+  margin-bottom: 1.15rem;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
 }
 
@@ -3209,7 +3209,7 @@ button {
   .hero-title {
     font-size: clamp(1.26rem, 4.6vw, 1.65rem);
     line-height: 1.22;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.9rem;
   }
   .hero-sub {
     font-size: 0.84rem;
@@ -5599,9 +5599,9 @@ button {
   color: var(--clr-white);
 }
 
-/* Studio Philosophy & CTA Banner (Pure Black Obsidian) */
+/* Studio Consultation CTA Banner (Pure Black Obsidian) */
 .about-pillars-section {
-  padding: 64px 0 88px;
+  padding: 44px 0 84px;
   background: #040405;
 }
 .about-pillars-grid {

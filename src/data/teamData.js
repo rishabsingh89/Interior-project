@@ -67,7 +67,7 @@ export const DEFAULT_TEAM_MEMBERS = [
     linkedin: '',
     storeUrl: '',
     location: 'India',
-    bio: 'Adarsh Singh is an Architecture Intern and Freelance Designer driven by a deep enthusiasm for architectural design, spatial planning, and creative space development at EFive Studio.\n\nActively gaining practical industry experience across architectural commissions and conceptual design development, he also partners independently as a Freelancer delivering customized architectural and spatial solutions.\n\nWith strong focus in space planning, 2D/3D design, interior concepts, and modern architectural trends, he combines creativity, functionality, and precision while continuously mastering emerging design tools.',
+    bio: 'Adarsh Singh is an Architecture Intern and Freelance Designer driven by a deep enthusiasm for architectural design, spatial planning, and creative space development at EFive Studio.\n\nActively gaining practical industry experience across architectural commissions and conceptual design development, he also partners independently as a Freelancer delivering customized architectural and spatial solutions.',
     vision: 'To grow into an accomplished architectural professional delivering innovative, sustainable, and aesthetically appealing designs.',
     tags: ['Space Planning', '2D / 3D Design', 'Interior Concepts', 'Sustainable Design'],
     photo: '/team/ar-adarsh-singh.webp',

@@ -1,82 +1,12 @@
-import {
-  CORE_SPECIALIZATIONS,
-  DEFAULT_TEAM_MEMBERS,
-  STUDIO_PILLARS,
-} from '../data/teamData';
+import { DEFAULT_TEAM_MEMBERS } from '../data/teamData';
 
-function renderAboutIcon(key) {
-  switch (key) {
-    case '01':
-      return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 21h18" />
-          <path d="M5 21V7l7-4 7 4v14" />
-          <path d="M9 21v-6h6v6" />
-          <path d="M9 10h6" />
-        </svg>
-      );
-    case '02':
-      return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" />
-          <path d="M2 13a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4Z" />
-          <path d="M6 18v2" />
-          <path d="M18 18v2" />
-        </svg>
-      );
-    case '03':
-      return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="2" />
-          <path d="M3 10h11" />
-          <path d="M14 3v18" />
-          <path d="M9 10v11" />
-        </svg>
-      );
-    case '04':
-      return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <polygon points="15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6 15.5 8.5" />
-        </svg>
-      );
-    case 'vision':
-      return (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-          <circle cx="12" cy="12" r="3" />
-        </svg>
-      );
-    case 'pillar-01':
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 2L2 7l10 5 10-5-10-5Z" />
-          <path d="M2 17l10 5 10-5" />
-          <path d="M2 12l10 5 10-5" />
-        </svg>
-      );
-    case 'pillar-02':
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 3v3" />
-          <path d="M12 18v3" />
-          <path d="M3 12h3" />
-          <path d="M18 12h3" />
-          <circle cx="12" cy="12" r="2.5" />
-        </svg>
-      );
-    case 'pillar-03':
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M3 12h18" />
-          <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
-        </svg>
-      );
-    default:
-      return null;
-  }
+function renderVisionIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
 }
 
 function LeadershipSpotlight({ member, reversed = false, accent = 'gold', subLabel, captionRole }) {
@@ -85,9 +15,6 @@ function LeadershipSpotlight({ member, reversed = false, accent = 'gold', subLab
   const detailsBlock = (
     <div className="founder-left-col">
       <div className="founder-header-block">
-        <span className="founder-role-eyebrow">
-          {member.num} · {member.role}
-        </span>
         <h3 className="founder-name">{member.name}</h3>
         <p className="founder-ventures">
           {subLabel}
@@ -121,12 +48,6 @@ function LeadershipSpotlight({ member, reversed = false, accent = 'gold', subLab
           “{member.vision}”
         </blockquote>
       )}
-
-      <div className="team-tags founder-tags">
-        {(member.tags || []).map((tag) => (
-          <span key={tag}>{tag}</span>
-        ))}
-      </div>
 
       {(member.email || member.linkedin || member.storeUrl) && (
         <div className="founder-footer-row">
@@ -282,7 +203,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             <div className="about-hero-card about-hero-card--vision">
               <div className="about-vision-block">
                 <span className="about-vision-label">
-                  {renderAboutIcon('vision')} Our Vision
+                  {renderVisionIcon()} Our Vision
                 </span>
                 <blockquote className="about-vision-quote">
                   “To redefine modern spaces through innovation, creativity, and design excellence.”
@@ -322,41 +243,6 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
         </div>
       </section>
 
-      {/* ─── MULTIDISCIPLINARY SPECIALIZATIONS GRID ─── */}
-      <section className="about-disciplines-section" aria-labelledby="about-disciplines-heading">
-        <div className="container">
-          <div className="about-disciplines-header">
-            <span className="about-page-eyebrow">What We Specialize In</span>
-            <h2 id="about-disciplines-heading" className="about-section-heading">
-              Four Disciplines, <em>One Seamless Practice</em>
-            </h2>
-            <p className="about-section-sub">
-              Combining creative vision, modern design principles, and technical precision from initial spatial layout
-              to turnkey handover.
-            </p>
-          </div>
-
-          <div className="about-disciplines-grid">
-            {CORE_SPECIALIZATIONS.map((item) => (
-              <article
-                key={item.num}
-                className={`about-discipline-card about-discipline-card--${item.accent}`}
-              >
-                <div className="about-discipline-top">
-                  <span className="about-discipline-num">{item.num}</span>
-                  <span className="about-discipline-icon">
-                    {renderAboutIcon(item.num)}
-                  </span>
-                </div>
-                <span className="about-discipline-kicker">{item.subtitle}</span>
-                <h3>{item.title}</h3>
-                <p>{item.desc}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ─── FOUNDERS SPOTLIGHT & LEADERSHIP TEAM ─── */}
       <section className="about-team-section">
         <div className="container">
@@ -378,7 +264,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             member={founderMember}
             reversed={false}
             accent="gold"
-            subLabel={<>Founder of <strong>EFive Studio</strong> &amp;</>}
+            subLabel={<>Founder · Architect &amp; Vastu Consultant — <strong>EFive Studio</strong> &amp;</>}
             captionRole="Founder · EFive Studio & EFIVE.store"
           />
 
@@ -387,7 +273,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             member={coFounderMember}
             reversed={true}
             accent="emerald"
-            subLabel={<>Creator of <strong>EFive Studio Platform</strong> · Co-Founder of</>}
+            subLabel={<>Software Developer &amp; Freelancer · Creator of <strong>EFive Studio</strong> · Co-Founder of</>}
             captionRole="Co-Founder · EFIVE.store · Lead Developer"
           />
 
@@ -396,7 +282,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             member={architectMember}
             reversed={false}
             accent="amber"
-            subLabel={<>Project Architect at <strong>EFive Studio</strong> · Design &amp; Site Execution</>}
+            subLabel={<>Architect at <strong>EFive Studio</strong> · Design &amp; On-Site Execution</>}
             captionRole="Architect · EFive Studio"
           />
 
@@ -411,22 +297,9 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
         </div>
       </section>
 
-      {/* ─── STUDIO PHILOSOPHY & CONSULTATION BANNER ─── */}
+      {/* ─── STUDIO CONSULTATION BANNER ─── */}
       <section className="about-pillars-section">
         <div className="container">
-          <div className="about-pillars-grid">
-            {STUDIO_PILLARS.map((pillar) => (
-              <div key={pillar.num} className="about-pillar-card">
-                <div className="about-pillar-top">
-                  <span>{pillar.num}</span>
-                  <div className="about-pillar-icon-wrap">{renderAboutIcon(`pillar-${pillar.num}`)}</div>
-                </div>
-                <h3>{pillar.title}</h3>
-                <p>{pillar.desc}</p>
-              </div>
-            ))}
-          </div>
-
           <div className="about-cta-banner">
             <div>
               <span className="about-page-eyebrow">India &amp; International Markets</span>
