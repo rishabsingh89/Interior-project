@@ -1,14 +1,5 @@
 import { DEFAULT_TEAM_MEMBERS } from '../data/teamData';
 
-function renderVisionIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
-
 function LeadershipSpotlight({ member, reversed = false, accent = 'gold', subLabel, captionRole }) {
   if (!member) return null;
 
@@ -130,7 +121,7 @@ function LeadershipSpotlight({ member, reversed = false, accent = 'gold', subLab
   );
 }
 
-export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }) {
+export default function AboutUsPage({ onBackHome, onStartProject }) {
   const founderMember =
     DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'abhimanyu') || DEFAULT_TEAM_MEMBERS[0];
   const coFounderMember =
@@ -150,27 +141,10 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             <button type="button" className="calc-back-btn" onClick={onBackHome}>
               <i className="fa fa-arrow-left" /> Back to Efive Studio
             </button>
-
-            <div className="calc-switcher" role="navigation" aria-label="Quick Studio Pages">
-              <button
-                type="button"
-                className="calc-switch-btn"
-                onClick={() => onSwitchPage('construction-calculator')}
-              >
-                <i className="fa fa-calculator" /> Construction Cost
-              </button>
-              <button
-                type="button"
-                className="calc-switch-btn"
-                onClick={() => onSwitchPage('vastu-calculator')}
-              >
-                <i className="fa fa-compass" /> Vastu Cost
-              </button>
-            </div>
           </div>
 
-          <div className="about-page-hero-grid">
-            {/* LEFT EQUAL PANEL: ABOUT EFIVE STUDIO & PRACTICE STORY */}
+          <div className="about-page-hero-grid about-page-hero-grid--single">
+            {/* FULL-WIDTH PANEL: ABOUT EFIVE STUDIO & OUR VISION */}
             <div className="about-hero-card about-hero-card--story">
               <div className="about-hero-head">
                 <span className="about-page-eyebrow">About Us · EFive Studio</span>
@@ -197,60 +171,23 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
                   maximizing functionality, and creating lasting experiences that endure for generations.
                 </p>
               </div>
-            </div>
 
-            {/* RIGHT EQUAL PANEL: OUR VISION & INDIA / GLOBAL CREDENTIALS */}
-            <div className="about-hero-card about-hero-card--vision">
-              <div className="about-vision-block">
-                <span className="about-vision-label">
-                  {renderVisionIcon()} Our Vision
-                </span>
-                <blockquote className="about-vision-quote">
-                  “To redefine modern spaces through innovation, creativity, and design excellence.”
-                </blockquote>
-                <p className="about-vision-sub">
-                  Every commission—from private luxury residences to global commercial environments—balances human
-                  comfort, spatial clarity, and timeless craft.
-                </p>
-
-                <div className="about-focus-pills" aria-label="Design Values">
-                  <span className="about-focus-pill about-focus-pill--gold">Enhancing Lifestyles</span>
-                  <span className="about-focus-pill about-focus-pill--emerald">Maximizing Functionality</span>
-                  <span className="about-focus-pill about-focus-pill--sky">Lasting Experiences</span>
-                </div>
-              </div>
-
-              <div className="about-page-stats-grid" aria-label="Studio Highlights">
-                <div className="about-stat-tile">
-                  <strong>5+</strong>
-                  <span>Years Practice</span>
-                </div>
-                <div className="about-stat-tile">
-                  <strong>140+</strong>
-                  <span>Delivered Spaces</span>
-                </div>
-                <div className="about-stat-tile">
-                  <strong>96%</strong>
-                  <span>On-Time Handover</span>
-                </div>
-                <div className="about-stat-tile">
-                  <strong>India &amp; Global</strong>
-                  <span>International Markets</span>
-                </div>
-              </div>
+              <blockquote className="about-vision-inline">
+                <span className="about-vision-inline-label">Our Vision:</span>{' '}
+                To redefine modern spaces through innovation, creativity, and design excellence.
+              </blockquote>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ─── FOUNDERS SPOTLIGHT & LEADERSHIP TEAM ─── */}
+      {/* ─── TEAM SPOTLIGHTS ─── */}
       <section className="about-team-section">
         <div className="container">
           <div className="about-team-header">
             <div>
-              <span className="about-page-eyebrow">Founders &amp; Leadership</span>
               <h2 className="about-section-heading">
-                The Minds Behind EFive Studio. <em>Founders &amp; Leadership.</em>
+                The Minds Behind EFive Studio
               </h2>
               <p className="about-section-sub">
                 Uniting visionary architectural craftsmanship, Vastu discipline, and full-stack software engineering
@@ -304,7 +241,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             <div>
               <span className="about-page-eyebrow">India &amp; International Markets</span>
               <h3>Ready to Transform Your Space With EFive Studio?</h3>
-              <p>Connect directly with Abhimanyu and our multidisciplinary studio team to discuss your vision or floor plan.</p>
+              <p>Connect directly with Abhimanyu Kumar and our multidisciplinary studio team to discuss your vision or floor plan.</p>
             </div>
             <button type="button" className="btn btn-gold" onClick={onStartProject}>
               Start Your Project <i className="fa fa-arrow-right" />

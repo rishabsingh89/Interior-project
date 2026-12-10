@@ -4553,6 +4553,31 @@ button {
   gap: 1.5rem;
   align-items: stretch;
 }
+.about-page-hero-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.about-vision-inline {
+  margin-top: 0.25rem;
+  padding: 0.95rem 1.2rem;
+  border-left: 2px solid var(--clr-gold);
+  background: rgba(255, 255, 255, 0.025);
+  border-radius: 0 12px 12px 0;
+  font-family: var(--ff-serif);
+  font-size: clamp(1.16rem, 1.75vw, 1.38rem);
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.94);
+  line-height: 1.42;
+}
+.about-vision-inline-label {
+  font-family: var(--ff-sans);
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--clr-gold-lt);
+  margin-right: 0.45rem;
+}
 .about-hero-card {
   position: relative;
   background: linear-gradient(155deg, #0b0b0d 0%, #060607 100%);
