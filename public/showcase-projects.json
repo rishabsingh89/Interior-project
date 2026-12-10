@@ -11,37 +11,37 @@
     "images": [
       {
         "id": "sc-01-main",
-        "image": "/projects/proj-1796232817936-qoss5.webp",
+        "image": "/projects/wide-01-main.webp",
         "label": "Main Elevation"
       },
       {
         "id": "sc-01-living",
-        "image": "/projects/proj-1796232817953-hewom.webp",
+        "image": "/projects/wide-01-living.webp",
         "label": "Living Area"
       },
       {
         "id": "sc-01-bed1",
-        "image": "/projects/proj-1796232817944-ntx1m.webp",
+        "image": "/projects/wide-01-bed1.webp",
         "label": "Master Bedroom"
       },
       {
         "id": "sc-01-bed2",
-        "image": "/projects/proj-1796232817949-0yfjm.webp",
+        "image": "/projects/wide-01-bed2.webp",
         "label": "Suite Interior"
       },
       {
         "id": "sc-01-porch",
-        "image": "/projects/proj-1796232817951-1wuvb.webp",
+        "image": "/projects/wide-01-porch.webp",
         "label": "Entrance Porch"
       },
       {
         "id": "sc-01-garden",
-        "image": "/projects/proj-1796232817958-2j1bd.webp",
+        "image": "/projects/wide-01-garden.webp",
         "label": "Garden View"
       },
       {
         "id": "sc-01-courtyard",
-        "image": "/projects/proj-1796232817956-t2yx0.webp",
+        "image": "/projects/wide-01-courtyard.webp",
         "label": "Courtyard Facade"
       }
     ]
@@ -58,27 +58,27 @@
     "images": [
       {
         "id": "sc-02-main",
-        "image": "/projects/proj-1796232744220-10maj.webp",
+        "image": "/projects/wide-02-main.webp",
         "label": "Front Elevation"
       },
       {
         "id": "sc-02-human",
-        "image": "/projects/proj-1796232744207-rmcas.webp",
+        "image": "/projects/wide-02-human.webp",
         "label": "Human Eye View"
       },
       {
         "id": "sc-02-birds",
-        "image": "/projects/proj-1796232744205-q91vb.webp",
+        "image": "/projects/wide-02-birds.webp",
         "label": "Birds Eye View"
       },
       {
         "id": "sc-02-worms",
-        "image": "/projects/proj-1796232744201-54i6q.webp",
+        "image": "/projects/wide-02-worms.webp",
         "label": "Worms Eye View"
       },
       {
         "id": "sc-02-closer",
-        "image": "/projects/proj-1796232744210-hy9e0.webp",
+        "image": "/projects/wide-02-closer.webp",
         "label": "Facade Detail"
       }
     ]
@@ -95,17 +95,17 @@
     "images": [
       {
         "id": "sc-03-main",
-        "image": "/projects/proj-1796232849683-gqpj9.webp",
+        "image": "/projects/wide-03-main.webp",
         "label": "Dusk Elevation"
       },
       {
         "id": "sc-03-louver",
-        "image": "/projects/proj-1796232849701-vzu7c.webp",
+        "image": "/projects/wide-03-louver.webp",
         "label": "Timber Louvers"
       },
       {
         "id": "sc-03-detail",
-        "image": "/projects/proj-1796232849713-sgd5k.webp",
+        "image": "/projects/wide-03-detail.webp",
         "label": "Brick & Cladding"
       }
     ]
@@ -122,12 +122,12 @@
     "images": [
       {
         "id": "sc-04-main",
-        "image": "/projects/proj-1796232878256-jylfi.webp",
+        "image": "/projects/wide-04-main.webp",
         "label": "Aerial Street View"
       },
       {
         "id": "sc-04-front",
-        "image": "/projects/proj-1796232878243-hwjds.webp",
+        "image": "/projects/wide-04-front.webp",
         "label": "Jali Facade"
       }
     ]
