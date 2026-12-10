@@ -196,10 +196,10 @@ export default function AboutUsPage({ onBackHome, onStartProject }) {
             </div>
           </div>
 
-          {/* ── 01 FOUNDER & ARCHITECT HORIZONTAL SPOTLIGHT (DETAILS LEFT · IMAGE RIGHT) ── */}
+          {/* ── 01 FOUNDER & ARCHITECT HORIZONTAL SPOTLIGHT (CIRCLE IMAGE LEFT · DETAILS RIGHT) ── */}
           <LeadershipSpotlight
             member={founderMember}
-            reversed={false}
+            reversed={true}
             accent="gold"
             subLabel={<>Founder · Architect &amp; Vastu Consultant — <strong>EFive Studio</strong> &amp;</>}
             captionRole="Founder · EFive Studio & EFIVE.store"
@@ -214,10 +214,10 @@ export default function AboutUsPage({ onBackHome, onStartProject }) {
             captionRole="Co-Founder · EFIVE.store · Lead Developer"
           />
 
-          {/* ── 03 ARCHITECT SPOTLIGHT (DETAILS LEFT · CIRCLE IMAGE RIGHT) ── */}
+          {/* ── 03 ARCHITECT SPOTLIGHT (CIRCLE IMAGE LEFT · DETAILS RIGHT) ── */}
           <LeadershipSpotlight
             member={architectMember}
-            reversed={false}
+            reversed={true}
             accent="amber"
             subLabel={<>Architect at <strong>EFive Studio</strong> · Design &amp; On-Site Execution</>}
             captionRole="Architect · EFive Studio"
