@@ -301,7 +301,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
 
               <div className="about-page-stats-grid" aria-label="Studio Highlights">
                 <div className="about-stat-tile">
-                  <strong>12+</strong>
+                  <strong>5+</strong>
                   <span>Years Practice</span>
                 </div>
                 <div className="about-stat-tile">
