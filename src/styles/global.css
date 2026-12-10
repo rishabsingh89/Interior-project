@@ -4934,6 +4934,26 @@ button {
 .founder-spotlight-card--emerald .founder-portrait-caption span {
   color: #6ee7b7;
 }
+.founder-spotlight-card--amber {
+  border-top-color: rgba(245, 158, 11, 0.78);
+  background: linear-gradient(148deg, #100d0b 0%, #070606 100%);
+}
+.founder-spotlight-card--amber .founder-role-eyebrow {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #fcd34d;
+}
+.founder-spotlight-card--amber .founder-portrait-stage {
+  background:
+    radial-gradient(circle at 50% 44%, rgba(245, 158, 11, 0.14) 0%, rgba(200, 169, 110, 0.04) 48%, transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(10, 10, 12, 0.65) 100%);
+}
+.founder-spotlight-card--amber .founder-portrait-stage:hover {
+  border-color: rgba(245, 158, 11, 0.42);
+}
+.founder-spotlight-card--amber .founder-portrait-caption span {
+  color: #fcd34d;
+}
 .founder-left-col {
   min-width: 0;
   display: flex;
@@ -5088,6 +5108,12 @@ button {
   border-color: rgba(255, 255, 255, 0.9);
   box-shadow:
     0 0 0 8px rgba(52, 211, 153, 0.13),
+    0 26px 56px rgba(0, 0, 0, 0.78);
+}
+.founder-portrait-ring--amber {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 0 0 8px rgba(245, 158, 11, 0.13),
     0 26px 56px rgba(0, 0, 0, 0.78);
 }
 .founder-portrait-monogram {

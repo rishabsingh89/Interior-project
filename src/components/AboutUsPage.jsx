@@ -90,15 +90,20 @@ function LeadershipSpotlight({ member, reversed = false, accent = 'gold', subLab
         </span>
         <h3 className="founder-name">{member.name}</h3>
         <p className="founder-ventures">
-          {subLabel}{' '}
-          <a
-            href={member.storeUrl || 'https://www.efive.store/'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="founder-inline-link"
-          >
-            EFIVE.store ↗
-          </a>
+          {subLabel}
+          {member.storeUrl && (
+            <>
+              {' '}
+              <a
+                href={member.storeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="founder-inline-link"
+              >
+                EFIVE.store ↗
+              </a>
+            </>
+          )}
         </p>
       </div>
 
@@ -123,35 +128,37 @@ function LeadershipSpotlight({ member, reversed = false, accent = 'gold', subLab
         ))}
       </div>
 
-      <div className="founder-footer-row">
-        <div className="founder-connect-links">
-          {member.email && (
-            <a href={`mailto:${member.email}`} className="founder-meta-link">
-              <i className="fa fa-envelope" /> {member.email}
-            </a>
-          )}
-          {member.linkedin && (
-            <a
-              href={member.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="founder-meta-link"
-            >
-              <i className="fab fa-linkedin-in" /> LinkedIn ↗
-            </a>
-          )}
-          {member.storeUrl && (
-            <a
-              href={member.storeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="founder-meta-link"
-            >
-              <i className="fa fa-couch" /> EFIVE.store ↗
-            </a>
-          )}
+      {(member.email || member.linkedin || member.storeUrl) && (
+        <div className="founder-footer-row">
+          <div className="founder-connect-links">
+            {member.email && (
+              <a href={`mailto:${member.email}`} className="founder-meta-link">
+                <i className="fa fa-envelope" /> {member.email}
+              </a>
+            )}
+            {member.linkedin && (
+              <a
+                href={member.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="founder-meta-link"
+              >
+                <i className="fab fa-linkedin-in" /> LinkedIn ↗
+              </a>
+            )}
+            {member.storeUrl && (
+              <a
+                href={member.storeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="founder-meta-link"
+              >
+                <i className="fa fa-couch" /> EFIVE.store ↗
+              </a>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 
@@ -207,8 +214,10 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
     DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'abhimanyu') || DEFAULT_TEAM_MEMBERS[0];
   const coFounderMember =
     DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'rishabh');
+  const architectMember =
+    DEFAULT_TEAM_MEMBERS.find((m) => m.id === 'ajay');
   const coreTeamMembers = DEFAULT_TEAM_MEMBERS.filter(
-    (m) => m.id !== 'abhimanyu' && m.id !== 'rishabh'
+    (m) => m.id !== 'abhimanyu' && m.id !== 'rishabh' && m.id !== 'ajay'
   );
 
   return (
@@ -381,6 +390,15 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             accent="emerald"
             subLabel={<>Creator of <strong>EFive Studio Platform</strong> · Co-Founder of</>}
             captionRole="Co-Founder · EFIVE.store · Lead Developer"
+          />
+
+          {/* ── 03 ARCHITECT SPOTLIGHT (DETAILS LEFT · CIRCLE IMAGE RIGHT) ── */}
+          <LeadershipSpotlight
+            member={architectMember}
+            reversed={false}
+            accent="amber"
+            subLabel={<>Project Architect at <strong>EFive Studio</strong> · Design &amp; Site Execution</>}
+            captionRole="Architect · EFive Studio"
           />
 
           {/* ── CORE LEADERSHIP & STUDIO TEAM GRID ── */}
