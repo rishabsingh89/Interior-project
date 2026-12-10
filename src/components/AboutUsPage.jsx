@@ -115,13 +115,17 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
   const hasCustomizations = members.some((m, idx) => {
     const d = DEFAULT_TEAM_MEMBERS[idx];
     return (
-      Boolean(m.photo) ||
+      m.photo !== d.photo ||
       m.name !== d.name ||
       m.role !== d.role ||
       m.department !== d.department ||
-      m.bio !== d.bio
+      m.bio !== d.bio ||
+      (m.vision || '') !== (d.vision || '')
     );
   });
+
+  const founderMember = members.find((m) => m.id === 'abhimanyu') || members[0];
+  const coreTeamMembers = members.filter((m) => m.id !== 'abhimanyu');
 
   const triggerFilePicker = (memberId) => {
     setUploadError('');
@@ -161,6 +165,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
       role: member.role,
       department: member.department,
       bio: member.bio,
+      vision: member.vision || '',
       tagsText: (member.tags || []).join(', '),
     });
   };
@@ -178,7 +183,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean)
-      .slice(0, 3);
+      .slice(0, 4);
 
     setMembers((prev) =>
       prev.map((m) =>
@@ -190,6 +195,7 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
               role: draft.role.trim() || m.role,
               department: draft.department.trim() || m.department,
               bio: draft.bio.trim() || m.bio,
+              vision: typeof draft.vision === 'string' ? draft.vision.trim() : m.vision,
               tags: parsedTags.length > 0 ? parsedTags : m.tags,
             }
           : m
@@ -349,18 +355,18 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
         </div>
       </section>
 
-      {/* ─── 4-MEMBER LEADERSHIP & TEAM SHOWCASE ─── */}
+      {/* ─── FOUNDER SPOTLIGHT & LEADERSHIP TEAM ─── */}
       <section className="about-team-section">
         <div className="container">
           <div className="about-team-header">
             <div>
-              <span className="about-page-eyebrow">Leadership &amp; Core Team</span>
+              <span className="about-page-eyebrow">Founder &amp; Leadership</span>
               <h2 className="about-section-heading">
-                The Minds Crafting <em>Every Space</em>
+                The Minds Behind EFive Studio. <em>Founder &amp; Architect.</em>
               </h2>
               <p className="about-section-sub">
-                Tap any portrait space to upload a photo directly from your computer or folders, and customize member
-                details anytime.
+                Led by our Founder and Principal Architect with a multidisciplinary studio team delivering architecture,
+                interiors, and Vastu excellence across India and international markets.
               </p>
             </div>
 
@@ -378,8 +384,220 @@ export default function AboutUsPage({ onBackHome, onSwitchPage, onStartProject }
             </div>
           )}
 
-          <div className="team-grid">
-            {members.map((member) => {
+          {/* ── 01 FOUNDER & ARCHITECT HORIZONTAL SPOTLIGHT (DETAILS LEFT · IMAGE RIGHT) ── */}
+          {founderMember && (
+            <article className="founder-spotlight-card">
+              <input
+                ref={(el) => {
+                  fileInputsRef.current[founderMember.id] = el;
+                }}
+                type="file"
+                accept="image/*"
+                className="team-file-input"
+                aria-label={`Upload photo for ${founderMember.name}`}
+                onChange={(e) => handleFileChange(founderMember.id, e)}
+              />
+
+              {/* LEFT COLUMN: FOUNDER DETAILS */}
+              <div className="founder-left-col">
+                {editingId !== founderMember.id ? (
+                  <>
+                    <div className="founder-header-block">
+                      <span className="founder-role-eyebrow">
+                        {founderMember.num} · {founderMember.role}
+                      </span>
+                      <h3 className="founder-name">{founderMember.name}</h3>
+                      <p className="founder-ventures">
+                        Founder of <strong>EFive Studio</strong> &amp;{' '}
+                        <a
+                          href={founderMember.storeUrl || 'https://www.efive.store/'}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="founder-inline-link"
+                        >
+                          EFive.Store ↗
+                        </a>
+                      </p>
+                    </div>
+
+                    <div className="founder-bio-paragraphs">
+                      {founderMember.bio
+                        .split(/\n\s*\n/)
+                        .filter(Boolean)
+                        .map((paragraph, pIdx) => (
+                          <p key={pIdx}>{paragraph}</p>
+                        ))}
+                    </div>
+
+                    {founderMember.vision && (
+                      <blockquote className="founder-vision-quote">
+                        “{founderMember.vision}”
+                      </blockquote>
+                    )}
+
+                    <div className="team-tags founder-tags">
+                      {(founderMember.tags || []).map((tag) => (
+                        <span key={tag}>{tag}</span>
+                      ))}
+                    </div>
+
+                    <div className="founder-footer-row">
+                      <div className="founder-connect-links">
+                        {founderMember.email && (
+                          <a href={`mailto:${founderMember.email}`} className="founder-meta-link">
+                            <i className="fa fa-envelope" /> {founderMember.email}
+                          </a>
+                        )}
+                        {founderMember.linkedin && (
+                          <a
+                            href={founderMember.linkedin}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="founder-meta-link"
+                          >
+                            <i className="fab fa-linkedin-in" /> LinkedIn
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="founder-action-btns">
+                        <button
+                          type="button"
+                          className="team-action-btn team-action-btn--upload"
+                          onClick={() => triggerFilePicker(founderMember.id)}
+                        >
+                          <i className="fa fa-image" /> {founderMember.photo ? 'Change Photo' : 'Upload Photo'}
+                        </button>
+                        <button
+                          type="button"
+                          className="team-action-btn"
+                          onClick={() => startEditing(founderMember)}
+                        >
+                          <i className="fa fa-pen" /> Edit Details
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <form
+                    className="team-edit-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      saveEdit(founderMember.id);
+                    }}
+                  >
+                    <div className="team-edit-field">
+                      <label>Full Name</label>
+                      <input
+                        type="text"
+                        value={draft.name}
+                        onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="team-edit-field">
+                      <label>Role / Title</label>
+                      <input
+                        type="text"
+                        value={draft.role}
+                        onChange={(e) => setDraft((d) => ({ ...d, role: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="team-edit-field">
+                      <label>Biography (separate paragraphs with blank line)</label>
+                      <textarea
+                        rows="6"
+                        value={draft.bio}
+                        onChange={(e) => setDraft((d) => ({ ...d, bio: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="team-edit-field">
+                      <label>Vision Statement</label>
+                      <textarea
+                        rows="2"
+                        value={draft.vision || ''}
+                        onChange={(e) => setDraft((d) => ({ ...d, vision: e.target.value }))}
+                      />
+                    </div>
+                    <div className="team-edit-field">
+                      <label>Specialties (comma-separated)</label>
+                      <input
+                        type="text"
+                        value={draft.tagsText}
+                        onChange={(e) => setDraft((d) => ({ ...d, tagsText: e.target.value }))}
+                      />
+                    </div>
+                    <div className="team-edit-btns">
+                      <button type="submit" className="team-save-btn">
+                        <i className="fa fa-check" /> Save
+                      </button>
+                      <button
+                        type="button"
+                        className="team-cancel-btn"
+                        onClick={() => {
+                          setEditingId(null);
+                          setDraft(null);
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+
+              {/* RIGHT COLUMN: FOUNDER PORTRAIT */}
+              <div className="founder-right-col">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className="founder-portrait-stage"
+                  aria-label={
+                    founderMember.photo
+                      ? `Change photo for ${founderMember.name}`
+                      : `Upload photo for ${founderMember.name}`
+                  }
+                  onClick={() => triggerFilePicker(founderMember.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      triggerFilePicker(founderMember.id);
+                    }
+                  }}
+                >
+                  <div className="founder-portrait-ring">
+                    {founderMember.photo ? (
+                      <img
+                        src={founderMember.photo}
+                        alt={`${founderMember.name} — ${founderMember.role}`}
+                        className="founder-portrait-img"
+                      />
+                    ) : (
+                      <div className="founder-portrait-empty">
+                        <span>{founderMember.initials}</span>
+                        <small>Click to Upload Founder Photo</small>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="founder-portrait-caption">
+                    <strong>{founderMember.name}</strong>
+                    <span>Founder · EFive Studio &amp; EFive.Store</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          )}
+
+          {/* ── CORE LEADERSHIP & STUDIO TEAM GRID ── */}
+          <div className="team-subgrid-head">
+            <span>Core Studio Team</span>
+          </div>
+
+          <div className="team-grid team-grid--trio">
+            {coreTeamMembers.map((member) => {
               const isEditing = editingId === member.id;
               return (
                 <article key={member.id} className="team-card">

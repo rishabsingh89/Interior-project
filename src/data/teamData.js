@@ -3,21 +3,24 @@
 // Leadership & Team Profiles for About Us Page
 // =====================================================
 
-export const TEAM_STORAGE_KEY = 'efive_studio_team_profiles_v1';
+export const TEAM_STORAGE_KEY = 'efive_studio_team_profiles_v2';
 
 export const DEFAULT_TEAM_MEMBERS = [
   {
     id: 'abhimanyu',
     num: '01',
-    name: 'Abhimanyu',
-    initials: 'AB',
-    role: 'Architect & Founder',
-    department: 'Principal Architecture & Vastu',
+    name: 'Ar. Abhimanyu',
+    initials: 'AA',
+    role: 'Founder · Architect & Vastu Consultant',
+    department: 'EFive Studio & EFive.Store',
     email: 'abhimanyu@efivestudio.in',
-    location: 'Gurgaon · Noida · Greater Noida',
-    bio: 'Leads Efive Studio’s architectural vision, Vastu-aligned spatial masterplanning, and bespoke residential & commercial design direction across Delhi NCR.',
-    tags: ['Architecture Design', 'Vastu Masterplanning', 'Luxury Residences'],
-    photo: '',
+    linkedin: 'https://www.linkedin.com/in/ar-abhimanyu-285158210/',
+    storeUrl: 'https://www.efive.store/',
+    location: 'India & International',
+    bio: 'Meet Ar. Abhimanyu – an accomplished Architect, and Vastu Consultant, the Founder of EFive Studio and EFive.Store.\n\nWith a passion for innovative architecture and contemporary design, he specializes in architectural planning, interior design, space optimization, and Vastu-based design solutions. His approach combines creativity, functionality, and aesthetics to create thoughtfully designed spaces that reflect modern lifestyles and individual aspirations.\n\nWorking across India and international markets, he brings a global design perspective to every project, delivering solutions that balance architectural excellence, practical functionality, and timeless aesthetics.\n\nThrough EFive Studio, he leads architectural and interior design consultancy, while EFive.Store reflects his vision of making modern, functional, and thoughtfully designed furniture accessible to a wider audience.',
+    vision: 'His vision is to shape spaces, transform lifestyles, and redefine the way people experience architecture and design.',
+    tags: ['Architectural Planning', 'Interior Design', 'Space Optimization', 'Vastu Solutions'],
+    photo: '/team/ar-abhimanyu.webp',
     isPlaceholder: false,
   },
   {

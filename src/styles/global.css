@@ -4890,11 +4890,248 @@ button {
   margin-bottom: 1.5rem;
 }
 
+/* 01 Founder Horizontal Spotlight (Details Left · Portrait Right) */
+.founder-spotlight-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr);
+  gap: clamp(1.75rem, 3.6vw, 3.35rem);
+  align-items: center;
+  background: linear-gradient(148deg, #0d0e12 0%, #070709 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 2px solid rgba(200, 169, 110, 0.78);
+  border-radius: 22px;
+  padding: clamp(1.65rem, 3.2vw, 2.75rem);
+  margin-bottom: 2.4rem;
+  box-shadow: 0 28px 66px rgba(0, 0, 0, 0.65);
+}
+.founder-left-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+.founder-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.founder-role-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(200, 169, 110, 0.12);
+  border: 1px solid rgba(200, 169, 110, 0.42);
+  color: var(--clr-gold-lt);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+.founder-name {
+  font-family: var(--ff-serif);
+  font-size: clamp(2.15rem, 3.5vw, 2.9rem);
+  font-weight: 500;
+  color: var(--clr-white);
+  line-height: 1.06;
+}
+.founder-ventures {
+  font-size: 0.92rem;
+  color: rgba(255, 255, 255, 0.74);
+}
+.founder-ventures strong {
+  color: var(--clr-white);
+  font-weight: 600;
+}
+.founder-inline-link {
+  color: #34d399;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.4);
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+.founder-inline-link:hover {
+  color: #6ee7b7;
+  border-color: #6ee7b7;
+}
+.founder-bio-paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+}
+.founder-bio-paragraphs p {
+  font-size: 0.94rem;
+  color: rgba(255, 255, 255, 0.83);
+  line-height: 1.72;
+}
+.founder-vision-quote {
+  font-family: var(--ff-serif);
+  font-size: clamp(1.18rem, 1.68vw, 1.42rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.42;
+  color: var(--clr-gold-lt);
+  padding-left: 1rem;
+  border-left: 2px solid var(--clr-gold);
+  margin: 0.25rem 0 0.15rem;
+}
+.founder-tags {
+  margin-bottom: 0.25rem;
+}
+.founder-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.founder-connect-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+.founder-meta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--clr-gold-lt);
+  transition: color 0.25s ease;
+}
+.founder-meta-link:hover {
+  color: var(--clr-white);
+}
+.founder-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.founder-action-btns .team-action-btn {
+  padding: 0.45rem 0.9rem;
+  white-space: nowrap;
+}
+
+/* Right Column Founder Visual Portrait */
+.founder-right-col {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.founder-portrait-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.15rem;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 44%, rgba(200, 169, 110, 0.16) 0%, rgba(255, 255, 255, 0.03) 48%, transparent 74%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(10, 10, 12, 0.65) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: border-color 0.35s ease, transform 0.35s ease;
+}
+.founder-portrait-stage:hover {
+  border-color: rgba(200, 169, 110, 0.55);
+  transform: translateY(-3px);
+}
+.founder-portrait-ring {
+  width: min(340px, 100%);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 0 0 8px rgba(200, 169, 110, 0.12),
+    0 26px 56px rgba(0, 0, 0, 0.78);
+  background: #141519;
+}
+.founder-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  transform: scale(1.035);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.founder-portrait-stage:hover .founder-portrait-img {
+  transform: scale(1.07);
+}
+.founder-portrait-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  color: var(--clr-gold-lt);
+  font-family: var(--ff-serif);
+  font-size: 2.5rem;
+}
+.founder-portrait-empty small {
+  font-family: var(--ff-sans);
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.68);
+}
+.founder-portrait-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.15rem;
+}
+.founder-portrait-caption strong {
+  font-family: var(--ff-serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--clr-white);
+}
+.founder-portrait-caption span {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--clr-gold-lt);
+}
+
+.team-subgrid-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.team-subgrid-head span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--clr-gold-lt);
+  white-space: nowrap;
+}
+.team-subgrid-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(200, 169, 110, 0.42), rgba(255, 255, 255, 0.05));
+}
+
 .team-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.35rem;
   align-items: stretch;
+}
+.team-grid--trio {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .team-card {
   background: linear-gradient(165deg, #0f1014 0%, #09090b 100%);
@@ -5318,6 +5555,14 @@ button {
     grid-template-columns: 1fr;
   }
 }
+@media (max-width: 960px) {
+  .founder-spotlight-card {
+    grid-template-columns: 1fr;
+  }
+  .founder-portrait-ring {
+    width: min(290px, 82vw);
+  }
+}
 @media (max-width: 900px) {
   .about-pillars-grid {
     grid-template-columns: 1fr;
@@ -5335,8 +5580,15 @@ button {
     padding: 0.45rem 0.85rem;
     font-size: 0.7rem;
   }
-  .about-hero-card {
+  .about-hero-card,
+  .founder-spotlight-card {
     padding: 1.35rem 1.15rem;
+  }
+  .founder-portrait-stage {
+    padding: 1.15rem 1rem;
+  }
+  .founder-portrait-ring {
+    width: min(240px, 78vw);
   }
   .about-disciplines-section,
   .about-team-section {
@@ -5346,7 +5598,8 @@ button {
     padding: 44px 0 68px;
   }
   .about-disciplines-grid,
-  .team-grid {
+  .team-grid,
+  .team-grid--trio {
     grid-template-columns: 1fr;
   }
   .about-cta-banner {
