@@ -5038,12 +5038,10 @@ button {
     radial-gradient(circle at 50% 44%, rgba(200, 169, 110, 0.16) 0%, rgba(255, 255, 255, 0.03) 48%, transparent 74%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(10, 10, 12, 0.65) 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  transition: border-color 0.35s ease, transform 0.35s ease;
+  transition: border-color 0.35s ease;
 }
 .founder-portrait-stage:hover {
-  border-color: rgba(200, 169, 110, 0.55);
-  transform: translateY(-3px);
+  border-color: rgba(200, 169, 110, 0.35);
 }
 .founder-portrait-ring {
   width: min(340px, 100%);
@@ -5154,7 +5152,7 @@ button {
   display: none;
 }
 
-/* Portrait Upload Frame */
+/* Portrait & Monogram Crest Frame */
 .team-photo-slot {
   position: relative;
   aspect-ratio: 4 / 4.25;
@@ -5165,9 +5163,11 @@ button {
     linear-gradient(155deg, #0a0a0c 0%, #040405 100%);
   background-size: auto, 28px 28px, 28px 28px, auto;
   overflow: hidden;
-  cursor: pointer;
   flex-shrink: 0;
   border-bottom: 1px solid rgba(200, 169, 110, 0.3);
+}
+.team-photo-slot--crest {
+  aspect-ratio: 16 / 9;
 }
 .team-slot-num {
   position: absolute;
@@ -5356,7 +5356,9 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin-bottom: 1.05rem;
+  margin-top: auto;
+  padding-top: 0.45rem;
+  margin-bottom: 0;
 }
 .team-tags span {
   font-size: 0.68rem;
