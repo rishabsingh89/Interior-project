@@ -504,7 +504,7 @@ button {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.55s ease;
   will-change: opacity;
   pointer-events: none;
 }

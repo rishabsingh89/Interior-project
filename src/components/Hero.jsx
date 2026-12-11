@@ -1,14 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { HERO_SLIDES } from '../data/studioData';
 
+const HERO_SLIDE_INTERVAL_MS = 3500;
+
 export default function Hero({ onOpenPage }) {
   const [current, setCurrent] = useState(0);
   const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
   const heroRef = useRef(null);
   const touchStartX = useRef(0);
   const isHeroVisibleRef = useRef(true);
+  const autoTimerRef = useRef(null);
 
-  // Warm remaining hero slides smoothly right after mount so 1s transitions never flash
+  // Warm remaining hero slides smoothly right after mount so transitions never flash
   useEffect(() => {
     const warmAll = () => {
       setLoadedSlides(new Set(HERO_SLIDES.map((_, idx) => idx)));
@@ -36,14 +39,21 @@ export default function Hero({ onOpenPage }) {
     return () => obs.disconnect();
   }, []);
 
-  // Auto-advance every 1 second across all 5 architectural residences
-  useEffect(() => {
-    const id = setInterval(() => {
+  const restartAutoSlide = () => {
+    if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+    autoTimerRef.current = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       if (!isHeroVisibleRef.current) return;
       setCurrent((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 1000);
-    return () => clearInterval(id);
+    }, HERO_SLIDE_INTERVAL_MS);
+  };
+
+  // Auto-advance every 3.5 seconds across all 5 architectural residences
+  useEffect(() => {
+    restartAutoSlide();
+    return () => {
+      if (autoTimerRef.current) clearInterval(autoTimerRef.current);
+    };
   }, []);
 
   const goToSlide = (target) => {
@@ -54,6 +64,7 @@ export default function Hero({ onOpenPage }) {
       return nextSet;
     });
     setCurrent(target);
+    restartAutoSlide();
   };
 
   const prev = () => goToSlide((current - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
