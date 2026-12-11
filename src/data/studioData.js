@@ -73,7 +73,7 @@ export const SERVICES = [
     image: '/services/interior-design.webp',
     title: 'Interior Design',
     desc: 'Thoughtful space planning, custom joinery, layered lighting layouts, and curated material schedules.',
-    cost: 'Customer Fee per Square Feet',
+    cost: 'Custom Fee / sq ft',
     timeline: '4–8 Weeks',
     deliverable: 'Design + BOQ',
     points: [
@@ -92,7 +92,7 @@ export const SERVICES = [
     image: '/services/vastu-design.webp',
     title: 'Vastu Design',
     desc: '81-Pada Mandala zoning, directional daylight alignment, and non-destructive spatial harmony.',
-    cost: 'From ₹11,000',
+    cost: 'Custom Fee / sq ft',
     timeline: '5–14 Days',
     deliverable: 'Mandala + Remedies',
     points: [
