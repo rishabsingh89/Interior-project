@@ -156,19 +156,13 @@ export default function AboutUsPage({ onBackHome, onStartProject }) {
 
               <div className="about-hero-paragraphs">
                 <p>
-                  <strong>EFive Studio</strong> is a multidisciplinary architecture and interior design practice
-                  delivering innovative, functional, and aesthetically refined spaces across{' '}
-                  <strong>India and international markets</strong>.
+                  <strong>EFive Studio</strong> is an architecture and interior design practice crafting thoughtful,
+                  functional spaces across <strong>India and international markets</strong>.
                 </p>
                 <p>
-                  We specialize in <strong>architectural design</strong>, <strong>interior design</strong>,{' '}
-                  <strong>space planning</strong>, and <strong>Vastu consultancy</strong>. Our approach blends
-                  originality, contemporary design principles, and technical expertise to transform ideas into
-                  meaningful spaces.
-                </p>
-                <p>
-                  We believe great design is never only about visual beauty — it is about enhancing lifestyles,
-                  maximizing functionality, and creating lasting experiences that endure for generations.
+                  Specializing in <strong>architectural design</strong>, <strong>interiors</strong>,{' '}
+                  <strong>space planning</strong>, and <strong>Vastu consultancy</strong>, we turn ideas into modern,
+                  livable spaces built to endure.
                 </p>
               </div>
 
@@ -190,8 +184,7 @@ export default function AboutUsPage({ onBackHome, onStartProject }) {
                 The Minds Behind EFive Studio
               </h2>
               <p className="about-section-sub">
-                Uniting visionary architectural craftsmanship, Vastu discipline, and full-stack software engineering
-                across EFive Studio and EFIVE.store.
+                Architects, planners, and technologists shaping purposeful spaces across EFive Studio and EFIVE.store.
               </p>
             </div>
           </div>
@@ -241,7 +234,7 @@ export default function AboutUsPage({ onBackHome, onStartProject }) {
             <div>
               <span className="about-page-eyebrow">India &amp; International Markets</span>
               <h3>Ready to Transform Your Space With EFive Studio?</h3>
-              <p>Connect directly with Abhimanyu Kumar and our multidisciplinary studio team to discuss your vision or floor plan.</p>
+              <p>Connect with Abhimanyu Kumar and our team to discuss your floor plan or project.</p>
             </div>
             <button type="button" className="btn btn-gold" onClick={onStartProject}>
               Start Your Project <i className="fa fa-arrow-right" />
