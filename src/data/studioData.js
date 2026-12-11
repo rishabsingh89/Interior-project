@@ -73,7 +73,7 @@ export const SERVICES = [
     image: '/services/interior-design.webp',
     title: 'Interior Design',
     desc: 'Thoughtful space planning, custom joinery, layered lighting layouts, and curated material schedules.',
-    cost: '₹850 – ₹1,450 / sq ft',
+    cost: 'Customer Fee per Square Feet',
     timeline: '4–8 Weeks',
     deliverable: 'Design + BOQ',
     points: [

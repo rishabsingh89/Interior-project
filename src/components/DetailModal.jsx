@@ -67,7 +67,7 @@ export default function DetailModal({ modal, onClose, onSelectPreset, onNavigate
               <img className="modal-img" src={modal.data.image} alt={modal.data.title} />
             )}
             <div className="modal-meta-grid">
-              <div><strong>Indicative Cost</strong><span>{modal.data.cost}</span></div>
+              <div><strong>Custom Cost</strong><span>{modal.data.cost}</span></div>
               <div><strong>Typical Duration</strong><span>{modal.data.timeline}</span></div>
               <div><strong>Deliverable</strong><span>{modal.data.deliverable}</span></div>
             </div>
