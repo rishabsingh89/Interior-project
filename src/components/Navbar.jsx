@@ -53,8 +53,15 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
     onNavigateHome(sectionId);
   };
 
+  const isLightPage = activePage === 'about-us';
+
   return (
-    <header id="navbar" className={`${scrolled ? 'scrolled' : ''} ${hidden ? 'nav-hidden' : ''}`}>
+    <header
+      id="navbar"
+      className={`${scrolled ? 'scrolled' : ''} ${hidden ? 'nav-hidden' : ''} ${
+        isLightPage ? 'navbar--light' : ''
+      }`.trim()}
+    >
       <div className="nav-container">
         <a
           href="#hero"
