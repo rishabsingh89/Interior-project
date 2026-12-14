@@ -64,6 +64,42 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" /></noscript>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-WHCLE0KFES"></script>
+  <script>
+    (function () {
+      if (window.__efiveGa4Bootstrapped) return;
+      window.__efiveGa4Bootstrapped = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+
+      var dnt =
+        navigator.doNotTrack === '1' ||
+        window.doNotTrack === '1' ||
+        navigator.msDoNotTrack === '1' ||
+        navigator.globalPrivacyControl === true;
+      var storedConsent = null;
+      try {
+        storedConsent = window.localStorage.getItem('efive_analytics_consent');
+      } catch (e) {}
+
+      window.gtag('consent', 'default', {
+        analytics_storage: (dnt || storedConsent === 'denied') ? 'denied' : 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        functionality_storage: 'granted',
+        security_storage: 'granted'
+      });
+
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-WHCLE0KFES', {
+        send_page_view: false,
+        anonymize_ip: true,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false
+      });
+    })();
+  </script>
 </head>
 <body>
   <div id="root"></div>

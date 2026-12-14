@@ -26,6 +26,7 @@ import Process from './components/Process';
 import WhyChooseUs from './components/WhyChooseUs';
 import EnquirySection from './components/EnquirySection';
 import Footer from './components/Footer';
+import { trackPageView } from './utils/analytics';
 
 const DetailModal = lazy(() => import('./components/DetailModal'));
 const ConstructionCalculator = lazy(() => import('./components/ConstructionCalculator'));
@@ -158,7 +159,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.title = PAGE_TITLES[activePage] || PAGE_TITLES.home;
+    const resolvedTitle = PAGE_TITLES[activePage] || PAGE_TITLES.home;
+    document.title = resolvedTitle;
+    trackPageView({ page: activePage, title: resolvedTitle });
   }, [activePage]);
 
   useEffect(() => {
