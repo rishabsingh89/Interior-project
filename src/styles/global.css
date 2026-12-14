@@ -2387,6 +2387,25 @@ button {
   }
 }
 
+@media (max-width: 960px) {
+  .nav-container {
+    padding: 0 1.35rem;
+  }
+
+  .nav-links {
+    gap: 1.05rem;
+  }
+
+  .nav-links a {
+    font-size: 0.74rem;
+    letter-spacing: 0.05em;
+  }
+
+  .nav-links a.nav-cta {
+    padding: 0.52rem 1.05rem;
+  }
+}
+
 @media (max-width: 1120px) {
   .process-rail {
     display: none;

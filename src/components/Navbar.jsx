@@ -35,6 +35,7 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
   }, []);
 
   const links = [
+    { href: '#hero', id: 'hero', label: 'Home' },
     { href: '#about-us', id: 'about', label: 'About Us', page: 'about-us' },
     { href: '#services', id: 'services', label: 'Services' },
     { href: '#projects', id: 'projects', label: 'Projects' },
