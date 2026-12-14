@@ -89,24 +89,15 @@ export default function Hero({ onOpenPage }) {
               className={`slide ${idx === current ? 'active' : ''}`}
             >
               {loadedSlides.has(idx) && (
-                <>
-                  <img
-                    src={slide.url}
-                    alt=""
-                    aria-hidden="true"
-                    className={`slide-ambient ${slide.isLandscape ? 'slide-ambient--wide' : ''}`}
-                    decoding="async"
-                  />
-                  <img
-                    src={slide.url}
-                    alt={slide.caption}
-                    className={`slide-img ${slide.isLandscape ? 'slide-img--wide' : 'slide-img--portrait'}`}
-                    style={{ objectPosition: slide.position || 'center 60%' }}
-                    loading="eager"
-                    fetchPriority={idx === 0 ? 'high' : 'auto'}
-                    decoding="async"
-                  />
-                </>
+                <img
+                  src={slide.url}
+                  alt={slide.caption}
+                  className="slide-img"
+                  style={{ objectPosition: slide.position || 'center 60%' }}
+                  loading="eager"
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  decoding="async"
+                />
               )}
             </div>
           ))}

@@ -513,22 +513,6 @@ button {
   opacity: 1;
 }
 
-.slide-ambient {
-  position: absolute;
-  inset: -4%;
-  width: 108%;
-  height: 108%;
-  object-fit: cover;
-  filter: blur(26px) saturate(1.12) brightness(0.6);
-  opacity: 0.94;
-  transform: scale(1.06);
-  pointer-events: none;
-}
-
-.slide-ambient--wide {
-  opacity: 0;
-}
-
 .slide-img {
   position: relative;
   z-index: 1;
@@ -539,32 +523,6 @@ button {
   object-position: center 60%;
   user-select: none;
   -webkit-user-drag: none;
-}
-
-.slide-img--portrait {
-  width: clamp(600px, 68vw, 1060px);
-  margin: 0 auto;
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    #000 10%,
-    #000 90%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    #000 10%,
-    #000 90%,
-    transparent 100%
-  );
-}
-
-.slide-img--wide {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 62%;
 }
 
 .hero-overlay {
@@ -3158,21 +3116,11 @@ button {
     height: clamp(320px, 50svh, 520px);
     flex-shrink: 0;
   }
-  .slide-ambient,
-  .slide-ambient--wide {
-    display: block;
-    opacity: 0.92;
-    filter: blur(22px) saturate(1.1) brightness(0.58);
-  }
-  .slide-img,
-  .slide-img--portrait,
-  .slide-img--wide {
+  .slide-img {
     width: 100%;
     height: 100%;
     margin: 0;
-    -webkit-mask-image: none;
-    mask-image: none;
-    object-fit: contain;
+    object-fit: cover;
     object-position: center center !important;
   }
   .hero-overlay {
