@@ -15,10 +15,11 @@ export default function Hero({ onOpenPage }) {
   useEffect(() => {
     const warmAll = () => {
       setLoadedSlides(new Set(HERO_SLIDES.map((_, idx) => idx)));
+      const useWide = typeof window !== 'undefined' && window.innerWidth >= 769;
       HERO_SLIDES.slice(1).forEach((s) => {
         const img = new Image();
         img.decoding = 'async';
-        img.src = s.url;
+        img.src = (useWide && s.desktopUrl) ? s.desktopUrl : s.url;
       });
     };
     const warmTimer = setTimeout(warmAll, 140);
@@ -89,15 +90,23 @@ export default function Hero({ onOpenPage }) {
               className={`slide ${idx === current ? 'active' : ''}`}
             >
               {loadedSlides.has(idx) && (
-                <img
-                  src={slide.url}
-                  alt={slide.caption}
-                  className="slide-img"
-                  style={{ objectPosition: slide.position || 'center 60%' }}
-                  loading="eager"
-                  fetchPriority={idx === 0 ? 'high' : 'auto'}
-                  decoding="async"
-                />
+                <picture>
+                  {slide.desktopUrl && (
+                    <source media="(min-width: 769px)" srcSet={slide.desktopUrl} type="image/webp" />
+                  )}
+                  <img
+                    src={slide.url}
+                    alt={slide.caption}
+                    className="slide-img"
+                    style={{
+                      '--hero-pos-desktop': slide.desktopPosition || 'center 34%',
+                      '--hero-pos-mobile': slide.mobilePosition || 'center center',
+                    }}
+                    loading="eager"
+                    fetchPriority={idx === 0 ? 'high' : 'auto'}
+                    decoding="async"
+                  />
+                </picture>
               )}
             </div>
           ))}

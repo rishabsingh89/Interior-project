@@ -50,7 +50,8 @@
       ]
     }
   </script>
-  <link rel="preload" as="image" type="image/jpeg" href="/hero/hero-1.jpg" fetchpriority="high" />
+  <link rel="preload" as="image" type="image/webp" href="/hero/hero-1-wide.webp" media="(min-width: 769px)" fetchpriority="high" />
+  <link rel="preload" as="image" type="image/jpeg" href="/hero/hero-1.jpg" media="(max-width: 768px)" fetchpriority="high" />
   <link rel="preload" as="fetch" href="/showcase-projects.json" crossorigin="anonymous" />
   <link rel="preload" as="fetch" href="/service-images.json" crossorigin="anonymous" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
