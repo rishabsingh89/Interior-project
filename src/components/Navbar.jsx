@@ -40,6 +40,7 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
     { href: '#services', id: 'services', label: 'Services' },
     { href: '#projects', id: 'projects', label: 'Projects' },
     { href: '#process', id: 'process', label: 'Process' },
+    { href: '#blogs', id: 'blogs', label: 'Blogs', page: 'blogs' },
     { href: '#why-us', id: 'why-us', label: 'Why Us' },
   ];
 
@@ -54,7 +55,7 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
     onNavigateHome(sectionId);
   };
 
-  const isLightPage = activePage === 'about-us';
+  const isLightPage = activePage === 'about-us' || activePage === 'blogs';
 
   return (
     <header

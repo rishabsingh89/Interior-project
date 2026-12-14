@@ -1,0 +1,197 @@
+import { useState, useEffect, useMemo } from 'react';
+import { BLOG_CATEGORIES, BLOG_POSTS } from '../data/blogData';
+
+export default function BlogsPage({ onBackHome, onStartProject }) {
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [activeArticle, setActiveArticle] = useState(null);
+
+  useEffect(() => {
+    if (!activeArticle) return undefined;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setActiveArticle(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [activeArticle]);
+
+  const filteredPosts = useMemo(() => {
+    if (selectedCategory === 'All') return BLOG_POSTS;
+    return BLOG_POSTS.filter((post) => post.category === selectedCategory);
+  }, [selectedCategory]);
+
+  return (
+    <div className="blogs-page">
+      {/* ─── TOP HEADER & CATEGORY FILTER BAR ─── */}
+      <section className="blogs-hero-section">
+        <div className="about-page-hero-bg" />
+        <div className="container about-page-hero-inner">
+          <div className="calc-top-bar">
+            <button type="button" className="calc-back-btn blogs-back-btn" onClick={onBackHome}>
+              <i className="fa fa-arrow-left" /> Back to Efive Studio
+            </button>
+          </div>
+
+          <div className="blogs-hero-card">
+            <div className="blogs-hero-copy">
+              <span className="about-page-eyebrow">Journal · EFive Studio</span>
+              <h1 className="blogs-page-title">
+                Architecture, Interiors &amp; <em>Vastu Insights</em>
+              </h1>
+              <p className="blogs-page-subtitle">
+                Practical guides on villa planning, custom interior detailing, 81-Pada Vastu alignment, and construction cost control from our studio desk.
+              </p>
+            </div>
+
+            <div className="blogs-filter-row" role="tablist" aria-label="Filter blog articles by category">
+              {BLOG_CATEGORIES.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedCategory === category}
+                  className={`blogs-filter-pill ${selectedCategory === category ? 'active' : ''}`}
+                  onClick={() => setSelectedCategory(category)}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── ARTICLES GRID ─── */}
+      <section className="blogs-grid-section">
+        <div className="container">
+          <div className="blogs-grid">
+            {filteredPosts.map((post) => (
+              <article key={post.id} className="blog-card">
+                <div className="blog-card-media">
+                  <img
+                    src={post.coverImage}
+                    alt={post.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span className="blog-category-badge">{post.category}</span>
+                </div>
+
+                <div className="blog-card-body">
+                  <div className="blog-meta-row">
+                    <span><i className="fa fa-calendar" aria-hidden="true" /> {post.date}</span>
+                    <span><i className="fa fa-clock" aria-hidden="true" /> {post.readTime}</span>
+                  </div>
+
+                  <h2 className="blog-card-title">{post.title}</h2>
+                  <p className="blog-card-excerpt">{post.excerpt}</p>
+
+                  <div className="blog-card-footer">
+                    <div className="blog-author-meta">
+                      <strong>{post.author}</strong>
+                      <span>{post.authorRole}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="blog-read-btn"
+                      onClick={() => setActiveArticle(post)}
+                    >
+                      Read Article <i className="fa fa-arrow-right" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="about-cta-banner blogs-cta-banner">
+            <div>
+              <span className="about-page-eyebrow">Studio Consultation</span>
+              <h3>Planning a Residence, Interior, or Vastu Audit?</h3>
+              <p>Share your plot dimensions or floor plan to receive tailored design guidance from our architects.</p>
+            </div>
+            <button type="button" className="btn btn-gold" onClick={onStartProject}>
+              Start a Project <i className="fa fa-arrow-right" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── ARTICLE READER MODAL ─── */}
+      {activeArticle && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="blogModalTitle"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveArticle(null);
+          }}
+        >
+          <div className="modal-card blog-reader-modal">
+            <button
+              type="button"
+              className="modal-close"
+              aria-label="Close article"
+              onClick={() => setActiveArticle(null)}
+            >
+              &times;
+            </button>
+
+            <span className="modal-eyebrow">
+              {activeArticle.category} · {activeArticle.readTime}
+            </span>
+            <h3 id="blogModalTitle" className="modal-title">
+              {activeArticle.title}
+            </h3>
+            <p className="blog-reader-byline">
+              By <strong>{activeArticle.author}</strong> ({activeArticle.authorRole}) · {activeArticle.date}
+            </p>
+
+            <img
+              className="modal-img blog-reader-cover"
+              src={activeArticle.coverImage}
+              alt={activeArticle.title}
+            />
+
+            <p className="blog-reader-lead">{activeArticle.excerpt}</p>
+
+            {activeArticle.sections.map((section) => (
+              <div key={section.heading} className="blog-reader-section">
+                <h4>{section.heading}</h4>
+                <p>{section.body}</p>
+              </div>
+            ))}
+
+            {activeArticle.highlights?.length > 0 && (
+              <div className="blog-reader-takeaways">
+                <strong>Key Studio Takeaways</strong>
+                <ul className="modal-list">
+                  {activeArticle.highlights.map((pt) => (
+                    <li key={pt}>
+                      <i className="fa fa-check" /> {pt}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn btn-dark btn-full"
+              onClick={() => {
+                setActiveArticle(null);
+                onStartProject();
+              }}
+            >
+              Discuss Your Project With EFive Studio <i className="fa fa-arrow-right" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

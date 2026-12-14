@@ -30,6 +30,7 @@ export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
               <li><a href="#services" onClick={(e) => handleSection(e, 'services')}>Services</a></li>
               <li><a href="#projects" onClick={(e) => handleSection(e, 'projects')}>Portfolio</a></li>
               <li><a href="#process" onClick={(e) => handleSection(e, 'process')}>Our Process</a></li>
+              <li><a href="#blogs" onClick={(e) => handlePage(e, 'blogs')}>Blogs &amp; Journal</a></li>
             </ul>
           </div>
 

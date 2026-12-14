@@ -31,11 +31,13 @@ const DetailModal = lazy(() => import('./components/DetailModal'));
 const ConstructionCalculator = lazy(() => import('./components/ConstructionCalculator'));
 const VastuCalculator = lazy(() => import('./components/VastuCalculator'));
 const AboutUsPage = lazy(() => import('./components/AboutUsPage'));
+const BlogsPage = lazy(() => import('./components/BlogsPage'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 
 const PAGE_TITLES = {
   home: 'Efive Studio — Architecture, Interior Design & Turnkey Execution',
   'about-us': 'About Us — Efive Studio',
+  blogs: 'Blogs & Design Journal — Efive Studio',
   'construction-calculator': 'Construction Cost Calculator — Efive Studio',
   'vastu-calculator': 'Vastu Cost Calculator & Zone Audit — Efive Studio',
   admin: 'Admin Dashboard · Our Latest Project — Efive Studio',
@@ -53,6 +55,7 @@ function getPageFromLocation() {
     return 'admin';
   }
   if (hash === '#about-us') return 'about-us';
+  if (hash === '#blogs') return 'blogs';
   if (hash === '#construction-calculator') return 'construction-calculator';
   if (hash === '#vastu-calculator') return 'vastu-calculator';
   return 'home';
@@ -348,6 +351,13 @@ export default function App() {
             <AboutUsPage
               onBackHome={() => openPage('home')}
               onSwitchPage={openPage}
+              onStartProject={() => navigateHomeSection('contact')}
+            />
+          )}
+
+          {activePage === 'blogs' && (
+            <BlogsPage
+              onBackHome={() => openPage('home')}
               onStartProject={() => navigateHomeSection('contact')}
             />
           )}
