@@ -35,7 +35,7 @@ const BlogsPage = lazy(() => import('./components/BlogsPage'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 
 const PAGE_TITLES = {
-  home: 'Efive Studio — Architecture, Interior Design & Turnkey Execution',
+  home: 'Architecture, Interior Design & Vastu | Efive Studio',
   'about-us': 'About Us — Efive Studio',
   blogs: 'Blogs & Design Journal — Efive Studio',
   'construction-calculator': 'Construction Cost Calculator — Efive Studio',
