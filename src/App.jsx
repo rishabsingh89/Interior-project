@@ -26,6 +26,7 @@ import Process from './components/Process';
 import WhyChooseUs from './components/WhyChooseUs';
 import EnquirySection from './components/EnquirySection';
 import Footer from './components/Footer';
+import WhatsAppFloat from './components/WhatsAppFloat';
 import { trackPageView } from './utils/analytics';
 
 const DetailModal = lazy(() => import('./components/DetailModal'));
@@ -68,7 +69,6 @@ export default function App() {
   const [selectedPackage, setSelectedPackage] = useState('');
   const [enquiryPrefill, setEnquiryPrefill] = useState(null);
   const [modal, setModal] = useState(null);
-  const [showBackTop, setShowBackTop] = useState(false);
   const [latestProjects, setLatestProjects] = useState(DEFAULT_LATEST_PROJECTS);
   const [showcaseProjects, setShowcaseProjects] = useState(
     () => readShowcaseCacheSync() || DEFAULT_SHOWCASE_PROJECTS
@@ -177,23 +177,6 @@ export default function App() {
     return () => {
       window.removeEventListener('hashchange', syncRoute);
       window.removeEventListener('popstate', syncRoute);
-    };
-  }, []);
-
-  useEffect(() => {
-    let rafId = 0;
-    const updateBackTop = () => {
-      rafId = 0;
-      const shouldShow = window.scrollY > 400;
-      setShowBackTop((prev) => (prev === shouldShow ? prev : shouldShow));
-    };
-    const onScroll = () => {
-      if (!rafId) rafId = requestAnimationFrame(updateBackTop);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
 
@@ -424,13 +407,7 @@ export default function App() {
         </Suspense>
       )}
 
-      <button
-        className={`back-top ${showBackTop ? 'visible' : ''}`}
-        aria-label="Back to top"
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      >
-        <i className="fa fa-chevron-up" /> Top
-      </button>
+      <WhatsAppFloat hidden={activePage === 'admin'} />
     </>
   );
 }
