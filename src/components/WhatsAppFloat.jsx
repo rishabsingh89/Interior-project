@@ -1,15 +1,16 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { buildStudioWhatsAppHref } from '../utils/whatsapp';
 
-const WHATSAPP_NUMBER = '918690020072';
-const WHATSAPP_PREFILL =
-  'Hello Efive Studio, I have a query regarding architecture, interior design, or Vastu consultancy.';
-const WHATSAPP_HREF = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_PREFILL)}`;
-
-export default function WhatsAppFloat({ hidden = false }) {
+export default function WhatsAppFloat({ hidden = false, activePage = 'home', activeSection = 'hero' }) {
   const [scrollNudgeY, setScrollNudgeY] = useState(0);
   const lastYRef = useRef(0);
   const settleTimerRef = useRef(0);
   const rafRef = useRef(0);
+
+  const whatsappHref = useMemo(
+    () => buildStudioWhatsAppHref({ page: activePage, section: activeSection }),
+    [activePage, activeSection]
+  );
 
   useEffect(() => {
     if (hidden || typeof window === 'undefined') return undefined;
@@ -50,7 +51,7 @@ export default function WhatsAppFloat({ hidden = false }) {
 
   return (
     <a
-      href={WHATSAPP_HREF}
+      href={whatsappHref}
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-float"

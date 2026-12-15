@@ -407,7 +407,11 @@ export default function App() {
         </Suspense>
       )}
 
-      <WhatsAppFloat hidden={activePage === 'admin'} />
+      <WhatsAppFloat
+        hidden={activePage === 'admin'}
+        activePage={activePage}
+        activeSection={activeSection}
+      />
     </>
   );
 }
