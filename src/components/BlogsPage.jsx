@@ -25,9 +25,9 @@ export default function BlogsPage({ onBackHome, onStartProject }) {
 
   return (
     <div className="blogs-page">
+      <div className="blogs-page-bg" aria-hidden="true" />
       {/* ─── TOP HEADER & CATEGORY FILTER BAR ─── */}
       <section className="blogs-hero-section">
-        <div className="about-page-hero-bg" />
         <div className="container about-page-hero-inner">
           <div className="calc-top-bar">
             <button type="button" className="calc-back-btn blogs-back-btn" onClick={onBackHome}>

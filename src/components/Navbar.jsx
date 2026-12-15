@@ -55,7 +55,7 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
     onNavigateHome(sectionId);
   };
 
-  const isLightPage = activePage === 'about-us' || activePage === 'blogs';
+  const isLightPage = activePage === 'about-us';
 
   return (
     <header

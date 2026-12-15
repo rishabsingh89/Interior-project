@@ -7976,38 +7976,59 @@ button {
    DEDICATED BLOGS & DESIGN JOURNAL PAGE (#blogs)
    ===================================================== */
 .blogs-page {
+  position: relative;
   min-height: 100vh;
-  background: #ffffff;
-  color: #16181c;
+  background:
+    radial-gradient(ellipse 75% 48% at 18% 8%, rgba(22, 101, 68, 0.32) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 44% at 86% 42%, rgba(16, 78, 53, 0.24) 0%, transparent 60%),
+    radial-gradient(ellipse 65% 45% at 50% 92%, rgba(200, 169, 110, 0.08) 0%, transparent 64%),
+    linear-gradient(170deg, #051811 0%, #09261b 46%, #05160f 78%, #040907 100%);
+  color: #ecfdf5;
   overflow-x: clip;
+}
+.blogs-page-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(167, 243, 208, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(167, 243, 208, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
 }
 .blogs-hero-section {
   position: relative;
+  z-index: 1;
   padding: 108px 0 42px;
-  background: #ffffff;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-  overflow: hidden;
+  background: transparent;
+  border-bottom: 1px solid rgba(110, 231, 183, 0.14);
 }
 .blogs-back-btn {
-  background: #f5f5f7;
-  border: 1px solid rgba(15, 23, 42, 0.16);
-  color: #16181c;
+  background: rgba(7, 30, 21, 0.78);
+  border: 1px solid rgba(110, 231, 183, 0.34);
+  color: #e6f7ef;
+  backdrop-filter: blur(8px);
 }
 .blogs-back-btn:hover {
   border-color: var(--clr-gold);
-  background: #fbf8f1;
-  color: #7c5c22;
+  background: rgba(12, 44, 31, 0.94);
+  color: var(--clr-gold-lt);
 }
 .blogs-hero-card {
-  background: linear-gradient(155deg, #0b0b0d 0%, #060607 100%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-top: 2px solid rgba(200, 169, 110, 0.75);
+  background: linear-gradient(152deg, rgba(8, 28, 20, 0.9) 0%, rgba(5, 10, 8, 0.96) 100%);
+  border: 1px solid rgba(110, 231, 183, 0.2);
+  border-top: 2px solid rgba(52, 211, 153, 0.72);
   border-radius: 20px;
   padding: clamp(1.5rem, 3vw, 2.35rem);
   display: flex;
   flex-direction: column;
   gap: 1.35rem;
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(167, 243, 208, 0.08);
+}
+.blogs-hero-card .about-page-eyebrow,
+.blogs-cta-banner .about-page-eyebrow {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.42);
+  color: #6ee7b7;
 }
 .blogs-hero-copy {
   display: flex;
@@ -8030,7 +8051,7 @@ button {
 }
 .blogs-page-subtitle {
   font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(236, 253, 245, 0.8);
   line-height: 1.65;
   max-width: 720px;
 }
@@ -8042,27 +8063,31 @@ button {
 .blogs-filter-pill {
   padding: 0.48rem 1rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.82);
+  background: rgba(8, 32, 23, 0.76);
+  border: 1px solid rgba(110, 231, 183, 0.24);
+  color: rgba(236, 253, 245, 0.86);
   font-size: 0.76rem;
   font-weight: 500;
   letter-spacing: 0.04em;
   transition: var(--transition);
 }
 .blogs-filter-pill:hover {
-  border-color: rgba(200, 169, 110, 0.65);
+  border-color: rgba(200, 169, 110, 0.7);
+  background: rgba(12, 44, 31, 0.92);
   color: var(--clr-gold-lt);
 }
 .blogs-filter-pill.active {
-  background: var(--clr-gold);
-  border-color: var(--clr-gold);
-  color: #0b0b0d;
-  font-weight: 600;
+  background: linear-gradient(135deg, #e0c285 0%, #c8a96e 100%);
+  border-color: #f3dfb3;
+  color: #05160f;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(200, 169, 110, 0.26);
 }
 .blogs-grid-section {
+  position: relative;
+  z-index: 1;
   padding: 52px 0 84px;
-  background: #ffffff;
+  background: transparent;
 }
 .blogs-grid {
   display: grid;
@@ -8071,27 +8096,27 @@ button {
   margin-bottom: 3rem;
 }
 .blog-card {
-  background: linear-gradient(155deg, #0d0e12 0%, #070709 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(160deg, rgba(8, 28, 20, 0.94) 0%, rgba(5, 9, 7, 0.98) 100%);
+  border: 1px solid rgba(110, 231, 183, 0.18);
   border-radius: 18px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.42);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.35s ease,
     box-shadow 0.35s ease;
 }
 .blog-card:hover {
-  transform: translateY(-5px);
-  border-color: rgba(200, 169, 110, 0.6);
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.18);
+  transform: translateY(-6px);
+  border-color: rgba(52, 211, 153, 0.56);
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.54), 0 0 0 1px rgba(200, 169, 110, 0.22);
 }
 .blog-card-media {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: #121318;
+  background: #061811;
 }
 .blog-card-media img {
   width: 100%;
@@ -8109,10 +8134,10 @@ button {
   left: 0.85rem;
   padding: 0.3rem 0.78rem;
   border-radius: 999px;
-  background: rgba(11, 11, 13, 0.82);
+  background: rgba(5, 22, 15, 0.86);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(200, 169, 110, 0.5);
-  color: var(--clr-gold-lt);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  color: #6ee7b7;
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -8130,10 +8155,10 @@ button {
   align-items: center;
   gap: 1rem;
   font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.58);
+  color: rgba(209, 250, 229, 0.68);
 }
 .blog-meta-row i {
-  color: var(--clr-gold);
+  color: #34d399;
   margin-right: 0.25rem;
 }
 .blog-card-title {
@@ -8145,13 +8170,13 @@ button {
 }
 .blog-card-excerpt {
   font-size: 0.86rem;
-  color: rgba(255, 255, 255, 0.74);
+  color: rgba(236, 253, 245, 0.76);
   line-height: 1.62;
   flex: 1;
 }
 .blog-card-footer {
   padding-top: 0.9rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(110, 231, 183, 0.12);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -8172,7 +8197,7 @@ button {
 }
 .blog-author-meta span {
   font-size: 0.69rem;
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(167, 243, 208, 0.62);
 }
 .blog-read-btn {
   display: inline-flex;
@@ -8180,21 +8205,27 @@ button {
   gap: 0.42rem;
   padding: 0.48rem 0.92rem;
   border-radius: 999px;
-  background: rgba(200, 169, 110, 0.14);
-  border: 1px solid rgba(200, 169, 110, 0.45);
-  color: var(--clr-gold-lt);
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.44);
+  color: #6ee7b7;
   font-size: 0.74rem;
   font-weight: 600;
   white-space: nowrap;
   transition: var(--transition);
 }
 .blog-read-btn:hover {
-  background: var(--clr-gold);
-  border-color: var(--clr-gold);
-  color: #0b0b0d;
+  background: linear-gradient(135deg, #e0c285 0%, #c8a96e 100%);
+  border-color: #f3dfb3;
+  color: #05160f;
+}
+.blogs-cta-banner {
+  background: linear-gradient(148deg, rgba(8, 28, 20, 0.94) 0%, rgba(5, 9, 7, 0.98) 100%);
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.46);
 }
 .blog-reader-modal {
   max-width: 720px;
+  border-top: 3px solid #0e4732;
 }
 .blog-reader-byline {
   font-size: 0.82rem;
