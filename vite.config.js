@@ -6,17 +6,21 @@ import {
   buildBlobPathname,
   createClientImageUploadToken,
   isAdminAuthorized,
+  normalizeBlogsPayload,
   normalizeProjectsList,
   normalizeServiceImagesMap,
   normalizeShowcaseList,
   parseDataUrl,
+  readCloudBlogs,
   readCloudProjects,
   readCloudServiceImages,
   readCloudShowcaseProjects,
   readRequestBuffer,
   readRequestJson,
   sendJson,
+  syncBlogsToGitHub,
   uploadImageBufferToCloud,
+  writeCloudBlogs,
   writeCloudProjects,
   writeCloudServiceImages,
   writeCloudShowcaseProjects,
@@ -30,6 +34,8 @@ function createLocalProjectSyncPlugin(env) {
   const manifestPath = path.join(publicDir, 'latest-projects.json');
   const showcaseManifestPath = path.join(publicDir, 'showcase-projects.json');
   const serviceImagesPath = path.join(publicDir, 'service-images.json');
+  const blogsPath = path.join(publicDir, 'blogs.json');
+  const githubToken = env.GITHUB_TOKEN || process.env.GITHUB_TOKEN || '';
 
   async function readDiskFile(filePath, normalizer) {
     try {
@@ -233,6 +239,77 @@ function createLocalProjectSyncPlugin(env) {
                 images: normalized,
                 initialized: true,
                 cloudConfigured: false,
+              });
+              return;
+            }
+          }
+
+          if (pathname === '/api/blogs') {
+            if (req.method === 'GET' || req.method === 'HEAD') {
+              if (blobToken) {
+                try {
+                  const cloud = await readCloudBlogs(blobToken);
+                  if (cloud.initialized && Array.isArray(cloud.posts) && cloud.posts.length > 0) {
+                    sendJson(res, 200, cloud);
+                    return;
+                  }
+                } catch {
+                  // Fallback to local blogs.json
+                }
+              }
+              try {
+                const raw = await fs.readFile(blogsPath, 'utf8');
+                const diskBlogs = normalizeBlogsPayload(JSON.parse(raw));
+                sendJson(res, 200, {
+                  ...diskBlogs,
+                  initialized: diskBlogs.posts.length > 0,
+                  cloudConfigured: Boolean(blobToken),
+                });
+              } catch {
+                sendJson(res, 200, {
+                  categories: ['Architecture', 'Interior Design', 'Vastu', 'Planning & BOQ'],
+                  posts: [],
+                  initialized: false,
+                  cloudConfigured: Boolean(blobToken),
+                });
+              }
+              return;
+            }
+
+            if (req.method === 'PUT' || req.method === 'POST') {
+              if (!isAdminAuthorized(req, adminPassword)) {
+                sendJson(res, 401, { error: 'Unauthorized admin request' });
+                return;
+              }
+              const body = await readRequestJson(req);
+              if (!body || !Array.isArray(body.posts)) {
+                sendJson(res, 400, { error: 'Invalid blogs payload' });
+                return;
+              }
+              const normalized = normalizeBlogsPayload(body);
+              await fs.mkdir(publicDir, { recursive: true });
+              await fs.writeFile(blogsPath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
+
+              let finalBlogs = normalized;
+              let cloudConfigured = false;
+              if (blobToken) {
+                const saved = await writeCloudBlogs(normalized, blobToken);
+                finalBlogs = { categories: saved.categories, posts: saved.posts };
+                cloudConfigured = true;
+              }
+
+              const githubResult = await syncBlogsToGitHub(finalBlogs, {
+                githubToken,
+                githubRepo: env.GITHUB_REPO || process.env.GITHUB_REPO,
+                githubBranch: env.GITHUB_BRANCH || process.env.GITHUB_BRANCH,
+              });
+
+              sendJson(res, 200, {
+                categories: finalBlogs.categories,
+                posts: finalBlogs.posts,
+                initialized: true,
+                cloudConfigured,
+                githubSynced: Boolean(githubResult?.synced),
               });
               return;
             }

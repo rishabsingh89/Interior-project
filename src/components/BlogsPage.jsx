@@ -1,9 +1,56 @@
 import { useState, useEffect, useMemo } from 'react';
 import { BLOG_CATEGORIES, BLOG_POSTS } from '../data/blogData';
+import { parseSmartBlogDescription } from '../utils/blogFormatter';
 
-export default function BlogsPage({ onBackHome, onStartProject }) {
+function resolveRenderableArticle(post) {
+  if (!post) return null;
+  if (post.description && String(post.description).trim()) {
+    const parsed = parseSmartBlogDescription(post.description, post.excerpt);
+    return {
+      ...post,
+      excerpt: parsed.excerpt || post.excerpt || '',
+      lead: parsed.lead || parsed.excerpt || post.excerpt || '',
+      sections: parsed.sections.length > 0 ? parsed.sections : post.sections || [],
+      highlights: parsed.highlights.length > 0 ? parsed.highlights : post.highlights || [],
+      tip: parsed.tip || post.tip || '',
+      readTime: parsed.readTime || post.readTime || '3 min read',
+    };
+  }
+  return {
+    ...post,
+    lead: post.excerpt || '',
+    sections: Array.isArray(post.sections) ? post.sections : [],
+    highlights: Array.isArray(post.highlights) ? post.highlights : [],
+    tip: post.tip || '',
+  };
+}
+
+export default function BlogsPage({
+  categories = [],
+  posts = [],
+  onBackHome,
+  onStartProject,
+}) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeArticle, setActiveArticle] = useState(null);
+
+  const availableCategories = useMemo(() => {
+    const custom = Array.isArray(categories) && categories.length > 0
+      ? categories.filter((cat) => cat && cat !== 'All')
+      : BLOG_CATEGORIES.filter((cat) => cat !== 'All');
+    return ['All', ...custom];
+  }, [categories]);
+
+  const resolvedPosts = useMemo(() => {
+    const base = Array.isArray(posts) && posts.length > 0 ? posts : BLOG_POSTS;
+    return base.map(resolveRenderableArticle);
+  }, [posts]);
+
+  useEffect(() => {
+    if (!availableCategories.includes(selectedCategory)) {
+      setSelectedCategory('All');
+    }
+  }, [availableCategories, selectedCategory]);
 
   useEffect(() => {
     if (!activeArticle) return undefined;
@@ -19,9 +66,9 @@ export default function BlogsPage({ onBackHome, onStartProject }) {
   }, [activeArticle]);
 
   const filteredPosts = useMemo(() => {
-    if (selectedCategory === 'All') return BLOG_POSTS;
-    return BLOG_POSTS.filter((post) => post.category === selectedCategory);
-  }, [selectedCategory]);
+    if (selectedCategory === 'All') return resolvedPosts;
+    return resolvedPosts.filter((post) => post.category === selectedCategory);
+  }, [selectedCategory, resolvedPosts]);
 
   return (
     <div className="blogs-page">
@@ -47,7 +94,7 @@ export default function BlogsPage({ onBackHome, onStartProject }) {
             </div>
 
             <div className="blogs-filter-row" role="tablist" aria-label="Filter blog articles by category">
-              {BLOG_CATEGORIES.map((category) => (
+              {availableCategories.map((category) => (
                 <button
                   key={category}
                   type="button"
@@ -157,14 +204,30 @@ export default function BlogsPage({ onBackHome, onStartProject }) {
               alt={activeArticle.title}
             />
 
-            <p className="blog-reader-lead">{activeArticle.excerpt}</p>
+            <p className="blog-reader-lead">{activeArticle.lead || activeArticle.excerpt}</p>
 
-            {activeArticle.sections.map((section) => (
-              <div key={section.heading} className="blog-reader-section">
-                <h4>{section.heading}</h4>
-                <p>{section.body}</p>
+            {activeArticle.sections.map((section, idx) => (
+              <div key={`${section.heading}-${idx}`} className="blog-reader-section">
+                {section.heading && <h4>{section.heading}</h4>}
+                {String(section.body || '')
+                  .split('\n\n')
+                  .filter(Boolean)
+                  .map((paragraph, pIdx) => (
+                    <p key={pIdx} className={pIdx > 0 ? 'blog-reader-subpara' : ''}>
+                      {paragraph}
+                    </p>
+                  ))}
               </div>
             ))}
+
+            {activeArticle.tip && (
+              <div className="blog-reader-tip">
+                <strong>
+                  <i className="fa fa-lightbulb" /> Studio Tip
+                </strong>
+                <p>{activeArticle.tip}</p>
+              </div>
+            )}
 
             {activeArticle.highlights?.length > 0 && (
               <div className="blog-reader-takeaways">

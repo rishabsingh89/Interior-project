@@ -17,6 +17,13 @@ import {
   loadServiceImages,
   saveServiceImages,
 } from './data/serviceImagesStore';
+import {
+  DEFAULT_BLOG_CATEGORIES,
+  DEFAULT_BLOG_POSTS,
+  readBlogsCacheSync,
+  loadBlogsState,
+  saveCloudBlogs,
+} from './data/blogsStore';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ProjectShowcase from './components/ProjectShowcase';
@@ -52,7 +59,8 @@ function getPageFromLocation() {
     path === '/admin' ||
     path === '/admin-dashboard' ||
     hash === '#admin' ||
-    hash === '#admin-dashboard'
+    hash === '#admin-dashboard' ||
+    hash === '#admin-blogs'
   ) {
     return 'admin';
   }
@@ -75,6 +83,13 @@ export default function App() {
   );
   const [serviceImages, setServiceImages] = useState(
     () => readServiceImagesCacheSync() || DEFAULT_SERVICE_IMAGES
+  );
+  const [blogState, setBlogState] = useState(
+    () =>
+      readBlogsCacheSync() || {
+        categories: DEFAULT_BLOG_CATEGORIES,
+        posts: DEFAULT_BLOG_POSTS,
+      }
   );
 
   useEffect(() => {
@@ -102,6 +117,19 @@ export default function App() {
       if (mounted && storedServiceImgs) {
         setServiceImages((prev) =>
           JSON.stringify(prev) === JSON.stringify(storedServiceImgs) ? prev : storedServiceImgs
+        );
+      }
+    });
+    loadBlogsState((fastBlogs) => {
+      if (mounted && fastBlogs?.posts) {
+        setBlogState((prev) =>
+          JSON.stringify(prev) === JSON.stringify(fastBlogs) ? prev : fastBlogs
+        );
+      }
+    }).then((storedBlogs) => {
+      if (mounted && storedBlogs?.posts) {
+        setBlogState((prev) =>
+          JSON.stringify(prev) === JSON.stringify(storedBlogs) ? prev : storedBlogs
         );
       }
     });
@@ -154,6 +182,23 @@ export default function App() {
     const saved = await saveServiceImages(nextMap, passwordOverride);
     if (saved?.images) {
       setServiceImages(saved.images);
+    }
+    return saved;
+  }, []);
+
+  const handleUpdateBlogs = useCallback(async (nextPayload, passwordOverride) => {
+    if (nextPayload?.posts) {
+      setBlogState({
+        categories: nextPayload.categories || DEFAULT_BLOG_CATEGORIES,
+        posts: nextPayload.posts,
+      });
+    }
+    const saved = await saveCloudBlogs(nextPayload, passwordOverride);
+    if (saved?.posts) {
+      setBlogState({
+        categories: saved.categories || DEFAULT_BLOG_CATEGORIES,
+        posts: saved.posts,
+      });
     }
     return saved;
   }, []);
@@ -323,13 +368,16 @@ export default function App() {
               projects={latestProjects}
               showcaseProjects={showcaseProjects}
               serviceImages={serviceImages}
+              blogState={blogState}
               onUpdateProjects={handleUpdateLatestProjects}
               onUpdateShowcaseProjects={handleUpdateShowcaseProjects}
               onUpdateServiceImages={handleUpdateServiceImages}
+              onUpdateBlogs={handleUpdateBlogs}
               onBackHome={() => openPage('home')}
               onViewLatestSection={() => navigateHomeSection('latest-projects')}
               onViewShowcaseSection={() => navigateHomeSection('latest-projects')}
               onViewServicesSection={() => navigateHomeSection('services')}
+              onViewBlogsPage={() => openPage('blogs')}
             />
           )}
 
@@ -343,6 +391,8 @@ export default function App() {
 
           {activePage === 'blogs' && (
             <BlogsPage
+              categories={blogState.categories}
+              posts={blogState.posts}
               onBackHome={() => openPage('home')}
               onStartProject={() => navigateHomeSection('contact')}
             />

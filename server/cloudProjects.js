@@ -5,7 +5,15 @@ import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
 export const INDEX_BLOB_PATH = 'latest-projects.json';
 export const SHOWCASE_BLOB_PATH = 'showcase-projects.json';
 export const SERVICE_IMAGES_BLOB_PATH = 'service-images.json';
+export const BLOGS_BLOB_PATH = 'studio-blogs.json';
 export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AbhimanyuE5';
+
+const DEFAULT_BLOG_CATEGORIES_SERVER = [
+  'Architecture',
+  'Interior Design',
+  'Vastu',
+  'Planning & BOQ',
+];
 
 const MIME_TO_EXT = {
   'image/jpeg': 'jpg',
@@ -309,6 +317,235 @@ export async function handleServiceImagesRequest({ req, res, expectedPassword })
         images: saved.images,
         initialized: true,
         cloudConfigured: true,
+      });
+      return;
+    }
+
+    sendJson(res, 405, { error: 'Method not allowed' });
+  } catch (err) {
+    sendJson(res, 500, { error: err?.message || 'Cloud storage error' });
+  }
+}
+
+export function normalizeBlogsPayload(input) {
+  const obj = input && typeof input === 'object' ? input : {};
+  const rawCategories = Array.isArray(obj.categories) ? obj.categories : DEFAULT_BLOG_CATEGORIES_SERVER;
+  const rawPosts = Array.isArray(obj.posts) ? obj.posts : [];
+
+  const categorySeen = new Set();
+  const categories = [];
+  for (const cat of rawCategories) {
+    const clean = String(cat || '').trim();
+    if (!clean || clean.toLowerCase() === 'all') continue;
+    const key = clean.toLowerCase();
+    if (categorySeen.has(key)) continue;
+    categorySeen.add(key);
+    categories.push(clean);
+  }
+
+  const postSeenIds = new Set();
+  const posts = [];
+  for (let i = 0; i < rawPosts.length; i += 1) {
+    const raw = rawPosts[i];
+    if (!raw || typeof raw !== 'object') continue;
+    const title = String(raw.title || '').trim();
+    if (!title) continue;
+    const id = sanitizeId(raw.id || `blog-${Date.now()}-${i}`);
+    if (postSeenIds.has(id)) continue;
+    postSeenIds.add(id);
+
+    const category = String(raw.category || categories[0] || 'Architecture').trim() || 'Architecture';
+    if (!categorySeen.has(category.toLowerCase())) {
+      categorySeen.add(category.toLowerCase());
+      categories.push(category);
+    }
+
+    const sections = Array.isArray(raw.sections)
+      ? raw.sections
+          .map((sec) => ({
+            heading: String(sec?.heading || '').trim(),
+            body: String(sec?.body || '').trim(),
+          }))
+          .filter((sec) => sec.heading || sec.body)
+      : [];
+
+    const highlights = Array.isArray(raw.highlights)
+      ? raw.highlights.map((item) => String(item || '').trim()).filter(Boolean)
+      : [];
+
+    posts.push({
+      id,
+      category,
+      title,
+      excerpt: String(raw.excerpt || '').trim(),
+      description: String(raw.description || '').trim(),
+      tip: String(raw.tip || '').trim(),
+      coverImage: String(raw.coverImage || '/hero/hero-1-wide.webp').trim(),
+      author: String(raw.author || 'EFive Studio Desk').trim(),
+      authorRole: String(raw.authorRole || 'Architecture & Interiors').trim(),
+      date: String(raw.date || '').trim(),
+      readTime: String(raw.readTime || '3 min read').trim(),
+      highlights,
+      sections,
+    });
+  }
+
+  return {
+    categories: categories.length > 0 ? categories : [...DEFAULT_BLOG_CATEGORIES_SERVER],
+    posts,
+  };
+}
+
+export async function readCloudBlogs(tokenOverride) {
+  const token = getBlobToken(tokenOverride);
+  if (!token) {
+    return { categories: DEFAULT_BLOG_CATEGORIES_SERVER, posts: [], initialized: false, cloudConfigured: false };
+  }
+
+  try {
+    const result = await get(BLOGS_BLOB_PATH, {
+      access: 'public',
+      useCache: false,
+      token,
+    });
+
+    if (!result || result.statusCode !== 200 || !result.stream) {
+      return { categories: DEFAULT_BLOG_CATEGORIES_SERVER, posts: [], initialized: false, cloudConfigured: true };
+    }
+
+    const rawText = await new Response(result.stream).text();
+    const parsed = normalizeBlogsPayload(JSON.parse(rawText));
+    return {
+      ...parsed,
+      initialized: true,
+      cloudConfigured: true,
+    };
+  } catch (err) {
+    if (err?.name === 'BlobNotFoundError') {
+      return { categories: DEFAULT_BLOG_CATEGORIES_SERVER, posts: [], initialized: false, cloudConfigured: true };
+    }
+    throw err;
+  }
+}
+
+export async function writeCloudBlogs(payload, tokenOverride) {
+  const token = getBlobToken(tokenOverride);
+  if (!token) {
+    throw new Error('BLOB_READ_WRITE_TOKEN is not configured');
+  }
+  const normalized = normalizeBlogsPayload(payload);
+  const blob = await put(BLOGS_BLOB_PATH, JSON.stringify(normalized, null, 2), {
+    access: 'public',
+    allowOverwrite: true,
+    addRandomSuffix: false,
+    contentType: 'application/json',
+    cacheControlMaxAge: 60,
+    token,
+  });
+  return { ...normalized, blob };
+}
+
+const DEFAULT_GITHUB_REPO = 'rishabsingh89/Interior-project';
+const DEFAULT_GITHUB_BRANCH = 'main';
+
+export async function syncBlogsToGitHub(normalizedPayload, options = {}) {
+  const token = options.githubToken || process.env.GITHUB_TOKEN || '';
+  if (!token) {
+    return { attempted: false, synced: false };
+  }
+
+  const repo = options.githubRepo || process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO;
+  const branch = options.githubBranch || process.env.GITHUB_BRANCH || DEFAULT_GITHUB_BRANCH;
+  const filePath = 'public/blogs.json';
+  const apiUrl = `https://api.github.com/repos/${repo}/contents/${filePath}`;
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'efive-studio-admin',
+  };
+
+  try {
+    let sha;
+    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+    if (getRes.ok) {
+      const existing = await getRes.json();
+      sha = existing?.sha;
+    }
+
+    const content = Buffer.from(`${JSON.stringify(normalizedPayload, null, 2)}\n`, 'utf8').toString('base64');
+    const putBody = {
+      message: 'Update studio blogs via Admin Dashboard',
+      content,
+      branch,
+      ...(sha ? { sha } : {}),
+    };
+
+    const putRes = await fetch(apiUrl, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(putBody),
+    });
+
+    if (!putRes.ok) {
+      const errText = await putRes.text().catch(() => '');
+      return {
+        attempted: true,
+        synced: false,
+        error: errText || `GitHub API returned ${putRes.status}`,
+      };
+    }
+
+    return { attempted: true, synced: true };
+  } catch (err) {
+    return {
+      attempted: true,
+      synced: false,
+      error: err?.message || 'GitHub sync failed',
+    };
+  }
+}
+
+export async function handleBlogsRequest({ req, res, expectedPassword }) {
+  try {
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const result = await readCloudBlogs();
+      if (req.method === 'HEAD') {
+        res.statusCode = 200;
+        res.end();
+        return;
+      }
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'PUT' || req.method === 'POST') {
+      if (!isAdminAuthorized(req, expectedPassword)) {
+        sendJson(res, 401, { error: 'Unauthorized admin request' });
+        return;
+      }
+      const body = await readRequestJson(req);
+      if (!body || !Array.isArray(body.posts)) {
+        sendJson(res, 400, { error: 'Invalid blogs payload' });
+        return;
+      }
+      const saved = await writeCloudBlogs(body);
+      const githubResult = await syncBlogsToGitHub({
+        categories: saved.categories,
+        posts: saved.posts,
+      });
+      sendJson(res, 200, {
+        categories: saved.categories,
+        posts: saved.posts,
+        initialized: true,
+        cloudConfigured: true,
+        githubSynced: Boolean(githubResult?.synced),
       });
       return;
     }

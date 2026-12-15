@@ -15,6 +15,7 @@ import {
 import { extractImagesFromClipboardData } from '../data/showcaseProjectsStore';
 import ShowcaseProjectBuilder from './ShowcaseProjectBuilder';
 import ServiceImagesManager from './ServiceImagesManager';
+import BlogsAdminManager from './BlogsAdminManager';
 
 function getVisibleCount(width) {
   if (width >= 1024) return 4;
@@ -26,16 +27,23 @@ export default function AdminDashboard({
   projects,
   showcaseProjects = [],
   serviceImages,
+  blogState,
   onUpdateProjects,
   onUpdateShowcaseProjects,
   onUpdateServiceImages,
+  onUpdateBlogs,
   onBackHome,
   onViewLatestSection,
   onViewShowcaseSection,
   onViewServicesSection,
+  onViewBlogsPage,
 }) {
   const [isVerified, setIsVerified] = useState(() => isAdminSessionActive());
-  const [activeTab, setActiveTab] = useState('showcase');
+  const [activeTab, setActiveTab] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash.toLowerCase() === '#admin-blogs'
+      ? 'blogs'
+      : 'showcase'
+  );
 
   const [email, setEmail] = useState('abhimanyu@efivestudio.in');
   const [password, setPassword] = useState('');
@@ -431,14 +439,38 @@ export default function AdminDashboard({
           </div>
 
           <div className="admin-hero-copy">
-            <span className="section-label light">Admin Dashboard · Our Latest Project</span>
+            <span className="section-label light">
+              {activeTab === 'blogs'
+                ? 'Admin Dashboard · Blog Manager'
+                : activeTab === 'services'
+                  ? 'Admin Dashboard · Core Services'
+                  : activeTab === 'latest'
+                    ? 'Admin Dashboard · Studio Media Pool'
+                    : 'Admin Dashboard · Our Latest Project'}
+            </span>
             <h1 className="calc-hero-title">
-              Our Latest <em>Project</em>
+              {activeTab === 'blogs' ? (
+                <>
+                  Blog Images &amp; <em>Descriptions</em>
+                </>
+              ) : activeTab === 'services' ? (
+                <>
+                  Core Services <em>Images</em>
+                </>
+              ) : activeTab === 'latest' ? (
+                <>
+                  Studio Media <em>Pool</em>
+                </>
+              ) : (
+                <>
+                  Our Latest <em>Project</em>
+                </>
+              )}
             </h1>
             <p className="calc-hero-sub">
-              Build organized projects (Project 01, Project 02, Project 05...) — every new project you publish
-              automatically appears FIRST (#1) on screen, shifting earlier projects behind it, with full Project Details
-              and manual arrow &amp; thumbnail controls.
+              {activeTab === 'blogs'
+                ? 'Click any blog image below to open it, upload a new photo directly from your files, or edit its description — every image upload syncs live automatically.'
+                : 'Build organized projects (Project 01, Project 02, Project 05...) — every new project you publish automatically appears FIRST (#1) on screen, shifting earlier projects behind it, with full Project Details and manual arrow & thumbnail controls.'}
             </p>
           </div>
         </div>
@@ -447,35 +479,77 @@ export default function AdminDashboard({
       {/* Main Dashboard Workspace */}
       <section className="admin-workspace">
         <div className="container lp-container">
-          <div className="admin-mode-tabs" role="tablist" aria-label="Admin workspace mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'showcase'}
-              className={`admin-mode-tab ${activeTab === 'showcase' ? 'active' : ''}`}
-              onClick={() => setActiveTab('showcase')}
-            >
-              <i className="fa fa-layer-group" /> Our Latest Project Builder ({showcaseProjects.length})
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'services'}
-              className={`admin-mode-tab ${activeTab === 'services' ? 'active' : ''}`}
-              onClick={() => setActiveTab('services')}
-            >
-              <i className="fa fa-drafting-compass" /> Core Services Images (3)
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'latest'}
-              className={`admin-mode-tab ${activeTab === 'latest' ? 'active' : ''}`}
-              onClick={() => setActiveTab('latest')}
-            >
-              <i className="fa fa-images" /> Studio Media Pool ({count})
-            </button>
-          </div>
+          <div className="admin-shell">
+            <aside className="admin-side-rail" aria-label="Admin dashboard navigation">
+              <div className="admin-rail-header">Studio Admin</div>
+              <div className="admin-rail-nav" role="tablist" aria-label="Admin workspace mode">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'showcase'}
+                  className={`admin-rail-btn ${activeTab === 'showcase' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('showcase')}
+                >
+                  <span className="admin-rail-icon">
+                    <i className="fa fa-layer-group" />
+                  </span>
+                  <span className="admin-rail-copy">
+                    <strong>Projects</strong>
+                    <small>{showcaseProjects.length} Portfolios</small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'services'}
+                  className={`admin-rail-btn ${activeTab === 'services' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('services')}
+                >
+                  <span className="admin-rail-icon">
+                    <i className="fa fa-drafting-compass" />
+                  </span>
+                  <span className="admin-rail-copy">
+                    <strong>Services</strong>
+                    <small>3 Cover Images</small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'blogs'}
+                  className={`admin-rail-btn ${activeTab === 'blogs' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('blogs')}
+                >
+                  <span className="admin-rail-icon">
+                    <i className="fa fa-newspaper" />
+                  </span>
+                  <span className="admin-rail-copy">
+                    <strong>Blog</strong>
+                    <small>{blogState?.posts?.length || 0} Images &amp; Posts</small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'latest'}
+                  className={`admin-rail-btn ${activeTab === 'latest' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('latest')}
+                >
+                  <span className="admin-rail-icon">
+                    <i className="fa fa-images" />
+                  </span>
+                  <span className="admin-rail-copy">
+                    <strong>Media Pool</strong>
+                    <small>{count} Photos</small>
+                  </span>
+                </button>
+              </div>
+            </aside>
+
+            <div className="admin-shell-content">
 
           {activeTab === 'showcase' ? (
             <ShowcaseProjectBuilder
@@ -496,6 +570,18 @@ export default function AdminDashboard({
               passwordFallback={password}
               onSaveServiceImages={onUpdateServiceImages}
               onViewServicesSection={onViewServicesSection}
+              onAuthError={() => {
+                clearStoredAdminSession();
+                setIsVerified(false);
+                setAuthError('Admin session expired. Please verify password again to sync changes.');
+              }}
+            />
+          ) : activeTab === 'blogs' ? (
+            <BlogsAdminManager
+              blogState={blogState}
+              passwordFallback={password}
+              onSaveBlogs={onUpdateBlogs}
+              onViewBlogsPage={onViewBlogsPage}
               onAuthError={() => {
                 clearStoredAdminSession();
                 setIsVerified(false);
@@ -766,6 +852,8 @@ export default function AdminDashboard({
           )}
             </>
           )}
+            </div>
+          </div>
         </div>
       </section>
     </div>
