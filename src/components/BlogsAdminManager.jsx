@@ -61,7 +61,7 @@ function hydrateEditablePost(post, fallbackCategory) {
     excerpt: String(post?.excerpt || '').trim(),
     description,
     coverImage: post?.coverImage || '/hero/hero-1-wide.webp',
-    author: post?.author || 'Abhimanyu Kumar',
+    author: post?.author || 'efivestudio',
     authorRole: post?.authorRole || 'Founder & Architect',
     date: post?.date || getCurrentMonthYearLabel(),
   };
@@ -367,7 +367,7 @@ export default function BlogsAdminManager({
       highlights: parsed.highlights,
       tip: parsed.tip,
       coverImage: '/hero/hero-1-wide.webp',
-      author: 'Abhimanyu Kumar',
+      author: 'efivestudio',
       authorRole: 'Founder & Architect',
       date: getCurrentMonthYearLabel(),
       readTime: parsed.readTime,
@@ -963,7 +963,7 @@ export default function BlogsAdminManager({
                       type="text"
                       value={activePost.author}
                       onChange={(e) => updateActiveField('author', e.target.value)}
-                      placeholder="e.g. Abhimanyu Kumar"
+                      placeholder="e.g. efivestudio"
                     />
                   </div>
 

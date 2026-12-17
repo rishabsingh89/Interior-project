@@ -6,7 +6,7 @@
 import { BLOG_CATEGORIES, BLOG_POSTS } from './blogData.js';
 import { getStoredAdminPassword, uploadProjectFile } from './latestProjectsStore.js';
 
-const BLOGS_CACHE_KEY = 'efive_studio_blogs_cache_v1';
+const BLOGS_CACHE_KEY = 'efive_studio_blogs_cache_v2';
 
 export const DEFAULT_BLOG_CATEGORIES = BLOG_CATEGORIES.filter((cat) => cat !== 'All');
 export const DEFAULT_BLOG_POSTS = BLOG_POSTS;

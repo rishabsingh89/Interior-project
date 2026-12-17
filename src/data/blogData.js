@@ -14,7 +14,7 @@ export const BLOG_POSTS = [
     excerpt:
       'How deep overhangs, courtyard stack ventilation, and insulated brick facades reduce heat gain while elevating luxury elevation aesthetics.',
     coverImage: '/hero/hero-3-wide.webp',
-    author: 'Abhimanyu Kumar',
+    author: 'efivestudio',
     authorRole: 'Founder & Architect',
     date: 'December 2026',
     readTime: '4 min read',
@@ -95,7 +95,7 @@ export const BLOG_POSTS = [
     excerpt:
       'Aligning entrances, kitchen fire zones, water bodies, and double-height volumes without compromising clean modern spatial flow.',
     coverImage: '/services/vastu-design.webp',
-    author: 'Abhimanyu Kumar',
+    author: 'efivestudio',
     authorRole: 'Architect & Vastu Consultant',
     date: 'November 2026',
     readTime: '5 min read',
