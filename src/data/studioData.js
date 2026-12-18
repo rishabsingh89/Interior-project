@@ -430,6 +430,7 @@ export const LEGAL_DOCS = {
       { label: 'Construction Cost Calculator', href: '#construction-calculator' },
       { label: 'Vastu Cost Calculator', href: '#vastu-calculator' },
       { label: 'About Us & Leadership Team', href: '#about-us' },
+      { label: 'Blogs & Design Journal', href: '#blogs' },
       { label: 'Core Services', href: '#services' },
       { label: 'Featured Projects & Case Studies', href: '#projects' },
       { label: '5-Step Process', href: '#process' },

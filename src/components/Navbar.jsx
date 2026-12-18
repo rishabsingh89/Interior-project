@@ -35,13 +35,13 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
   }, []);
 
   const links = [
-    { href: '#hero', id: 'hero', label: 'Home' },
-    { href: '#about-us', id: 'about', label: 'About Us', page: 'about-us' },
-    { href: '#services', id: 'services', label: 'Services' },
-    { href: '#projects', id: 'projects', label: 'Projects' },
-    { href: '#process', id: 'process', label: 'Process' },
-    { href: '#blogs', id: 'blogs', label: 'Blogs', page: 'blogs' },
-    { href: '#why-us', id: 'why-us', label: 'Why Us' },
+    { href: '/', id: 'hero', label: 'Home' },
+    { href: '/about-us', id: 'about', label: 'About Us', page: 'about-us' },
+    { href: '/#services', id: 'services', label: 'Services' },
+    { href: '/#projects', id: 'projects', label: 'Projects' },
+    { href: '/#process', id: 'process', label: 'Process' },
+    { href: '/blogs', id: 'blogs', label: 'Blogs', page: 'blogs' },
+    { href: '/#why-us', id: 'why-us', label: 'Why Us' },
   ];
 
   const handleNavClick = (e, linkOrSectionId) => {
@@ -66,7 +66,7 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
     >
       <div className="nav-container">
         <a
-          href="#hero"
+          href="/"
           className="logo brand-lockup"
           aria-label="Efive Studio Home"
           onClick={(e) => handleNavClick(e, 'hero')}
@@ -90,7 +90,7 @@ export default function Navbar({ activeSection, activePage, onNavigateHome, onOp
               </a>
             );
           })}
-          <a href="#contact" className="nav-cta" onClick={(e) => handleNavClick(e, 'contact')}>
+          <a href="/#contact" className="nav-cta" onClick={(e) => handleNavClick(e, 'contact')}>
             Start a Project
           </a>
         </nav>

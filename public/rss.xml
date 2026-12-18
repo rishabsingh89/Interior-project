@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Efive Studio — Architecture, Interior Design &amp; Vastu Journal</title>
+    <link>https://www.efivestudio.in/blogs</link>
+    <description>Practical guides on villa architecture, interior joinery, 81-Pada Vastu alignment, and construction cost control by Efive Studio.</description>
+    <language>en-in</language>
+    <lastBuildDate>Fri, 18 Dec 2026 12:10:28 GMT</lastBuildDate>
+    <atom:link href="https://www.efivestudio.in/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Climate-Responsive Villa Planning for Indian Cities</title>
+      <link>https://www.efivestudio.in/blogs/climate-responsive-villa-planning-india</link>
+      <guid isPermaLink="true">https://www.efivestudio.in/blogs/climate-responsive-villa-planning-india</guid>
+      <category>Architecture</category>
+      <description>How deep overhangs, courtyard stack ventilation, and insulated brick facades reduce heat gain while elevating luxury elevation aesthetics.</description>
+      <author>abhimanyu@efivestudio.in (efivestudio)</author>
+      <enclosure url="https://www.efivestudio.in/hero/hero-3-wide.webp" type="image/webp" length="0" />
+    </item>
+    <item>
+      <title>From Concept to GFC: Why Detailed Drawings Save Construction Cost</title>
+      <link>https://www.efivestudio.in/blogs/concept-to-gfc-why-drawings-save-construction-cost</link>
+      <guid isPermaLink="true">https://www.efivestudio.in/blogs/concept-to-gfc-why-drawings-save-construction-cost</guid>
+      <category>Planning &amp; BOQ</category>
+      <description>Understanding working drawings, structural coordination, and itemized BOQs before site excavation eliminates costly rework and delays.</description>
+      <author>abhimanyu@efivestudio.in (EFive Studio Desk)</author>
+      <enclosure url="https://www.efivestudio.in/hero/hero-1-wide.webp" type="image/webp" length="0" />
+    </item>
+    <item>
+      <title>Layered Lighting &amp; Custom Millwork in Modern Home Interiors</title>
+      <link>https://www.efivestudio.in/blogs/modern-minimalist-interiors-joinery-lighting</link>
+      <guid isPermaLink="true">https://www.efivestudio.in/blogs/modern-minimalist-interiors-joinery-lighting</guid>
+      <category>Interior Design</category>
+      <description>Moving beyond flat recessed downlights—combining cove illumination, warm veneer joinery, and acoustic textures for calm living spaces.</description>
+      <author>abhimanyu@efivestudio.in (EFive Studio Interiors)</author>
+      <enclosure url="https://www.efivestudio.in/services/interior-design.webp" type="image/webp" length="0" />
+    </item>
+    <item>
+      <title>Integrating 81-Pada Vastu Seamlessly Into Contemporary Architecture</title>
+      <link>https://www.efivestudio.in/blogs/81-pada-vastu-modern-villa-layouts</link>
+      <guid isPermaLink="true">https://www.efivestudio.in/blogs/81-pada-vastu-modern-villa-layouts</guid>
+      <category>Vastu</category>
+      <description>Aligning entrances, kitchen fire zones, water bodies, and double-height volumes without compromising clean modern spatial flow.</description>
+      <author>abhimanyu@efivestudio.in (efivestudio)</author>
+      <enclosure url="https://www.efivestudio.in/services/vastu-design.webp" type="image/webp" length="0" />
+    </item>
+    <item>
+      <title>Designing Circular Oculus Windows &amp; Double-Height Atriums</title>
+      <link>https://www.efivestudio.in/blogs/double-height-volumes-oculus-daylighting</link>
+      <guid isPermaLink="true">https://www.efivestudio.in/blogs/double-height-volumes-oculus-daylighting</guid>
+      <category>Architecture</category>
+      <description>Using bold geometric cutouts, courtyard glass walls, and vertical sightlines to bring sky views deep into dense urban plots.</description>
+      <author>abhimanyu@efivestudio.in (EFive Studio Desk)</author>
+      <enclosure url="https://www.efivestudio.in/hero/hero-2-wide.webp" type="image/webp" length="0" />
+    </item>
+    <item>
+      <title>Choosing Timeless Timber, Stone &amp; Louvers That Perform Outdoors</title>
+      <link>https://www.efivestudio.in/blogs/turnkey-material-selection-checklist</link>
+      <guid isPermaLink="true">https://www.efivestudio.in/blogs/turnkey-material-selection-checklist</guid>
+      <category>Interior Design</category>
+      <description>A practical guide to selecting pivot louvers, porcelain facades, matte stone finishes, and UV-resistant coatings for residential exteriors.</description>
+      <author>abhimanyu@efivestudio.in (EFive Studio Execution)</author>
+      <enclosure url="https://www.efivestudio.in/hero/hero-4-wide.webp" type="image/webp" length="0" />
+    </item>
+  </channel>
+</rss>

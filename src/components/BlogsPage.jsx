@@ -28,11 +28,14 @@ function resolveRenderableArticle(post) {
 export default function BlogsPage({
   categories = [],
   posts = [],
+  activeBlogSlug = '',
+  onSelectBlogSlug,
   onBackHome,
   onStartProject,
 }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeArticle, setActiveArticle] = useState(null);
+  const [copiedSlug, setCopiedSlug] = useState('');
 
   const availableCategories = useMemo(() => {
     const custom = Array.isArray(categories) && categories.length > 0
@@ -47,16 +50,49 @@ export default function BlogsPage({
   }, [posts]);
 
   useEffect(() => {
+    if (!activeBlogSlug) {
+      setActiveArticle(null);
+      return;
+    }
+    const matched = resolvedPosts.find((p) => p.id === activeBlogSlug) || null;
+    setActiveArticle(matched);
+  }, [activeBlogSlug, resolvedPosts]);
+
+  useEffect(() => {
     if (!availableCategories.includes(selectedCategory)) {
       setSelectedCategory('All');
     }
   }, [availableCategories, selectedCategory]);
 
+  const openArticle = (post) => {
+    setActiveArticle(post);
+    setCopiedSlug('');
+    onSelectBlogSlug?.(post?.id || '');
+  };
+
+  const closeArticle = () => {
+    setActiveArticle(null);
+    setCopiedSlug('');
+    onSelectBlogSlug?.('');
+  };
+
+  const copyArticleUrl = async (slug) => {
+    if (!slug) return;
+    const url = `https://www.efivestudio.in/blogs/${encodeURIComponent(slug)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedSlug(slug);
+      setTimeout(() => setCopiedSlug(''), 2200);
+    } catch {
+      // ignore clipboard denial
+    }
+  };
+
   useEffect(() => {
     if (!activeArticle) return undefined;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setActiveArticle(null);
+      if (e.key === 'Escape') closeArticle();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -141,13 +177,16 @@ export default function BlogsPage({
                       <strong>{post.author}</strong>
                       <span>{post.authorRole}</span>
                     </div>
-                    <button
-                      type="button"
+                    <a
+                      href={`/blogs/${encodeURIComponent(post.id)}`}
                       className="blog-read-btn"
-                      onClick={() => setActiveArticle(post)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        openArticle(post);
+                      }}
                     >
                       Read Article <i className="fa fa-arrow-right" />
-                    </button>
+                    </a>
                   </div>
                 </div>
               </article>
@@ -175,7 +214,7 @@ export default function BlogsPage({
           aria-modal="true"
           aria-labelledby="blogModalTitle"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setActiveArticle(null);
+            if (e.target === e.currentTarget) closeArticle();
           }}
         >
           <div className="modal-card blog-reader-modal">
@@ -183,14 +222,24 @@ export default function BlogsPage({
               type="button"
               className="modal-close"
               aria-label="Close article"
-              onClick={() => setActiveArticle(null)}
+              onClick={closeArticle}
             >
               &times;
             </button>
 
-            <span className="modal-eyebrow">
-              {activeArticle.category} · {activeArticle.readTime}
-            </span>
+            <div className="blog-reader-topbar">
+              <span className="modal-eyebrow">
+                {activeArticle.category} · {activeArticle.readTime}
+              </span>
+              <button
+                type="button"
+                className="blog-copy-link-btn"
+                onClick={() => void copyArticleUrl(activeArticle.id)}
+              >
+                <i className={`fa ${copiedSlug === activeArticle.id ? 'fa-check' : 'fa-link'}`} />{' '}
+                {copiedSlug === activeArticle.id ? 'Link Copied' : 'Copy Link'}
+              </button>
+            </div>
             <h3 id="blogModalTitle" className="modal-title">
               {activeArticle.title}
             </h3>
@@ -246,7 +295,7 @@ export default function BlogsPage({
               type="button"
               className="btn btn-dark btn-full"
               onClick={() => {
-                setActiveArticle(null);
+                closeArticle();
                 onStartProject();
               }}
             >

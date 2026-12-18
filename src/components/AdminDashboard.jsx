@@ -16,6 +16,7 @@ import { extractImagesFromClipboardData } from '../data/showcaseProjectsStore';
 import ShowcaseProjectBuilder from './ShowcaseProjectBuilder';
 import ServiceImagesManager from './ServiceImagesManager';
 import BlogsAdminManager from './BlogsAdminManager';
+import SeoOffpageManager from './SeoOffpageManager';
 
 function getVisibleCount(width) {
   if (width >= 1024) return 4;
@@ -39,11 +40,13 @@ export default function AdminDashboard({
   onViewBlogsPage,
 }) {
   const [isVerified, setIsVerified] = useState(() => isAdminSessionActive());
-  const [activeTab, setActiveTab] = useState(() =>
-    typeof window !== 'undefined' && window.location.hash.toLowerCase() === '#admin-blogs'
-      ? 'blogs'
-      : 'showcase'
-  );
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window === 'undefined') return 'showcase';
+    const hash = window.location.hash.toLowerCase();
+    if (hash === '#admin-blogs') return 'blogs';
+    if (hash === '#admin-seo') return 'seo';
+    return 'showcase';
+  });
 
   const [email, setEmail] = useState('abhimanyu@efivestudio.in');
   const [password, setPassword] = useState('');
@@ -442,16 +445,22 @@ export default function AdminDashboard({
             <span className="section-label light">
               {activeTab === 'blogs'
                 ? 'Admin Dashboard · Blog Manager'
-                : activeTab === 'services'
-                  ? 'Admin Dashboard · Core Services'
-                  : activeTab === 'latest'
-                    ? 'Admin Dashboard · Studio Media Pool'
-                    : 'Admin Dashboard · Our Latest Project'}
+                : activeTab === 'seo'
+                  ? 'Admin Dashboard · SEO & Off-Page Kit'
+                  : activeTab === 'services'
+                    ? 'Admin Dashboard · Core Services'
+                    : activeTab === 'latest'
+                      ? 'Admin Dashboard · Studio Media Pool'
+                      : 'Admin Dashboard · Our Latest Project'}
             </span>
             <h1 className="calc-hero-title">
               {activeTab === 'blogs' ? (
                 <>
                   Blog Images &amp; <em>Descriptions</em>
+                </>
+              ) : activeTab === 'seo' ? (
+                <>
+                  SEO &amp; Off-Page <em>Growth Kit</em>
                 </>
               ) : activeTab === 'services' ? (
                 <>
@@ -470,7 +479,9 @@ export default function AdminDashboard({
             <p className="calc-hero-sub">
               {activeTab === 'blogs'
                 ? 'Click any blog image below to open it, upload a new photo directly from your files, or edit its description — every image upload syncs live automatically.'
-                : 'Build organized projects (Project 01, Project 02, Project 05...) — every new project you publish automatically appears FIRST (#1) on screen, shifting earlier projects behind it, with full Project Details and manual arrow & thumbnail controls.'}
+                : activeTab === 'seo'
+                  ? 'Ping IndexNow, copy verified NAP & Sitemap/RSS links, and execute GMB, SMO, SBM, Directory, Image, Classified & Web 2.0 backlinks.'
+                  : 'Build organized projects (Project 01, Project 02, Project 05...) — every new project you publish automatically appears FIRST (#1) on screen, shifting earlier projects behind it, with full Project Details and manual arrow & thumbnail controls.'}
             </p>
           </div>
         </div>
@@ -534,6 +545,22 @@ export default function AdminDashboard({
                 <button
                   type="button"
                   role="tab"
+                  aria-selected={activeTab === 'seo'}
+                  className={`admin-rail-btn ${activeTab === 'seo' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('seo')}
+                >
+                  <span className="admin-rail-icon">
+                    <i className="fa fa-globe" />
+                  </span>
+                  <span className="admin-rail-copy">
+                    <strong>SEO &amp; Off-Page</strong>
+                    <small>Sitemap, GMB &amp; Backlinks</small>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
                   aria-selected={activeTab === 'latest'}
                   className={`admin-rail-btn ${activeTab === 'latest' ? 'active' : ''}`}
                   onClick={() => setActiveTab('latest')}
@@ -582,6 +609,16 @@ export default function AdminDashboard({
               passwordFallback={password}
               onSaveBlogs={onUpdateBlogs}
               onViewBlogsPage={onViewBlogsPage}
+              onAuthError={() => {
+                clearStoredAdminSession();
+                setIsVerified(false);
+                setAuthError('Admin session expired. Please verify password again to sync changes.');
+              }}
+            />
+          ) : activeTab === 'seo' ? (
+            <SeoOffpageManager
+              blogState={blogState}
+              passwordFallback={password}
               onAuthError={() => {
                 clearStoredAdminSession();
                 setIsVerified(false);

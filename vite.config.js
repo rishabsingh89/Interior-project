@@ -5,6 +5,9 @@ import react from '@vitejs/plugin-react';
 import {
   buildBlobPathname,
   createClientImageUploadToken,
+  handleIndexNowRequest,
+  handleRssRequest,
+  handleSitemapRequest,
   isAdminAuthorized,
   normalizeBlogsPayload,
   normalizeProjectsList,
@@ -160,12 +163,29 @@ function createLocalProjectSyncPlugin(env) {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const pathname = String(req.url || '').split('?')[0];
+        if (pathname === '/sitemap.xml' || pathname === '/api/sitemap') {
+          await handleSitemapRequest({ req, res, tokenOverride: blobToken });
+          return;
+        }
+        if (pathname === '/rss.xml' || pathname === '/api/rss') {
+          await handleRssRequest({ req, res, tokenOverride: blobToken });
+          return;
+        }
         if (!pathname.startsWith('/api/')) {
           next();
           return;
         }
 
         try {
+          if (pathname === '/api/indexnow') {
+            await handleIndexNowRequest({
+              req,
+              res,
+              expectedPassword: adminPassword,
+              tokenOverride: blobToken,
+            });
+            return;
+          }
           if (pathname === '/api/projects') {
             await handleLocalCollection(req, res, {
               filePath: manifestPath,

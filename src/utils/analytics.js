@@ -86,13 +86,13 @@ export function setAnalyticsConsent(granted) {
  * Emit a deduplicated, PII-free GA4 page_view event for public SPA routes.
  * Excludes private admin paths and suppresses duplicate consecutive hits.
  */
-export function trackPageView({ page, title }) {
+export function trackPageView({ page, title, path = '' }) {
   if (typeof window === 'undefined' || typeof window.gtag !== 'function') return;
   if (page === 'admin' || window.location.pathname.toLowerCase().startsWith('/admin')) {
     return;
   }
 
-  const basePath = VIRTUAL_PAGE_PATHS[page];
+  const basePath = path || VIRTUAL_PAGE_PATHS[page];
   if (!basePath) return;
 
   if (hasAnalyticsOptOut()) {

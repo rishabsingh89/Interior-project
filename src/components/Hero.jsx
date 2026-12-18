@@ -140,7 +140,7 @@ export default function Hero({ onOpenPage }) {
 
         <div className="hero-actions">
           <a
-            href="#construction-calculator"
+            href="/construction-calculator"
             className="btn btn-hero-dark btn-hero-calc"
             onClick={(e) => {
               e.preventDefault();
@@ -152,7 +152,7 @@ export default function Hero({ onOpenPage }) {
             <i className="fa fa-arrow-right hero-btn-arrow" />
           </a>
           <a
-            href="#vastu-calculator"
+            href="/vastu-calculator"
             className="btn btn-outline-light btn-hero-calc btn-hero-vastu"
             onClick={(e) => {
               e.preventDefault();

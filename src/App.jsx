@@ -35,6 +35,7 @@ import EnquirySection from './components/EnquirySection';
 import Footer from './components/Footer';
 import WhatsAppFloat from './components/WhatsAppFloat';
 import { trackPageView } from './utils/analytics';
+import { applyRouteSeo, getRoutePath } from './utils/seo';
 
 const DetailModal = lazy(() => import('./components/DetailModal'));
 const ConstructionCalculator = lazy(() => import('./components/ConstructionCalculator'));
@@ -43,17 +44,9 @@ const AboutUsPage = lazy(() => import('./components/AboutUsPage'));
 const BlogsPage = lazy(() => import('./components/BlogsPage'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 
-const PAGE_TITLES = {
-  home: 'Architecture, Interior Design & Vastu | Efive Studio',
-  'about-us': 'About Us — Efive Studio',
-  blogs: 'Blogs & Design Journal — Efive Studio',
-  'construction-calculator': 'Construction Cost Calculator — Efive Studio',
-  'vastu-calculator': 'Vastu Cost Calculator & Zone Audit — Efive Studio',
-  admin: 'Admin Dashboard · Our Latest Project — Efive Studio',
-};
-
-function getPageFromLocation() {
+function getRouteFromLocation() {
   const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const rawPath = window.location.pathname.replace(/\/+$/, '');
   const hash = window.location.hash.toLowerCase();
   if (
     path === '/admin' ||
@@ -62,17 +55,30 @@ function getPageFromLocation() {
     hash === '#admin-dashboard' ||
     hash === '#admin-blogs'
   ) {
-    return 'admin';
+    return { page: 'admin', blogSlug: '' };
   }
-  if (hash === '#about-us') return 'about-us';
-  if (hash === '#blogs') return 'blogs';
-  if (hash === '#construction-calculator') return 'construction-calculator';
-  if (hash === '#vastu-calculator') return 'vastu-calculator';
-  return 'home';
+  if (path === '/about-us' || hash === '#about-us') {
+    return { page: 'about-us', blogSlug: '' };
+  }
+  if (path.startsWith('/blogs/')) {
+    const slug = decodeURIComponent(rawPath.slice('/blogs/'.length));
+    return { page: 'blogs', blogSlug: slug };
+  }
+  if (path === '/blogs' || hash === '#blogs') {
+    return { page: 'blogs', blogSlug: '' };
+  }
+  if (path === '/construction-calculator' || hash === '#construction-calculator') {
+    return { page: 'construction-calculator', blogSlug: '' };
+  }
+  if (path === '/vastu-calculator' || hash === '#vastu-calculator') {
+    return { page: 'vastu-calculator', blogSlug: '' };
+  }
+  return { page: 'home', blogSlug: '' };
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState(() => getPageFromLocation());
+  const [activePage, setActivePage] = useState(() => getRouteFromLocation().page);
+  const [activeBlogSlug, setActiveBlogSlug] = useState(() => getRouteFromLocation().blogSlug);
   const [activeSection, setActiveSection] = useState('hero');
   const [selectedPackage, setSelectedPackage] = useState('');
   const [enquiryPrefill, setEnquiryPrefill] = useState(null);
@@ -204,16 +210,24 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const resolvedTitle = PAGE_TITLES[activePage] || PAGE_TITLES.home;
-    document.title = resolvedTitle;
-    trackPageView({ page: activePage, title: resolvedTitle });
-  }, [activePage]);
+    const activeBlogPost =
+      activePage === 'blogs' && activeBlogSlug
+        ? (blogState.posts || []).find((p) => p.id === activeBlogSlug) || null
+        : null;
+    const resolvedTitle = applyRouteSeo({ page: activePage, activeBlogPost });
+    trackPageView({
+      page: activePage,
+      title: resolvedTitle,
+      path: getRoutePath(activePage, activeBlogPost?.id || ''),
+    });
+  }, [activePage, activeBlogSlug, blogState.posts]);
 
   useEffect(() => {
     const syncRoute = () => {
-      const next = getPageFromLocation();
-      setActivePage(next);
-      if (next !== 'home') {
+      const next = getRouteFromLocation();
+      setActivePage(next.page);
+      setActiveBlogSlug(next.blogSlug);
+      if (next.page !== 'home') {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     };
@@ -293,16 +307,25 @@ export default function App() {
     };
   }, [activePage]);
 
-  const openPage = useCallback((page) => {
+  const openPage = useCallback((page, blogSlug = '') => {
     setModal(null);
     setActivePage(page);
-    const targetUrl =
-      page === 'home' ? '/' : page === 'admin' ? '/admin' : `/#${page}`;
+    setActiveBlogSlug(page === 'blogs' ? blogSlug : '');
+    const targetUrl = getRoutePath(page, page === 'blogs' ? blogSlug : '');
     const currentUrl = window.location.pathname + window.location.hash;
     if (currentUrl !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleSelectBlogSlug = useCallback((slug = '') => {
+    setActiveBlogSlug(slug);
+    const targetUrl = getRoutePath('blogs', slug);
+    const currentUrl = window.location.pathname + window.location.hash;
+    if (currentUrl !== targetUrl) {
+      window.history.pushState(null, '', targetUrl);
+    }
   }, []);
 
   const navigateHomeSection = useCallback((sectionId) => {
@@ -317,6 +340,7 @@ export default function App() {
 
     if (activePage !== 'home') {
       setActivePage('home');
+      setActiveBlogSlug('');
       const nextUrl = sectionId && sectionId !== 'hero' ? `/#${sectionId}` : '/';
       window.history.pushState(null, '', nextUrl);
       setTimeout(scrollTarget, 60);
@@ -339,13 +363,15 @@ export default function App() {
   };
 
   const handleNavigateLink = (href) => {
-    if (href === '#about-us') {
+    if (href === '#about-us' || href === '/about-us') {
       openPage('about-us');
-    } else if (href === '#construction-calculator') {
+    } else if (href === '#blogs' || href === '/blogs') {
+      openPage('blogs');
+    } else if (href === '#construction-calculator' || href === '/construction-calculator') {
       openPage('construction-calculator');
-    } else if (href === '#vastu-calculator') {
+    } else if (href === '#vastu-calculator' || href === '/vastu-calculator') {
       openPage('vastu-calculator');
-    } else if (href === '#admin' || href === '#admin-dashboard') {
+    } else if (href === '#admin' || href === '#admin-dashboard' || href === '/admin') {
       openPage('admin');
     } else if (href.startsWith('#')) {
       navigateHomeSection(href.slice(1));
@@ -393,6 +419,8 @@ export default function App() {
             <BlogsPage
               categories={blogState.categories}
               posts={blogState.posts}
+              activeBlogSlug={activeBlogSlug}
+              onSelectBlogSlug={handleSelectBlogSlug}
               onBackHome={() => openPage('home')}
               onStartProject={() => navigateHomeSection('contact')}
             />

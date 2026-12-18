@@ -1,6 +1,11 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { get, put } from '@vercel/blob';
 import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
+
+export const SITE_BASE_URL = 'https://www.efivestudio.in';
+export const DEFAULT_INDEXNOW_KEY = 'efivestudio2026indexnow89';
 
 export const INDEX_BLOB_PATH = 'latest-projects.json';
 export const SHOWCASE_BLOB_PATH = 'showcase-projects.json';
@@ -540,6 +545,12 @@ export async function handleBlogsRequest({ req, res, expectedPassword }) {
         categories: saved.categories,
         posts: saved.posts,
       });
+      const blogUrls = [
+        `${SITE_BASE_URL}/`,
+        `${SITE_BASE_URL}/blogs`,
+        ...saved.posts.map((p) => `${SITE_BASE_URL}/blogs/${encodeURIComponent(p.id)}`),
+      ];
+      void pingIndexNow(blogUrls);
       sendJson(res, 200, {
         categories: saved.categories,
         posts: saved.posts,
@@ -675,4 +686,235 @@ export function sendJson(res, statusCode, payload) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.end(JSON.stringify(payload));
+}
+
+function escapeXml(value = '') {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function toAbsoluteUrl(urlOrPath = '') {
+  const val = String(urlOrPath || '').trim();
+  if (!val) return `${SITE_BASE_URL}/hero/hero-1.jpg`;
+  if (/^https?:\/\//i.test(val)) return val;
+  return `${SITE_BASE_URL}${val.startsWith('/') ? val : `/${val}`}`;
+}
+
+export async function resolveBlogPostsForFeed(tokenOverride) {
+  try {
+    const cloud = await readCloudBlogs(tokenOverride);
+    if (cloud.initialized && Array.isArray(cloud.posts) && cloud.posts.length > 0) {
+      return cloud.posts;
+    }
+  } catch {
+    // Fall back to bundled public/blogs.json
+  }
+
+  try {
+    const diskPath = path.resolve(process.cwd(), 'public', 'blogs.json');
+    const raw = await fs.readFile(diskPath, 'utf8');
+    const parsed = normalizeBlogsPayload(JSON.parse(raw));
+    if (Array.isArray(parsed.posts) && parsed.posts.length > 0) {
+      return parsed.posts;
+    }
+  } catch {
+    // Ignore disk read error
+  }
+  return [];
+}
+
+export function buildSitemapXml(posts = []) {
+  const today = new Date().toISOString().slice(0, 10);
+  const coreUrls = [
+    { loc: `${SITE_BASE_URL}/`, changefreq: 'weekly', priority: '1.0', image: `${SITE_BASE_URL}/hero/hero-1.jpg`, title: 'Efive Studio — Architecture, Interiors & Vastu' },
+    { loc: `${SITE_BASE_URL}/about-us`, changefreq: 'monthly', priority: '0.85', image: `${SITE_BASE_URL}/hero/hero-2-wide.webp`, title: 'About Us & Architects Team — Efive Studio' },
+    { loc: `${SITE_BASE_URL}/blogs`, changefreq: 'weekly', priority: '0.90', image: `${SITE_BASE_URL}/hero/hero-3-wide.webp`, title: 'Architecture, Interiors & Vastu Blogs — Efive Studio' },
+    { loc: `${SITE_BASE_URL}/construction-calculator`, changefreq: 'monthly', priority: '0.90', image: `${SITE_BASE_URL}/hero/hero-4-wide.webp`, title: 'Construction Cost Calculator — Efive Studio' },
+    { loc: `${SITE_BASE_URL}/vastu-calculator`, changefreq: 'monthly', priority: '0.90', image: `${SITE_BASE_URL}/services/vastu-design.webp`, title: 'Vastu Cost Calculator — Efive Studio' },
+  ];
+
+  const blogUrls = (Array.isArray(posts) ? posts : [])
+    .filter((p) => p?.id)
+    .map((post) => ({
+      loc: `${SITE_BASE_URL}/blogs/${encodeURIComponent(post.id)}`,
+      changefreq: 'monthly',
+      priority: '0.80',
+      image: toAbsoluteUrl(post.coverImage),
+      title: post.title || 'Efive Studio Journal',
+    }));
+
+  const entries = [...coreUrls, ...blogUrls]
+    .map(
+      (entry) => `  <url>
+    <loc>${escapeXml(entry.loc)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${entry.changefreq}</changefreq>
+    <priority>${entry.priority}</priority>
+    <image:image>
+      <image:loc>${escapeXml(entry.image)}</image:loc>
+      <image:title>${escapeXml(entry.title)}</image:title>
+    </image:image>
+  </url>`
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${entries}
+</urlset>
+`;
+}
+
+export function buildRssXml(posts = []) {
+  const buildDate = new Date().toUTCString();
+  const items = (Array.isArray(posts) ? posts : [])
+    .filter((p) => p?.id && p?.title)
+    .map((post) => {
+      const link = `${SITE_BASE_URL}/blogs/${encodeURIComponent(post.id)}`;
+      const cover = toAbsoluteUrl(post.coverImage);
+      return `    <item>
+      <title>${escapeXml(post.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <category>${escapeXml(post.category || 'Architecture')}</category>
+      <description>${escapeXml(post.excerpt || post.title)}</description>
+      <author>abhimanyu@efivestudio.in (${escapeXml(post.author || 'efivestudio')})</author>
+      <enclosure url="${escapeXml(cover)}" type="image/webp" length="0" />
+    </item>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Efive Studio — Architecture, Interior Design &amp; Vastu Journal</title>
+    <link>${SITE_BASE_URL}/blogs</link>
+    <description>Practical guides on villa architecture, interior joinery, 81-Pada Vastu alignment, and construction cost control by Efive Studio.</description>
+    <language>en-in</language>
+    <lastBuildDate>${buildDate}</lastBuildDate>
+    <atom:link href="${SITE_BASE_URL}/rss.xml" rel="self" type="application/rss+xml" />
+${items}
+  </channel>
+</rss>
+`;
+}
+
+export async function pingIndexNow(urls = [], options = {}) {
+  const key = options.key || process.env.INDEXNOW_KEY || DEFAULT_INDEXNOW_KEY;
+  const cleanUrls = Array.from(
+    new Set(
+      (Array.isArray(urls) ? urls : [])
+        .map((u) => String(u || '').trim())
+        .filter((u) => u.startsWith(SITE_BASE_URL))
+    )
+  ).slice(0, 100);
+
+  if (cleanUrls.length === 0) {
+    return { ok: false, skipped: true, reason: 'No valid site URLs provided' };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch('https://api.indexnow.org/indexnow', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        host: 'www.efivestudio.in',
+        key,
+        keyLocation: `${SITE_BASE_URL}/efivestudio-indexnow.txt`,
+        urlList: cleanUrls,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    return {
+      ok: res.ok,
+      status: res.status,
+      submittedCount: cleanUrls.length,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err?.message || 'IndexNow request failed',
+    };
+  }
+}
+
+export async function handleSitemapRequest({ req, res, tokenOverride }) {
+  try {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.statusCode = 405;
+      res.end('Method not allowed');
+      return;
+    }
+    const posts = await resolveBlogPostsForFeed(tokenOverride);
+    const xml = buildSitemapXml(posts);
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+    res.end(req.method === 'HEAD' ? '' : xml);
+  } catch (err) {
+    sendJson(res, 500, { error: err?.message || 'Unable to generate sitemap' });
+  }
+}
+
+export async function handleRssRequest({ req, res, tokenOverride }) {
+  try {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.statusCode = 405;
+      res.end('Method not allowed');
+      return;
+    }
+    const posts = await resolveBlogPostsForFeed(tokenOverride);
+    const xml = buildRssXml(posts);
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+    res.end(req.method === 'HEAD' ? '' : xml);
+  } catch (err) {
+    sendJson(res, 500, { error: err?.message || 'Unable to generate RSS feed' });
+  }
+}
+
+export async function handleIndexNowRequest({ req, res, expectedPassword, tokenOverride }) {
+  try {
+    if (req.method === 'OPTIONS') {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+    if (req.method !== 'POST') {
+      sendJson(res, 405, { error: 'Method not allowed' });
+      return;
+    }
+    if (!isAdminAuthorized(req, expectedPassword)) {
+      sendJson(res, 401, { error: 'Unauthorized admin request' });
+      return;
+    }
+    const body = await readRequestJson(req);
+    const posts = await resolveBlogPostsForFeed(tokenOverride);
+    const defaultUrls = [
+      `${SITE_BASE_URL}/`,
+      `${SITE_BASE_URL}/about-us`,
+      `${SITE_BASE_URL}/blogs`,
+      `${SITE_BASE_URL}/construction-calculator`,
+      `${SITE_BASE_URL}/vastu-calculator`,
+      ...posts.map((p) => `${SITE_BASE_URL}/blogs/${encodeURIComponent(p.id)}`),
+    ];
+    const requestedUrls = Array.isArray(body?.urls) && body.urls.length > 0 ? body.urls : defaultUrls;
+    const result = await pingIndexNow(requestedUrls);
+    sendJson(res, 200, {
+      ...result,
+      sitemapUrl: `${SITE_BASE_URL}/sitemap.xml`,
+      rssUrl: `${SITE_BASE_URL}/rss.xml`,
+      urls: requestedUrls,
+    });
+  } catch (err) {
+    sendJson(res, 500, { error: err?.message || 'IndexNow submission error' });
+  }
 }

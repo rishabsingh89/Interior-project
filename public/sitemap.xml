@@ -1,9 +1,113 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://www.efivestudio.in/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/hero/hero-1.jpg</image:loc>
+      <image:title>Efive Studio — Architecture, Interiors &amp; Vastu</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/about-us</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/hero/hero-2-wide.webp</image:loc>
+      <image:title>About Us &amp; Architects Team — Efive Studio</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/blogs</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.90</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/hero/hero-3-wide.webp</image:loc>
+      <image:title>Architecture, Interiors &amp; Vastu Blogs — Efive Studio</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/construction-calculator</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/hero/hero-4-wide.webp</image:loc>
+      <image:title>Construction Cost Calculator — Efive Studio</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/vastu-calculator</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.90</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/services/vastu-design.webp</image:loc>
+      <image:title>Vastu Cost Calculator — Efive Studio</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/blogs/climate-responsive-villa-planning-india</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/hero/hero-3-wide.webp</image:loc>
+      <image:title>Climate-Responsive Villa Planning for Indian Cities</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/blogs/concept-to-gfc-why-drawings-save-construction-cost</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/hero/hero-1-wide.webp</image:loc>
+      <image:title>From Concept to GFC: Why Detailed Drawings Save Construction Cost</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/blogs/modern-minimalist-interiors-joinery-lighting</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/services/interior-design.webp</image:loc>
+      <image:title>Layered Lighting &amp; Custom Millwork in Modern Home Interiors</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/blogs/81-pada-vastu-modern-villa-layouts</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/services/vastu-design.webp</image:loc>
+      <image:title>Integrating 81-Pada Vastu Seamlessly Into Contemporary Architecture</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/blogs/double-height-volumes-oculus-daylighting</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/hero/hero-2-wide.webp</image:loc>
+      <image:title>Designing Circular Oculus Windows &amp; Double-Height Atriums</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://www.efivestudio.in/blogs/turnkey-material-selection-checklist</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.80</priority>
+    <image:image>
+      <image:loc>https://www.efivestudio.in/hero/hero-4-wide.webp</image:loc>
+      <image:title>Choosing Timeless Timber, Stone &amp; Louvers That Perform Outdoors</image:title>
+    </image:image>
   </url>
 </urlset>
