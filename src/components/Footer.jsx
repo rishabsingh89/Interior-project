@@ -1,3 +1,5 @@
+import FooterPendantSocial from './FooterPendantSocial';
+
 export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
   const handleSection = (e, id) => {
     if (!onNavigateHome) return;
@@ -13,6 +15,7 @@ export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
 
   return (
     <footer id="footer">
+      <FooterPendantSocial />
       <div className="container">
         <div className="footer-top">
           <div className="footer-brand">
@@ -66,20 +69,6 @@ export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
                 </span>
               </li>
               <li className="footer-location-note">Delhi NCR · Design &amp; Vastu Studio</li>
-              <li className="footer-social-row">
-                <a href="https://www.instagram.com/efive_studio/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-                  <i className="fab fa-instagram" />
-                </a>
-                <a href="https://www.linkedin.com/in/ar-abhimanyu-285158210/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-                  <i className="fab fa-linkedin-in" />
-                </a>
-                <a href="https://in.pinterest.com/efivestudio/" target="_blank" rel="noopener noreferrer" aria-label="Pinterest">
-                  <i className="fab fa-pinterest-p" />
-                </a>
-                <a href="https://www.efive.store/" target="_blank" rel="noopener noreferrer" aria-label="EFIVE.store">
-                  <i className="fa fa-couch" />
-                </a>
-              </li>
             </ul>
           </div>
         </div>
