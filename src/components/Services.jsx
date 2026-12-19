@@ -18,54 +18,34 @@ export default function Services({
           </p>
         </div>
 
-        <div className="services-grid services-grid--trio">
+        <div className="services-grid services-grid--minimal">
           {SERVICES.map((service) => {
             const imgSrc = serviceImages?.[service.id] || service.image;
             return (
-              <article key={service.id} className="service-card service-card--modern">
+              <article key={service.id} className="service-card service-card--minimal">
                 <div className="service-media">
                   <img
                     src={imgSrc}
                     alt={`${service.title} — Efive Studio`}
                     decoding="async"
                   />
-                  <div className="service-media-scrim" />
-                  <span className="service-tag-pill">
-                    <b>{service.num}</b> · {service.tag}
-                  </span>
                   <div className="service-icon" aria-hidden="true">
                     <i className={`fa ${service.icon}`} />
                   </div>
-                  <span className="service-deliverable-chip">
-                    <i className="fa fa-layer-group" /> {service.deliverable}
-                  </span>
                 </div>
 
                 <div className="service-body">
-                  <div className="service-heading-row">
-                    <h3>{service.title}</h3>
-                  </div>
+                  <h3>{service.title}</h3>
                   <p className="service-copy">{service.desc}</p>
 
-                  <ul className="service-highlights">
-                    {service.points.slice(0, 2).map((pt) => (
-                      <li key={pt}>
-                        <i className="fa fa-check" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <div className="service-actions">
-                    <button
-                      type="button"
-                      className="btn-service-primary"
-                      onClick={() => onOpenService(service)}
-                    >
-                      <span>Scope &amp; Deliverables</span>
-                      <i className="fa fa-arrow-right" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="service-link"
+                    onClick={() => onOpenService(service)}
+                  >
+                    <span>Scope &amp; Deliverables</span>
+                    <i className="fa fa-arrow-right" />
+                  </button>
                 </div>
               </article>
             );

@@ -266,6 +266,9 @@ export default function App() {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-visible');
+            window.setTimeout(() => {
+              entry.target.style.transitionDelay = '0ms';
+            }, 460);
             revealObs.unobserve(entry.target);
           }
         });
