@@ -1,5 +1,3 @@
-import FooterPendantSocial from './FooterPendantSocial';
-
 export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
   const handleSection = (e, id) => {
     if (!onNavigateHome) return;
@@ -15,7 +13,6 @@ export default function Footer({ onOpenLegal, onOpenPage, onNavigateHome }) {
 
   return (
     <footer id="footer">
-      <FooterPendantSocial />
       <div className="container">
         <div className="footer-top">
           <div className="footer-brand">
