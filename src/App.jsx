@@ -254,7 +254,7 @@ export default function App() {
     sections.forEach((s) => obs.observe(s));
 
     const revealTargets = document.querySelectorAll(
-      '.about-images, .about-text, .service-card, .project-circle-item, .enquiry-card, .enquiry-sidebar'
+      '.about-images, .about-text, .project-circle-item, .enquiry-card, .enquiry-sidebar'
     );
     revealTargets.forEach((el, idx) => {
       el.classList.add('reveal-modern');

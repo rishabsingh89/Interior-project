@@ -814,78 +814,177 @@ button {
 /* ─── SERVICES (MODERN 3-PILLAR SHOWCASE) ─── */
 .services-section {
   position: relative;
+  overflow: hidden;
   background:
-    radial-gradient(circle at 50% 0%, rgba(200, 169, 110, 0.1) 0%, transparent 55%),
+    radial-gradient(circle at 50% 0%, rgba(200, 169, 110, 0.12) 0%, transparent 58%),
     linear-gradient(180deg, #f6f3ec 0%, #ffffff 100%);
   border-top: 1px solid rgba(200, 169, 110, 0.22);
 }
 
+.services-blueprint-bg {
+  position: absolute;
+  inset: -48px;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.services-blueprint-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(163, 125, 59, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(163, 125, 59, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  will-change: transform;
+  animation: serviceBlueprintDrift 28s linear infinite;
+}
+
+.services-blueprint-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 22% 38%, transparent 180px, rgba(200, 169, 110, 0.07) 181px, transparent 182px),
+    radial-gradient(circle at 78% 62%, transparent 210px, rgba(200, 169, 110, 0.07) 211px, transparent 212px);
+  animation: serviceDraftPulse 10s ease-in-out infinite;
+}
+
+.services-section.is-paused .services-blueprint-grid,
+.services-section.is-paused .services-blueprint-lines,
+.services-section.is-paused .service-card-glow-border,
+.services-section.is-paused .service-icon,
+.services-section.is-paused .service-link::after {
+  animation-play-state: paused !important;
+}
+
+.services-container {
+  position: relative;
+  z-index: 2;
+}
+
 .services-header {
-  margin-bottom: 48px;
+  margin-bottom: 30px;
+}
+
+.services-stage {
+  position: relative;
 }
 
 .services-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1.15rem, 2vw, 1.75rem);
+  gap: clamp(1.35rem, 2.4vw, 2.15rem);
   max-width: 1180px;
   margin: 0 auto;
+  padding: 26px 8px 34px;
   align-items: stretch;
-  perspective: 1200px;
+  perspective: 1300px;
 }
 
 .service-card {
   background: var(--clr-white);
-  border-radius: 14px;
-  overflow: hidden;
+  border-radius: 16px;
+  overflow: visible;
   position: relative;
   transform-style: preserve-3d;
-  box-shadow: 0 10px 28px rgba(15, 14, 11, 0.06);
+  box-shadow: 0 12px 30px rgba(15, 14, 11, 0.07);
   border: 1px solid #e6dfd2;
   display: flex;
   flex-direction: column;
-  will-change: transform, box-shadow;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.34s ease,
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, filter;
+  transform: perspective(1300px) translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 700ms ease,
+    box-shadow 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 700ms ease;
 }
 
-.service-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 1px solid rgba(200, 169, 110, 0);
-  pointer-events: none;
-  transition: border-color 0.34s ease;
-}
-
-.service-card.reveal-modern:not(.is-visible) {
-  opacity: 0;
-  transform: perspective(1000px) translate3d(0, 26px, -24px) scale(0.96);
-}
-
-.service-card.reveal-modern.is-visible {
-  opacity: 1;
-  transform: perspective(1000px) translate3d(0, 0, 0) scale(1);
-}
-
-.service-card:hover,
-.service-card.reveal-modern.is-visible:hover,
-.service-card:focus-within {
-  transform: perspective(1000px) translate3d(0, -10px, 28px) scale(1.028);
-  box-shadow:
-    0 28px 60px rgba(15, 14, 11, 0.16),
-    0 10px 28px rgba(200, 169, 110, 0.18);
-  border-color: rgba(200, 169, 110, 0.85);
-  transition-delay: 0ms !important;
+.service-card-inner {
+  position: relative;
   z-index: 2;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--clr-white);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
-.service-card:hover::after,
-.service-card:focus-within::after {
-  border-color: rgba(200, 169, 110, 0.45);
+.service-card-glow-border {
+  position: absolute;
+  inset: -2px;
+  border-radius: 18px;
+  padding: 2px;
+  background: linear-gradient(
+    125deg,
+    rgba(200, 169, 110, 0.96),
+    rgba(251, 232, 182, 1),
+    rgba(176, 134, 62, 0.92),
+    rgba(246, 224, 166, 1),
+    rgba(200, 169, 110, 0.96)
+  );
+  background-size: 240% 240%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 700ms ease;
+  animation: serviceGoldBorderFlow 3.4s ease infinite;
+}
+
+.service-card-underglow {
+  position: absolute;
+  bottom: -22px;
+  left: 8%;
+  right: 8%;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(218, 178, 98, 0.56) 0%,
+    rgba(200, 169, 110, 0.24) 55%,
+    transparent 78%
+  );
+  filter: blur(11px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 700ms ease, transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.service-card.is-active,
+.service-card:hover,
+.service-card:focus-within {
+  transform: perspective(1300px) translate3d(0, -15px, 48px) scale(1.07);
+  border-color: rgba(212, 175, 98, 0.9);
+  box-shadow:
+    0 30px 64px rgba(15, 14, 11, 0.18),
+    0 14px 34px rgba(200, 169, 110, 0.26);
+  z-index: 5;
+}
+
+.service-card.is-active .service-card-glow-border,
+.service-card:hover .service-card-glow-border,
+.service-card:focus-within .service-card-glow-border {
+  opacity: 1;
+}
+
+.service-card.is-active .service-card-underglow,
+.service-card:hover .service-card-underglow,
+.service-card:focus-within .service-card-underglow {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.service-card.is-subdued {
+  opacity: 0.85;
+  filter: saturate(0.9);
+  transform: perspective(1300px) translate3d(0, 2px, -12px) scale(0.985);
 }
 
 .service-media {
@@ -903,48 +1002,27 @@ button {
   object-fit: cover;
   object-position: center;
   display: block;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  transform: scale(1) translate3d(0, 0, 0);
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.service-card:hover .service-media img,
-.service-card:focus-within .service-media img {
-  transform: scale(1.07);
-}
-
-.service-media-scrim {
+.service-media-vignette {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     to top,
-    rgba(10, 10, 12, 0.68) 0%,
-    rgba(10, 10, 12, 0.06) 54%,
-    rgba(10, 10, 12, 0.32) 100%
+    rgba(10, 10, 12, 0.32) 0%,
+    transparent 52%,
+    rgba(10, 10, 12, 0.18) 100%
   );
   pointer-events: none;
 }
 
-.service-tag-pill {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  background: rgba(14, 15, 17, 0.86);
-  border: 1px solid rgba(200, 169, 110, 0.45);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.service-tag-pill b {
-  color: var(--clr-gold-lt);
-  font-weight: 700;
+.service-card.is-active .service-media img,
+.service-card:hover .service-media img,
+.service-card:focus-within .service-media img {
+  animation: serviceMediaParallax 2.7s ease-in-out infinite alternate;
 }
 
 .service-icon {
@@ -962,34 +1040,13 @@ button {
   font-size: 0.92rem;
   z-index: 2;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-  transition: transform 0.35s ease;
+  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 500ms ease;
 }
 
+.service-card.is-active .service-icon,
 .service-card:hover .service-icon {
-  transform: scale(1.08) rotate(6deg);
-}
-
-.service-deliverable-chip {
-  position: absolute;
-  bottom: 0.95rem;
-  left: 1rem;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.32rem 0.78rem;
-  border-radius: 8px;
-  background: rgba(16, 17, 19, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--clr-white);
-}
-
-.service-deliverable-chip i {
-  color: var(--clr-gold-lt);
-  font-size: 0.68rem;
+  animation: serviceIconFloat 2.2s ease-in-out infinite;
+  box-shadow: 0 10px 24px rgba(200, 169, 110, 0.45);
 }
 
 .service-body {
@@ -1013,22 +1070,46 @@ button {
   font-size: 0.9rem;
   color: #5b574f;
   line-height: 1.68;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.3rem;
 }
 
 .service-link {
+  position: relative;
+  overflow: hidden;
   margin-top: auto;
   align-self: flex-start;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9e7832;
+  color: #161513;
+  background: #f8f5ef;
+  border: 1.5px solid rgba(200, 169, 110, 0.55);
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.15rem 0;
-  transition: color var(--transition), gap 0.3s ease;
+  gap: 0.5rem;
+  padding: 0.62rem 1.25rem;
+  transition:
+    background 360ms ease,
+    color 360ms ease,
+    border-color 360ms ease,
+    gap 300ms ease,
+    box-shadow 360ms ease;
+}
+
+.service-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 76%
+  );
+  transform: translateX(-130%);
+  pointer-events: none;
 }
 
 .service-link i {
@@ -1036,15 +1117,246 @@ button {
   transition: transform 0.3s ease;
 }
 
+.service-card.is-active .service-link,
 .service-card:hover .service-link,
 .service-link:hover {
-  color: #7c5c22;
-  gap: 0.72rem;
+  background: #141311;
+  border-color: var(--clr-gold);
+  color: var(--clr-gold-lt);
+  gap: 0.75rem;
+  box-shadow: 0 10px 24px rgba(18, 17, 14, 0.18);
 }
 
+.service-card.is-active .service-link::after,
+.service-card:hover .service-link::after {
+  animation: serviceBtnShine 2.1s ease-in-out infinite;
+}
+
+.service-card.is-active .service-link i,
 .service-card:hover .service-link i,
 .service-link:hover i {
   transform: translateX(3px);
+}
+
+/* Golden Traveling Light Trail */
+.services-trail-rail {
+  position: relative;
+  max-width: 1164px;
+  height: 3px;
+  margin: 0 auto 1.35rem;
+  border-radius: 999px;
+  background: rgba(200, 169, 110, 0.16);
+  overflow: visible;
+}
+
+.services-trail-runner {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 33.333%;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(218, 178, 98, 0.45) 20%,
+    rgba(251, 232, 182, 0.98) 50%,
+    rgba(218, 178, 98, 0.45) 80%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px rgba(212, 175, 98, 0.72);
+  transform: translate3d(calc(var(--trail-index, 0) * 100%), 0, 0);
+  transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Synchronized Interactive Navigation Indicators */
+.services-nav-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.services-nav-pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.05rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #dfd7c7;
+  color: #4f4a40;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 320ms ease,
+    border-color 320ms ease,
+    color 320ms ease,
+    transform 320ms ease,
+    box-shadow 320ms ease;
+}
+
+.services-nav-pill:hover {
+  border-color: rgba(200, 169, 110, 0.75);
+  transform: translateY(-1px);
+}
+
+.services-nav-pill.active {
+  background: #141311;
+  border-color: var(--clr-gold);
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(18, 17, 14, 0.16);
+}
+
+.services-nav-num {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #a37d3b;
+}
+
+.services-nav-pill.active .services-nav-num {
+  color: var(--clr-gold-lt);
+}
+
+.services-nav-progress {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--clr-gold);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+.services-nav-progress.is-running {
+  opacity: 1;
+  animation: serviceNavFill 2.7s linear forwards;
+}
+
+@keyframes serviceBlueprintDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(56px, 56px, 0);
+  }
+}
+
+@keyframes serviceDraftPulse {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes serviceGoldBorderFlow {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes serviceMediaParallax {
+  0% {
+    transform: scale(1.07) translate3d(-1.4%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.11) translate3d(1.4%, 0.8%, 0);
+  }
+}
+
+@keyframes serviceIconFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.06) rotate(4deg);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0) scale(1.1) rotate(8deg);
+  }
+}
+
+@keyframes serviceBtnShine {
+  0% {
+    transform: translateX(-130%);
+  }
+  55%, 100% {
+    transform: translateX(130%);
+  }
+}
+
+@keyframes serviceNavFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 1024px) {
+  .services-grid {
+    gap: 1.35rem;
+    padding: 20px 6px 28px;
+  }
+  .service-card.is-active,
+  .service-card:hover,
+  .service-card:focus-within {
+    transform: perspective(1100px) translate3d(0, -10px, 24px) scale(1.035);
+  }
+  .services-trail-rail {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .services-grid {
+    gap: 1.25rem;
+    padding: 16px 4px 24px;
+  }
+  .service-card.is-active,
+  .service-card:hover,
+  .service-card:focus-within {
+    transform: perspective(1000px) translate3d(0, -8px, 18px) scale(1.022);
+  }
+  .services-nav-indicators {
+    gap: 0.48rem;
+  }
+  .services-nav-pill {
+    padding: 0.46rem 0.82rem 0.56rem;
+    font-size: 0.71rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .services-blueprint-grid,
+  .services-blueprint-lines,
+  .service-card-glow-border,
+  .service-media img,
+  .service-icon,
+  .service-link::after,
+  .services-nav-progress {
+    animation: none !important;
+  }
+  .service-card,
+  .service-card.is-active,
+  .service-card.is-subdued,
+  .service-card-underglow,
+  .services-trail-runner {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
 }
 
 .service-highlights {
@@ -2488,17 +2800,18 @@ button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .services-grid--trio .service-card--modern:last-child,
   .services-grid--minimal .service-card--minimal:last-child {
     grid-column: 1 / -1;
+  }
+
+  .services-grid--minimal .service-card--minimal:last-child .service-card-inner {
     display: grid;
     grid-template-columns: 1fr 1.15fr;
   }
 
-  .services-grid--trio .service-card--modern:last-child .service-media,
   .services-grid--minimal .service-card--minimal:last-child .service-media {
     height: 100%;
-    min-height: 260px;
+    min-height: 250px;
     border-bottom: none;
     border-right: 1px solid #ede7db;
   }
@@ -2660,14 +2973,15 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .services-grid--trio .service-card--modern:last-child,
   .services-grid--minimal .service-card--minimal:last-child {
     grid-column: auto;
+  }
+
+  .services-grid--minimal .service-card--minimal:last-child .service-card-inner {
     display: flex;
     flex-direction: column;
   }
 
-  .services-grid--trio .service-card--modern:last-child .service-media,
   .services-grid--minimal .service-card--minimal:last-child .service-media {
     height: 210px;
     min-height: 0;
@@ -3109,13 +3423,6 @@ button {
 .reveal-modern.is-visible {
   opacity: 1;
   transform: none;
-}
-
-.service-card.reveal-modern {
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.34s ease,
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (max-width: 540px) {
