@@ -9,6 +9,16 @@ import {
 } from './latestProjectsStore.js';
 
 const SHOWCASE_CACHE_KEY = 'efive_showcase_projects_cache_v1';
+const localPreviewFallbackMap = new Map();
+
+export function rememberShowcasePreviewFallback(id, dataUrl) {
+  if (!id || !dataUrl || !String(dataUrl).startsWith('data:')) return;
+  localPreviewFallbackMap.set(id, dataUrl);
+}
+
+export function getShowcasePreviewFallback(id) {
+  return id ? localPreviewFallbackMap.get(id) || '' : '';
+}
 
 export const DEFAULT_SHOWCASE_PROJECTS = [];
 
@@ -130,12 +140,26 @@ export function readShowcaseCacheSync() {
 
 export async function fetchCloudShowcaseState() {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') {
-    return { ok: false, projects: DEFAULT_SHOWCASE_PROJECTS, initialized: false, cloudConfigured: false };
+    return {
+      ok: false,
+      projects: DEFAULT_SHOWCASE_PROJECTS,
+      initialized: false,
+      cloudConfigured: false,
+      githubConfigured: false,
+      deployHookConfigured: false,
+    };
   }
   try {
     const res = await fetch(`/api/showcase-projects?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) {
-      return { ok: false, projects: DEFAULT_SHOWCASE_PROJECTS, initialized: false, cloudConfigured: false };
+      return {
+        ok: false,
+        projects: DEFAULT_SHOWCASE_PROJECTS,
+        initialized: false,
+        cloudConfigured: false,
+        githubConfigured: false,
+        deployHookConfigured: false,
+      };
     }
     const data = await res.json();
     return {
@@ -143,9 +167,18 @@ export async function fetchCloudShowcaseState() {
       projects: Array.isArray(data?.projects) ? data.projects : [],
       initialized: Boolean(data?.initialized),
       cloudConfigured: Boolean(data?.cloudConfigured),
+      githubConfigured: Boolean(data?.githubConfigured),
+      deployHookConfigured: Boolean(data?.deployHookConfigured),
     };
   } catch {
-    return { ok: false, projects: DEFAULT_SHOWCASE_PROJECTS, initialized: false, cloudConfigured: false };
+    return {
+      ok: false,
+      projects: DEFAULT_SHOWCASE_PROJECTS,
+      initialized: false,
+      cloudConfigured: false,
+      githubConfigured: false,
+      deployHookConfigured: false,
+    };
   }
 }
 
@@ -154,7 +187,7 @@ export async function fetchStaticShowcaseProjects() {
     return DEFAULT_SHOWCASE_PROJECTS;
   }
   try {
-    const res = await fetch('/showcase-projects.json');
+    const res = await fetch(`/showcase-projects.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return DEFAULT_SHOWCASE_PROJECTS;
     const data = await res.json();
     return Array.isArray(data) ? data : DEFAULT_SHOWCASE_PROJECTS;
@@ -194,6 +227,14 @@ export async function loadShowcaseProjects(onFastReady) {
 export async function saveShowcaseProjects(projects, passwordOverride) {
   const adminPassword = passwordOverride || getStoredAdminPassword();
   const list = Array.isArray(projects) ? projects : [];
+  let pendingDataBytes = 0;
+  for (const proj of list) {
+    for (const imgEntry of Array.isArray(proj?.images) ? proj.images : []) {
+      const s = String(imgEntry?.image || '');
+      if (s.startsWith('data:')) pendingDataBytes += s.length;
+    }
+  }
+  const allowDeferredDataUrl = pendingDataBytes <= 2.8 * 1024 * 1024;
   const prepared = [];
 
   for (const project of list) {
@@ -204,11 +245,13 @@ export async function saveShowcaseProjects(projects, passwordOverride) {
       if (!imgEntry?.image) continue;
       let finalUrl = imgEntry.image;
       if (finalUrl.startsWith('data:')) {
+        rememberShowcasePreviewFallback(imgEntry.id, finalUrl);
         finalUrl = await uploadProjectFile({
           fileOrDataUrl: finalUrl,
           id: imgEntry.id || `sc-${Date.now()}`,
           password: adminPassword,
           fileName: imgEntry.label || 'project-view.jpg',
+          allowDeferredDataUrl,
         });
       }
       uploadedImages.push({
@@ -254,6 +297,9 @@ export async function saveShowcaseProjects(projects, passwordOverride) {
       return {
         projects: prepared,
         cloudConfigured: false,
+        githubConfigured: false,
+        githubSynced: false,
+        vercelDeployTriggered: false,
         savedLocalOnly: true,
       };
     }
@@ -262,9 +308,22 @@ export async function saveShowcaseProjects(projects, passwordOverride) {
 
   const data = await res.json();
   const saved = Array.isArray(data?.projects) ? data.projects : prepared;
+  if (data?.previewMap && typeof data.previewMap === 'object') {
+    Object.entries(data.previewMap).forEach(([id, dataUrl]) => {
+      rememberShowcasePreviewFallback(id, dataUrl);
+    });
+  }
   writeShowcaseCache(saved);
   return {
     projects: saved,
+    previewMap: data?.previewMap || {},
     cloudConfigured: Boolean(data?.cloudConfigured),
+    githubConfigured: Boolean(data?.githubConfigured),
+    githubSynced: Boolean(data?.githubSynced),
+    githubCommitSha: data?.githubCommitSha || '',
+    githubCommitUrl: data?.githubCommitUrl || '',
+    githubError: data?.githubError || '',
+    vercelDeployTriggered: Boolean(data?.vercelDeployTriggered),
+    savedLocalOnly: Boolean(data?.savedLocalOnly),
   };
 }

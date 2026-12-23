@@ -4,7 +4,7 @@ import {
   readRequestBuffer,
   readRequestJson,
   sendJson,
-  uploadImageBufferToCloud,
+  uploadImageBufferToCloudOrGitHub,
 } from '../server/cloudProjects.js';
 
 export default async function handler(req, res) {
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
       }
       const headerId = req.headers['x-project-id'];
       const headerName = req.headers['x-file-name'];
-      const uploaded = await uploadImageBufferToCloud({
+      const uploaded = await uploadImageBufferToCloudOrGitHub({
         id: Array.isArray(headerId) ? headerId[0] : headerId,
         buffer,
         contentType: rawContentType.startsWith('image/') ? rawContentType : 'image/jpeg',
@@ -47,7 +47,7 @@ export default async function handler(req, res) {
 
     const body = await readRequestJson(req);
     const { buffer, contentType } = parseDataUrl(body?.dataUrl);
-    const uploaded = await uploadImageBufferToCloud({
+    const uploaded = await uploadImageBufferToCloudOrGitHub({
       id: body?.id,
       buffer,
       contentType,
@@ -55,6 +55,10 @@ export default async function handler(req, res) {
     });
     sendJson(res, 200, uploaded);
   } catch (err) {
-    sendJson(res, 500, { error: err?.message || 'Unable to upload image' });
+    const status = err?.code === 'BLOB_NOT_CONFIGURED' ? 503 : 500;
+    sendJson(res, status, {
+      error: err?.message || 'Unable to upload image',
+      ...(err?.code ? { code: err.code } : {}),
+    });
   }
 }

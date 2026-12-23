@@ -32,6 +32,10 @@ export default async function handler(req, res) {
 
     sendJson(res, 200, tokenResult);
   } catch (err) {
-    sendJson(res, 500, { error: err?.message || 'Unable to create upload token' });
+    const status = err?.code === 'BLOB_NOT_CONFIGURED' ? 503 : 500;
+    sendJson(res, status, {
+      error: err?.message || 'Unable to create upload token',
+      ...(err?.code ? { code: err.code } : {}),
+    });
   }
 }

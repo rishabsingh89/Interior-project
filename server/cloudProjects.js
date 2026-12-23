@@ -453,62 +453,282 @@ export async function writeCloudBlogs(payload, tokenOverride) {
 const DEFAULT_GITHUB_REPO = 'rishabsingh89/Interior-project';
 const DEFAULT_GITHUB_BRANCH = 'main';
 
-export async function syncBlogsToGitHub(normalizedPayload, options = {}) {
+export function getGitHubConfig(options = {}) {
   const token = options.githubToken || process.env.GITHUB_TOKEN || '';
-  if (!token) {
-    return { attempted: false, synced: false };
-  }
-
   const repo = options.githubRepo || process.env.GITHUB_REPO || DEFAULT_GITHUB_REPO;
   const branch = options.githubBranch || process.env.GITHUB_BRANCH || DEFAULT_GITHUB_BRANCH;
-  const filePath = 'public/blogs.json';
-  const apiUrl = `https://api.github.com/repos/${repo}/contents/${filePath}`;
-  const headers = {
+  return {
+    token: String(token || '').trim(),
+    repo: String(repo || DEFAULT_GITHUB_REPO).trim(),
+    branch: String(branch || DEFAULT_GITHUB_BRANCH).trim(),
+    configured: Boolean(String(token || '').trim()),
+  };
+}
+
+export function getDeployHookUrls(options = {}) {
+  const raw = options.deployHooks || process.env.VERCEL_DEPLOY_HOOK_URL || '';
+  return String(raw)
+    .split(',')
+    .map((u) => u.trim())
+    .filter((u) => /^https?:\/\//i.test(u));
+}
+
+export async function triggerVercelDeployHooks(options = {}) {
+  const hooks = getDeployHookUrls(options);
+  if (hooks.length === 0) {
+    return { configured: false, triggeredCount: 0 };
+  }
+
+  let triggeredCount = 0;
+  await Promise.all(
+    hooks.map(async (hookUrl) => {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4000);
+        const res = await fetch(hookUrl, {
+          method: 'POST',
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (res.ok) triggeredCount += 1;
+      } catch {
+        // Ignore transient webhook errors cleanly
+      }
+    })
+  );
+
+  return { configured: true, triggeredCount };
+}
+
+function buildGitHubHeaders(token) {
+  return {
     Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.github+json',
     'Content-Type': 'application/json',
     'User-Agent': 'efive-studio-admin',
   };
+}
 
-  try {
-    let sha;
-    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
-    if (getRes.ok) {
-      const existing = await getRes.json();
-      sha = existing?.sha;
+async function mapWithConcurrency(items, worker, limit = 4) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  async function next() {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await worker(items[idx], idx);
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(limit, Math.max(1, items.length)) }, () => next())
+  );
+  return results;
+}
+
+/**
+ * Commits one or more text/binary files in a single atomic GitHub commit on the target branch
+ * using the Git Data API, triggering connected Vercel deployments automatically.
+ */
+export async function commitFilesToGitHub({
+  files = [],
+  message = 'Update studio content via Admin Dashboard',
+  ...options
+} = {}) {
+  const gh = getGitHubConfig(options);
+  if (!gh.configured) {
+    return { attempted: false, synced: false, repo: gh.repo, branch: gh.branch };
+  }
+
+  const validFiles = (Array.isArray(files) ? files : []).filter(
+    (f) => f && f.path && (typeof f.contentBase64 === 'string' || typeof f.contentUtf8 === 'string' || Buffer.isBuffer(f.buffer))
+  );
+  if (validFiles.length === 0) {
+    return { attempted: false, synced: false, repo: gh.repo, branch: gh.branch };
+  }
+
+  const baseApi = `https://api.github.com/repos/${gh.repo}`;
+  const headers = buildGitHubHeaders(gh.token);
+
+  const attemptCommit = async () => {
+    const refRes = await fetch(`${baseApi}/git/ref/heads/${encodeURIComponent(gh.branch)}`, { headers });
+    if (!refRes.ok) {
+      throw new Error(`GitHub branch lookup failed (${refRes.status})`);
+    }
+    const refData = await refRes.json();
+    const headCommitSha = refData?.object?.sha;
+    if (!headCommitSha) {
+      throw new Error('Could not resolve GitHub branch HEAD commit');
     }
 
-    const content = Buffer.from(`${JSON.stringify(normalizedPayload, null, 2)}\n`, 'utf8').toString('base64');
-    const putBody = {
-      message: 'Update studio blogs via Admin Dashboard',
-      content,
-      branch,
-      ...(sha ? { sha } : {}),
-    };
+    const commitRes = await fetch(`${baseApi}/git/commits/${headCommitSha}`, { headers });
+    if (!commitRes.ok) {
+      throw new Error(`GitHub commit lookup failed (${commitRes.status})`);
+    }
+    const commitData = await commitRes.json();
+    const baseTreeSha = commitData?.tree?.sha;
+    if (!baseTreeSha) {
+      throw new Error('Could not resolve base Git tree');
+    }
 
-    const putRes = await fetch(apiUrl, {
-      method: 'PUT',
+    const createdBlobs = await mapWithConcurrency(
+      validFiles,
+      async (file) => {
+        const cleanPath = String(file.path).replace(/^\/+/, '');
+        const base64 =
+          typeof file.contentBase64 === 'string'
+            ? file.contentBase64
+            : Buffer.isBuffer(file.buffer)
+              ? file.buffer.toString('base64')
+              : Buffer.from(String(file.contentUtf8 || ''), 'utf8').toString('base64');
+
+        const blobRes = await fetch(`${baseApi}/git/blobs`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ content: base64, encoding: 'base64' }),
+        });
+        if (!blobRes.ok) {
+          const errText = await blobRes.text().catch(() => '');
+          throw new Error(errText || `GitHub blob upload failed (${blobRes.status})`);
+        }
+        const blobData = await blobRes.json();
+        return {
+          path: cleanPath,
+          mode: '100644',
+          type: 'blob',
+          sha: blobData.sha,
+        };
+      },
+      4
+    );
+
+    const treeRes = await fetch(`${baseApi}/git/trees`, {
+      method: 'POST',
       headers,
-      body: JSON.stringify(putBody),
+      body: JSON.stringify({
+        base_tree: baseTreeSha,
+        tree: createdBlobs,
+      }),
+    });
+    if (!treeRes.ok) {
+      const errText = await treeRes.text().catch(() => '');
+      throw new Error(errText || `GitHub tree update failed (${treeRes.status})`);
+    }
+    const treeData = await treeRes.json();
+
+    const newCommitRes = await fetch(`${baseApi}/git/commits`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        message,
+        tree: treeData.sha,
+        parents: [headCommitSha],
+      }),
+    });
+    if (!newCommitRes.ok) {
+      const errText = await newCommitRes.text().catch(() => '');
+      throw new Error(errText || `GitHub commit creation failed (${newCommitRes.status})`);
+    }
+    const newCommitData = await newCommitRes.json();
+
+    const updateRefRes = await fetch(`${baseApi}/git/refs/heads/${encodeURIComponent(gh.branch)}`, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({
+        sha: newCommitData.sha,
+        force: false,
+      }),
     });
 
-    if (!putRes.ok) {
-      const errText = await putRes.text().catch(() => '');
-      return {
-        attempted: true,
-        synced: false,
-        error: errText || `GitHub API returned ${putRes.status}`,
-      };
+    if (!updateRefRes.ok) {
+      const errText = await updateRefRes.text().catch(() => '');
+      const conflictErr = new Error(errText || `GitHub ref update failed (${updateRefRes.status})`);
+      conflictErr.status = updateRefRes.status;
+      throw conflictErr;
     }
 
-    return { attempted: true, synced: true };
+    return {
+      attempted: true,
+      synced: true,
+      repo: gh.repo,
+      branch: gh.branch,
+      commitSha: newCommitData.sha,
+      commitUrl: `https://github.com/${gh.repo}/commit/${newCommitData.sha}`,
+    };
+  };
+
+  try {
+    try {
+      return await attemptCommit();
+    } catch (firstErr) {
+      if (firstErr?.status === 422 || firstErr?.status === 409) {
+        return await attemptCommit();
+      }
+      throw firstErr;
+    }
   } catch (err) {
     return {
       attempted: true,
       synced: false,
+      repo: gh.repo,
+      branch: gh.branch,
       error: err?.message || 'GitHub sync failed',
     };
   }
+}
+
+async function fetchExistingPublicProjectPaths(gh) {
+  if (!gh?.configured) return new Set();
+  try {
+    const baseApi = `https://api.github.com/repos/${gh.repo}`;
+    const headers = buildGitHubHeaders(gh.token);
+    const treeRes = await fetch(
+      `${baseApi}/git/trees/${encodeURIComponent(gh.branch)}:public/projects`,
+      { headers }
+    );
+    if (!treeRes.ok) return new Set();
+    const data = await treeRes.json();
+    const paths = new Set();
+    for (const item of Array.isArray(data?.tree) ? data.tree : []) {
+      if (item?.type === 'blob' && item?.path) {
+        paths.add(`public/projects/${item.path}`);
+      }
+    }
+    return paths;
+  } catch {
+    return new Set();
+  }
+}
+
+async function fetchBinaryFromUrl(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const arrayBuf = await res.arrayBuffer();
+    return Buffer.from(arrayBuf);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function syncBlogsToGitHub(normalizedPayload, options = {}) {
+  const result = await commitFilesToGitHub({
+    ...options,
+    message: 'Update studio blogs via Admin Dashboard',
+    files: [
+      {
+        path: 'public/blogs.json',
+        contentUtf8: `${JSON.stringify(normalizedPayload, null, 2)}\n`,
+      },
+    ],
+  });
+  if (result.synced) {
+    void triggerVercelDeployHooks(options);
+  }
+  return result;
 }
 
 export async function handleBlogsRequest({ req, res, expectedPassword }) {
@@ -526,7 +746,10 @@ export async function handleBlogsRequest({ req, res, expectedPassword }) {
         res.end();
         return;
       }
-      sendJson(res, 200, result);
+      sendJson(res, 200, {
+        ...result,
+        githubConfigured: getGitHubConfig().configured,
+      });
       return;
     }
 
@@ -556,7 +779,10 @@ export async function handleBlogsRequest({ req, res, expectedPassword }) {
         posts: saved.posts,
         initialized: true,
         cloudConfigured: true,
+        githubConfigured: getGitHubConfig().configured,
         githubSynced: Boolean(githubResult?.synced),
+        githubCommitSha: githubResult?.commitSha || '',
+        githubCommitUrl: githubResult?.commitUrl || '',
       });
       return;
     }
@@ -567,7 +793,245 @@ export async function handleBlogsRequest({ req, res, expectedPassword }) {
   }
 }
 
-export async function handleCollectionRequest({ req, res, readFn, writeFn, expectedPassword }) {
+function extractProjectPublicPathname(urlStr = '') {
+  const val = String(urlStr || '').trim();
+  const match = val.match(/(?:^|\/)(projects\/[a-zA-Z0-9_.-]+)(?:\?.*)?$/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Resolves any inline data URLs into Blob uploads (when configured) and/or atomic GitHub commits,
+ * writes the updated collection manifest to Vercel Blob + GitHub + triggers Vercel Deploy Hooks.
+ */
+export async function syncProjectCollection({
+  kind = 'showcase',
+  rawProjects = [],
+  writeCloudFn,
+  localDiskSyncFn,
+  blobTokenOverride,
+  githubOptions = {},
+} = {}) {
+  const blobToken = getBlobToken(blobTokenOverride);
+  const gh = getGitHubConfig(githubOptions);
+  const manifestRelPath =
+    kind === 'showcase' ? 'public/showcase-projects.json' : 'public/latest-projects.json';
+  const commitMessage =
+    kind === 'showcase'
+      ? 'Update Our Latest Project portfolio via Admin Dashboard'
+      : 'Update studio project gallery via Admin Dashboard';
+
+  const previewMap = {};
+  const stagedBinaryMap = new Map(); // repoPath -> { buffer, publicUrl }
+  const remoteFetchCandidates = new Map(); // repoPath -> { fetchUrl, publicUrl }
+
+  const resolveImageEntry = async (rawImage, entryId, fallbackLabel) => {
+    const str = String(rawImage || '').trim();
+    if (!str) return null;
+
+    if (str.startsWith('data:')) {
+      const parsed = parseDataUrl(str);
+      const { pathname, contentType } = buildBlobPathname(entryId, parsed.contentType, fallbackLabel);
+      const publicUrl = `/${pathname}`;
+      const repoPath = `public/${pathname}`;
+      stagedBinaryMap.set(repoPath, { buffer: parsed.buffer, publicUrl });
+
+      if (blobToken) {
+        const uploaded = await uploadImageBufferToCloud({
+          id: entryId,
+          buffer: parsed.buffer,
+          contentType,
+          fileName: fallbackLabel,
+          tokenOverride: blobToken,
+        });
+        return { runtimeUrl: uploaded.url, diskUrl: publicUrl, repoPath };
+      }
+
+      previewMap[entryId] = str;
+      return { runtimeUrl: publicUrl, diskUrl: publicUrl, repoPath };
+    }
+
+    const extractedRel = extractProjectPublicPathname(str);
+    if (extractedRel && /^https?:\/\//i.test(str)) {
+      const publicUrl = `/${extractedRel}`;
+      const repoPath = `public/${extractedRel}`;
+      remoteFetchCandidates.set(repoPath, { fetchUrl: str, publicUrl });
+      return { runtimeUrl: str, diskUrl: publicUrl, repoPath };
+    }
+
+    return { runtimeUrl: str, diskUrl: str, repoPath: extractedRel ? `public/${extractedRel}` : null };
+  };
+
+  let runtimePrepared = [];
+  let diskPrepared = [];
+
+  if (kind === 'showcase') {
+    for (const proj of Array.isArray(rawProjects) ? rawProjects : []) {
+      if (!proj || !Array.isArray(proj.images) || proj.images.length === 0) continue;
+      const runtimeImages = [];
+      const diskImages = [];
+      for (const imgEntry of proj.images) {
+        const entryId = sanitizeId(imgEntry?.id || `sc-img-${Date.now()}`);
+        const resolved = await resolveImageEntry(imgEntry?.image, entryId, imgEntry?.label || proj.code);
+        if (!resolved) continue;
+        runtimeImages.push({
+          id: entryId,
+          image: resolved.runtimeUrl,
+          label: String(imgEntry?.label || '').trim(),
+        });
+        diskImages.push({
+          id: entryId,
+          image: resolved.diskUrl,
+          label: String(imgEntry?.label || '').trim(),
+        });
+      }
+      if (runtimeImages.length === 0) continue;
+      const meta = {
+        id: sanitizeId(proj.id || `sc-proj-${Date.now()}`),
+        code: String(proj.code || 'Project').trim(),
+        subtitle: String(proj.subtitle || 'Architecture & Interior Design').trim(),
+        location: String(proj.location || '').trim(),
+        size: String(proj.size || '').trim(),
+        projectType: String(proj.projectType || '').trim(),
+        category: String(proj.category || '').trim(),
+        scope: String(proj.scope || '').trim(),
+      };
+      runtimePrepared.push({ ...meta, images: runtimeImages });
+      diskPrepared.push({ ...meta, images: diskImages });
+    }
+    runtimePrepared = normalizeShowcaseList(runtimePrepared);
+    diskPrepared = normalizeShowcaseList(diskPrepared);
+  } else {
+    for (const item of Array.isArray(rawProjects) ? rawProjects : []) {
+      if (!item || !item.image || item.isSample) continue;
+      const entryId = sanitizeId(item.id || `proj-${Date.now()}`);
+      const resolved = await resolveImageEntry(item.image, entryId, item.title);
+      if (!resolved) continue;
+      runtimePrepared.push({
+        id: entryId,
+        title: String(item.title || 'Latest Project').trim(),
+        image: resolved.runtimeUrl,
+        isSample: false,
+      });
+      diskPrepared.push({
+        id: entryId,
+        title: String(item.title || 'Latest Project').trim(),
+        image: resolved.diskUrl,
+        isSample: false,
+      });
+    }
+    runtimePrepared = normalizeProjectsList(runtimePrepared);
+    diskPrepared = normalizeProjectsList(diskPrepared);
+  }
+
+  let savedCloudProjects = runtimePrepared;
+  if (blobToken && typeof writeCloudFn === 'function') {
+    const saved = await writeCloudFn(runtimePrepared, blobToken);
+    savedCloudProjects = saved.projects;
+  }
+
+  if (typeof localDiskSyncFn === 'function') {
+    await localDiskSyncFn({
+      diskProjects: diskPrepared,
+      stagedFiles: Array.from(stagedBinaryMap.entries()).map(([repoPath, val]) => ({
+        repoPath,
+        buffer: val.buffer,
+      })),
+    });
+  }
+
+  let githubResult = { attempted: false, synced: false, repo: gh.repo, branch: gh.branch };
+  let deployHooksResult = { configured: getDeployHookUrls(githubOptions).length > 0, triggeredCount: 0 };
+
+  if (gh.configured) {
+    const existingTreePaths = await fetchExistingPublicProjectPaths(gh);
+    const filesToCommit = [];
+
+    for (const [repoPath, entry] of stagedBinaryMap.entries()) {
+      filesToCommit.push({ path: repoPath, buffer: entry.buffer });
+    }
+
+    const missingRemoteEntries = Array.from(remoteFetchCandidates.entries()).filter(
+      ([repoPath]) => !stagedBinaryMap.has(repoPath) && !existingTreePaths.has(repoPath)
+    );
+
+    if (missingRemoteEntries.length > 0) {
+      await mapWithConcurrency(
+        missingRemoteEntries,
+        async ([repoPath, candidate]) => {
+          const buf = await fetchBinaryFromUrl(candidate.fetchUrl);
+          if (buf && buf.length > 0) {
+            filesToCommit.push({ path: repoPath, buffer: buf });
+            existingTreePaths.add(repoPath);
+          }
+        },
+        3
+      );
+    }
+
+    // Ensure any external Blob URL whose binary couldn't be staged keeps its working Blob URL in JSON
+    const safeDiskProjects =
+      kind === 'showcase'
+        ? diskPrepared.map((proj, pIdx) => ({
+            ...proj,
+            images: proj.images.map((img, iIdx) => {
+              const rel = extractProjectPublicPathname(img.image);
+              if (rel && !stagedBinaryMap.has(`public/${rel}`) && !existingTreePaths.has(`public/${rel}`)) {
+                return { ...img, image: runtimePrepared[pIdx]?.images?.[iIdx]?.image || img.image };
+              }
+              return img;
+            }),
+          }))
+        : diskPrepared.map((item, idx) => {
+            const rel = extractProjectPublicPathname(item.image);
+            if (rel && !stagedBinaryMap.has(`public/${rel}`) && !existingTreePaths.has(`public/${rel}`)) {
+              return { ...item, image: runtimePrepared[idx]?.image || item.image };
+            }
+            return item;
+          });
+
+    filesToCommit.push({
+      path: manifestRelPath,
+      contentUtf8: `${JSON.stringify(safeDiskProjects, null, 2)}\n`,
+    });
+
+    githubResult = await commitFilesToGitHub({
+      ...githubOptions,
+      message: commitMessage,
+      files: filesToCommit,
+    });
+
+    if (githubResult.synced) {
+      deployHooksResult = await triggerVercelDeployHooks(githubOptions);
+      void pingIndexNow([`${SITE_BASE_URL}/`]);
+    }
+  }
+
+  return {
+    projects: blobToken ? savedCloudProjects : diskPrepared,
+    previewMap,
+    initialized: true,
+    cloudConfigured: Boolean(blobToken),
+    githubConfigured: gh.configured,
+    githubSynced: Boolean(githubResult.synced),
+    githubRepo: gh.repo,
+    githubBranch: gh.branch,
+    githubCommitSha: githubResult.commitSha || '',
+    githubCommitUrl: githubResult.commitUrl || '',
+    githubError: githubResult.error || '',
+    deployHookConfigured: deployHooksResult.configured,
+    vercelDeployTriggered: Boolean(githubResult.synced) || deployHooksResult.triggeredCount > 0,
+    savedLocalOnly: !blobToken && !githubResult.synced && !localDiskSyncFn,
+  };
+}
+
+export async function handleCollectionRequest({
+  req,
+  res,
+  readFn,
+  writeFn,
+  kind = 'latest',
+  expectedPassword,
+}) {
   try {
     if (req.method === 'OPTIONS') {
       res.statusCode = 204;
@@ -582,7 +1046,11 @@ export async function handleCollectionRequest({ req, res, readFn, writeFn, expec
         res.end();
         return;
       }
-      sendJson(res, 200, result);
+      sendJson(res, 200, {
+        ...result,
+        githubConfigured: getGitHubConfig().configured,
+        deployHookConfigured: getDeployHookUrls().length > 0,
+      });
       return;
     }
 
@@ -598,12 +1066,12 @@ export async function handleCollectionRequest({ req, res, readFn, writeFn, expec
         return;
       }
 
-      const saved = await writeFn(body.projects);
-      sendJson(res, 200, {
-        projects: saved.projects,
-        initialized: true,
-        cloudConfigured: true,
+      const result = await syncProjectCollection({
+        kind,
+        rawProjects: body.projects,
+        writeCloudFn: writeFn,
       });
+      sendJson(res, 200, result);
       return;
     }
 
@@ -622,7 +1090,9 @@ export async function uploadImageBufferToCloud({
 }) {
   const token = getBlobToken(tokenOverride);
   if (!token) {
-    throw new Error('BLOB_READ_WRITE_TOKEN is not configured');
+    const err = new Error('BLOB_READ_WRITE_TOKEN is not configured');
+    err.code = 'BLOB_NOT_CONFIGURED';
+    throw err;
   }
   const { pathname, contentType: resolvedType } = buildBlobPathname(id, contentType, fileName);
   const blob = await put(pathname, buffer, {
@@ -636,6 +1106,49 @@ export async function uploadImageBufferToCloud({
   return { url: blob.url, pathname: blob.pathname, contentType: resolvedType };
 }
 
+export async function uploadImageBufferToCloudOrGitHub({
+  id,
+  buffer,
+  contentType,
+  fileName,
+  tokenOverride,
+  githubOptions = {},
+}) {
+  const token = getBlobToken(tokenOverride);
+  if (token) {
+    return uploadImageBufferToCloud({ id, buffer, contentType, fileName, tokenOverride: token });
+  }
+
+  const gh = getGitHubConfig(githubOptions);
+  if (!gh.configured) {
+    const err = new Error('BLOB_READ_WRITE_TOKEN is not configured');
+    err.code = 'BLOB_NOT_CONFIGURED';
+    throw err;
+  }
+
+  const { pathname, contentType: resolvedType } = buildBlobPathname(id, contentType, fileName);
+  const commitRes = await commitFilesToGitHub({
+    ...githubOptions,
+    message: `Upload project image ${pathname} via Admin Dashboard`,
+    files: [{ path: `public/${pathname}`, buffer }],
+  });
+
+  if (!commitRes.synced) {
+    throw new Error(commitRes.error || 'Failed to upload image to GitHub');
+  }
+
+  void triggerVercelDeployHooks(githubOptions);
+  return {
+    url: `/${pathname}`,
+    pathname,
+    contentType: resolvedType,
+    storage: 'github',
+    githubSynced: true,
+    githubCommitSha: commitRes.commitSha || '',
+    githubCommitUrl: commitRes.commitUrl || '',
+  };
+}
+
 export async function createClientImageUploadToken({
   id,
   contentType,
@@ -644,7 +1157,9 @@ export async function createClientImageUploadToken({
 }) {
   const token = getBlobToken(tokenOverride);
   if (!token) {
-    throw new Error('BLOB_READ_WRITE_TOKEN is not configured');
+    const err = new Error('BLOB_READ_WRITE_TOKEN is not configured');
+    err.code = 'BLOB_NOT_CONFIGURED';
+    throw err;
   }
   const { pathname, filename, contentType: resolvedType } = buildBlobPathname(id, contentType, fileName);
   const clientToken = await generateClientTokenFromReadWriteToken({

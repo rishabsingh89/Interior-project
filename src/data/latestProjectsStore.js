@@ -206,6 +206,8 @@ export async function fetchCloudProjectsState() {
       projects: list,
       initialized: Boolean(data?.initialized),
       cloudConfigured: Boolean(data?.cloudConfigured),
+      githubConfigured: Boolean(data?.githubConfigured),
+      deployHookConfigured: Boolean(data?.deployHookConfigured),
     };
   } catch {
     return { ok: false, projects: DEFAULT_LATEST_PROJECTS, initialized: false, cloudConfigured: false };
@@ -363,7 +365,23 @@ export async function loadLatestProjects() {
   return DEFAULT_LATEST_PROJECTS;
 }
 
-export async function uploadProjectFile({ fileOrDataUrl, id, password, fileName = '' }) {
+async function blobToDataUrl(blob) {
+  if (typeof blob === 'string') return blob;
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Unable to read image blob.'));
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function uploadProjectFile({
+  fileOrDataUrl,
+  id,
+  password,
+  fileName = '',
+  allowDeferredDataUrl = false,
+}) {
   const adminPassword = password || getStoredAdminPassword();
   const blob = await resolveUploadBlob(fileOrDataUrl);
   const contentType = blob.type || 'image/jpeg';
@@ -413,6 +431,16 @@ export async function uploadProjectFile({ fileOrDataUrl, id, password, fileName 
     return uploaded.url;
   }
 
+  const tokenErrorPayload = await tokenRes.json().catch(() => null);
+  const isBlobMissing =
+    tokenRes.status === 503 || tokenErrorPayload?.code === 'BLOB_NOT_CONFIGURED';
+
+  if (allowDeferredDataUrl && isBlobMissing && blob.size <= 2.4 * 1024 * 1024) {
+    return typeof fileOrDataUrl === 'string' && fileOrDataUrl.startsWith('data:')
+      ? fileOrDataUrl
+      : blobToDataUrl(blob);
+  }
+
   if (blob.size <= 3.5 * 1024 * 1024) {
     const fallbackRes = await fetch('/api/upload-image', {
       method: 'POST',
@@ -431,15 +459,28 @@ export async function uploadProjectFile({ fileOrDataUrl, id, password, fileName 
       const data = await fallbackRes.json();
       if (data?.url) return data.url;
     }
+    const fallbackErr = await fallbackRes.json().catch(() => null);
+    if (fallbackErr?.code === 'BLOB_NOT_CONFIGURED' && allowDeferredDataUrl) {
+      return typeof fileOrDataUrl === 'string' && fileOrDataUrl.startsWith('data:')
+        ? fileOrDataUrl
+        : blobToDataUrl(blob);
+    }
+    if (fallbackErr?.error) {
+      throw new Error(fallbackErr.error);
+    }
   }
 
-  const errorPayload = await tokenRes.json().catch(() => null);
-  throw new Error(errorPayload?.error || 'Cloud image upload failed. Please try again.');
+  throw new Error(tokenErrorPayload?.error || 'Cloud image upload failed. Please try again.');
 }
 
 export async function saveCloudProjects(projects, password) {
   const adminPassword = password || getStoredAdminPassword();
   const list = Array.isArray(projects) ? projects : [];
+  const inlineDataBytes = list.reduce(
+    (sum, item) => sum + (String(item?.image || '').startsWith('data:') ? item.image.length : 0),
+    0
+  );
+  const allowDeferredDataUrl = inlineDataBytes <= 2.8 * 1024 * 1024;
   const prepared = [];
 
   for (const item of list) {
@@ -450,6 +491,7 @@ export async function saveCloudProjects(projects, password) {
         id: item.id,
         password: adminPassword,
         fileName: item.title,
+        allowDeferredDataUrl,
       });
       prepared.push({ id: item.id, title: item.title, image: uploadedUrl, isSample: false });
     } else {
@@ -480,7 +522,15 @@ export async function saveCloudProjects(projects, password) {
   await saveLatestProjects(savedProjects, true);
   return {
     projects: savedProjects,
+    previewMap: data?.previewMap || {},
     cloudConfigured: Boolean(data?.cloudConfigured),
+    githubConfigured: Boolean(data?.githubConfigured),
+    githubSynced: Boolean(data?.githubSynced),
+    githubCommitSha: data?.githubCommitSha || '',
+    githubCommitUrl: data?.githubCommitUrl || '',
+    githubError: data?.githubError || '',
+    vercelDeployTriggered: Boolean(data?.vercelDeployTriggered),
+    savedLocalOnly: Boolean(data?.savedLocalOnly),
   };
 }
 

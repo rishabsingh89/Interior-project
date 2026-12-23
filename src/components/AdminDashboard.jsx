@@ -241,15 +241,24 @@ export default function AdminDashboard({
         });
       }
 
-      setStatusMessage('Saving updated gallery to Vercel live website...');
+      setStatusMessage('Saving updated gallery to GitHub & Vercel...');
       const nextList = [...uploadedUnique, ...existingUnique];
-      await onUpdateProjects(nextList, activePassword);
+      const saveResult = await onUpdateProjects(nextList, activePassword);
       setCloudStatus('synced');
-      setStatusMessage(
-        `Uploaded ${uploadedUnique.length} unique ${uploadedUnique.length === 1 ? 'image' : 'images'}` +
-          (skippedCount > 0 ? ` (skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'})` : '') +
-          ' to cloud — live on Vercel now.'
-      );
+      if (saveResult?.githubSynced) {
+        const shortSha = saveResult.githubCommitSha ? ` (${saveResult.githubCommitSha.slice(0, 7)})` : '';
+        setStatusMessage(
+          `Uploaded ${uploadedUnique.length} unique ${uploadedUnique.length === 1 ? 'image' : 'images'}` +
+            (skippedCount > 0 ? ` (skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'})` : '') +
+            ` — pushed to GitHub${shortSha} & hosting on Vercel now.`
+        );
+      } else {
+        setStatusMessage(
+          `Uploaded ${uploadedUnique.length} unique ${uploadedUnique.length === 1 ? 'image' : 'images'}` +
+            (skippedCount > 0 ? ` (skipped ${skippedCount} duplicate${skippedCount === 1 ? '' : 's'})` : '') +
+            ' — live on website now.'
+        );
+      }
     } catch (err) {
       handleApiError(err, 'Some images failed to upload to cloud storage. Please try again.');
     } finally {

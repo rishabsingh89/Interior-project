@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { getShowcasePreviewFallback } from '../data/showcaseProjectsStore';
 
 const WHATSAPP_NUMBER = '918690020072';
 const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
@@ -195,6 +196,12 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
           alt={`${projectTitle} — ${photo.label || detailScope}`}
           className="ps-frame-img"
           decoding="async"
+          onError={(e) => {
+            const fb = getShowcasePreviewFallback(photo.id);
+            if (fb && e.currentTarget.src !== fb) {
+              e.currentTarget.src = fb;
+            }
+          }}
         />
       </div>
     );
@@ -335,6 +342,12 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                             src={item.image}
                             alt={item.label || `${projectTitle} view ${idx + 1}`}
                             decoding="async"
+                            onError={(e) => {
+                              const fb = getShowcasePreviewFallback(item.id);
+                              if (fb && e.currentTarget.src !== fb) {
+                                e.currentTarget.src = fb;
+                              }
+                            }}
                           />
                         </div>
                         {item.label && <div className="ps-thumb-label">{item.label}</div>}

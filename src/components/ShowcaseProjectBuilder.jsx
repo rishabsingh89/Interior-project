@@ -3,13 +3,15 @@ import {
   deduplicateProjects,
   getStoredAdminPassword,
   readImageFileExact,
-  uploadProjectFile,
 } from '../data/latestProjectsStore';
 import {
   QUICK_ROOM_LABELS,
   deriveRoomLabel,
   extractImagesFromClipboardData,
+  fetchCloudShowcaseState,
+  getShowcasePreviewFallback,
   readImagesFromNavigatorClipboard,
+  rememberShowcasePreviewFallback,
 } from '../data/showcaseProjectsStore';
 import ProjectShowcase from './ProjectShowcase';
 
@@ -128,6 +130,15 @@ export default function ShowcaseProjectBuilder({
   const [isSaving, setIsSaving] = useState(false);
   const [showLibraryPicker, setShowLibraryPicker] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const [pipelineInfo, setPipelineInfo] = useState({
+    checked: false,
+    cloudConfigured: false,
+    githubConfigured: false,
+    deployHookConfigured: false,
+    lastCommitSha: '',
+    lastCommitUrl: '',
+  });
 
   // Inline quick-edit state for any published project card
   const [inlineEditId, setInlineEditId] = useState(null);
@@ -145,11 +156,240 @@ export default function ShowcaseProjectBuilder({
   const fileInputRef = useRef(null);
   const rawFileMapRef = useRef(new Map());
 
+  const showcaseProjectsRef = useRef(showcaseProjects);
+  showcaseProjectsRef.current = showcaseProjects;
+  const editingIdRef = useRef(editingId);
+  editingIdRef.current = editingId;
+  const bringEditToFirstRef = useRef(bringEditToFirst);
+  bringEditToFirstRef.current = bringEditToFirst;
+  const draftImagesRef = useRef(draftImages);
+  draftImagesRef.current = draftImages;
+  const metaRef = useRef({
+    code: projectCode,
+    subtitle: projectSubtitle,
+    location: projectLocation,
+    size: projectSize,
+    projectType,
+    category: projectCategory,
+    scope: projectScope,
+  });
+  metaRef.current = {
+    code: projectCode,
+    subtitle: projectSubtitle,
+    location: projectLocation,
+    size: projectSize,
+    projectType,
+    category: projectCategory,
+    scope: projectScope,
+  };
+
+  const editSeqRef = useRef(0);
+  const isSavingRef = useRef(false);
+  const pendingSaveReasonRef = useRef(null);
+  const autoSaveTimerRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchCloudShowcaseState().then((state) => {
+      if (!active) return;
+      setPipelineInfo((prev) => ({
+        ...prev,
+        checked: true,
+        cloudConfigured: Boolean(state.cloudConfigured),
+        githubConfigured: Boolean(state.githubConfigured),
+        deployHookConfigured: Boolean(state.deployHookConfigured),
+      }));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!editingId && draftImages.length === 0) {
       setProjectCode(getNextProjectCode(showcaseProjects));
     }
   }, [showcaseProjects, editingId, draftImages.length]);
+
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const recordPipelineResult = useCallback((saveResult) => {
+    if (!saveResult) return;
+    setPipelineInfo((prev) => ({
+      ...prev,
+      checked: true,
+      cloudConfigured: Boolean(saveResult.cloudConfigured),
+      githubConfigured: Boolean(saveResult.githubConfigured),
+      lastCommitSha: saveResult.githubCommitSha || prev.lastCommitSha,
+      lastCommitUrl: saveResult.githubCommitUrl || prev.lastCommitUrl,
+    }));
+  }, []);
+
+  const persistDraftNow = useCallback(
+    async (reason = 'image') => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+
+      const snapshotImages = draftImagesRef.current;
+      if (!Array.isArray(snapshotImages) || snapshotImages.length === 0) {
+        return null;
+      }
+
+      if (isSavingRef.current) {
+        pendingSaveReasonRef.current = reason;
+        return null;
+      }
+
+      const targetSeq = editSeqRef.current;
+      const targetId = editingIdRef.current || `sc-proj-${Date.now()}`;
+      if (!editingIdRef.current) {
+        editingIdRef.current = targetId;
+        setEditingId(targetId);
+      }
+
+      const snapMeta = { ...metaRef.current };
+      const forceFirst = Boolean(bringEditToFirstRef.current);
+      const activePassword = getStoredAdminPassword() || passwordFallback;
+
+      snapshotImages.forEach((img) => {
+        if (img?.id && String(img?.image || '').startsWith('data:')) {
+          rememberShowcasePreviewFallback(img.id, img.image);
+        }
+      });
+
+      const projectPayload = {
+        id: targetId,
+        code: String(snapMeta.code || getNextProjectCode(showcaseProjectsRef.current)).trim(),
+        subtitle: String(snapMeta.subtitle || 'Architecture & Interior Design').trim(),
+        location: String(snapMeta.location || '').trim(),
+        size: String(snapMeta.size || '').trim(),
+        projectType: String(snapMeta.projectType || '').trim(),
+        category: String(snapMeta.category || '').trim(),
+        scope: String(snapMeta.scope || '').trim(),
+        images: snapshotImages.map((entry) => ({
+          id: entry.id,
+          image: entry.image,
+          label: String(entry.label || '').trim(),
+        })),
+      };
+
+      const existingList = Array.isArray(showcaseProjectsRef.current) ? showcaseProjectsRef.current : [];
+      const alreadyPublished = existingList.some((p) => p.id === targetId);
+      let nextList;
+      if (!alreadyPublished) {
+        nextList = [projectPayload, ...existingList];
+      } else if (forceFirst) {
+        const others = existingList.filter((p) => p.id !== targetId);
+        nextList = [projectPayload, ...others];
+      } else {
+        nextList = existingList.map((p) => (p.id === targetId ? projectPayload : p));
+      }
+
+      isSavingRef.current = true;
+      setIsSaving(true);
+      setStatusMessage(
+        reason === 'image'
+          ? `Uploading photo(s) for "${projectPayload.code}" directly to GitHub & Vercel...`
+          : reason === 'details'
+            ? `Auto-syncing "${projectPayload.code}" details to GitHub & Vercel...`
+            : `Publishing "${projectPayload.code}" to GitHub & Vercel...`
+      );
+
+      try {
+        const saveResult = await onSaveShowcaseProjects(nextList, activePassword);
+        const savedList = Array.isArray(saveResult?.projects) ? saveResult.projects : nextList;
+        const savedProj = savedList.find((p) => p.id === targetId);
+
+        recordPipelineResult(saveResult);
+
+        if (savedProj && Array.isArray(savedProj.images)) {
+          const urlById = new Map(savedProj.images.map((img) => [img.id, img.image]));
+          if (editSeqRef.current === targetSeq) {
+            draftImagesRef.current = savedProj.images;
+            setDraftImages(savedProj.images);
+            setDirty(false);
+          } else {
+            // Preserve newer concurrent edits/photos while applying resolved server URLs
+            setDraftImages((prev) => {
+              const merged = prev.map((item) => {
+                const resolved = urlById.get(item.id);
+                if (resolved && String(item.image || '').startsWith('data:')) {
+                  return { ...item, image: resolved };
+                }
+                return item;
+              });
+              draftImagesRef.current = merged;
+              return merged;
+            });
+          }
+        } else if (editSeqRef.current === targetSeq) {
+          setDirty(false);
+        }
+
+        if (saveResult?.githubSynced) {
+          const shortSha = saveResult.githubCommitSha ? ` (commit ${saveResult.githubCommitSha.slice(0, 7)})` : '';
+          setStatusMessage(
+            `"${projectPayload.code}" automatically pushed to GitHub${shortSha} & Vercel build triggered — hosting live!`
+          );
+        } else if (saveResult?.cloudConfigured) {
+          setStatusMessage(
+            `"${projectPayload.code}" uploaded & LIVE on Vercel Cloud!${
+              saveResult.githubError
+                ? ` (GitHub sync notice: ${saveResult.githubError})`
+                : ' To also commit files directly to GitHub & trigger full Vercel rebuilds, add GITHUB_TOKEN in Vercel Env.'
+            }`
+          );
+        } else if (saveResult?.savedLocalOnly) {
+          setStatusMessage(
+            `"${projectPayload.code}" saved in this browser preview only — add GITHUB_TOKEN (and optionally BLOB_READ_WRITE_TOKEN) in Vercel project "efive-studio-interior" so every photo auto-pushes to GitHub & hosts live on Vercel.`
+          );
+        } else {
+          setStatusMessage(`"${projectPayload.code}" synced & live now!`);
+        }
+
+        return saveResult;
+      } catch (err) {
+        if (err?.message === 'ADMIN_UNAUTHORIZED') {
+          onAuthError();
+        } else {
+          setStatusMessage(err?.message || 'Failed to sync project. Please try again.');
+        }
+        return null;
+      } finally {
+        isSavingRef.current = false;
+        setIsSaving(false);
+        const queuedReason = pendingSaveReasonRef.current;
+        pendingSaveReasonRef.current = null;
+        if (queuedReason) {
+          void persistDraftNow(queuedReason);
+        }
+      }
+    },
+    [onSaveShowcaseProjects, onAuthError, passwordFallback, recordPipelineResult]
+  );
+
+  const scheduleAutoSave = useCallback(
+    (delayMs = 1400, reason = 'details') => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+      autoSaveTimerRef.current = setTimeout(() => {
+        autoSaveTimerRef.current = null;
+        if (draftImagesRef.current.length > 0) {
+          void persistDraftNow(reason);
+        }
+      }, delayMs);
+    },
+    [persistDraftNow]
+  );
 
   const addCandidateFiles = useCallback(
     async (fileList) => {
@@ -159,7 +399,8 @@ export default function ShowcaseProjectBuilder({
         return;
       }
 
-      setStatusMessage(`Optimizing & preparing ${files.length} image(s)...`);
+      const baseDraft = [...draftImagesRef.current];
+      setStatusMessage(`Optimizing ${files.length} image(s) for auto-upload...`);
       try {
         const candidates = [];
         for (let i = 0; i < files.length; i += 1) {
@@ -167,39 +408,46 @@ export default function ShowcaseProjectBuilder({
           const dataUrl = await readImageFileExact(optimizedFile);
           const id = `sc-img-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`;
           rawFileMapRef.current.set(id, optimizedFile);
+          rememberShowcasePreviewFallback(id, dataUrl);
           candidates.push({
             id,
             image: dataUrl,
-            label: deriveRoomLabel(files[i].name, draftImages.length + i),
+            label: deriveRoomLabel(files[i].name, baseDraft.length + i),
           });
         }
 
-        const merged = [...draftImages, ...candidates];
+        const merged = [...baseDraft, ...candidates];
         const { uniqueProjects } = await deduplicateProjects(merged);
-        const existingIds = new Set(draftImages.map((img) => img.id));
+        const existingIds = new Set(baseDraft.map((img) => img.id));
         const keptNew = uniqueProjects.filter((img) => !existingIds.has(img.id));
         const nextDraft = [
-          ...draftImages,
+          ...baseDraft,
           ...keptNew.map((img) => ({
             id: img.id,
             image: img.image,
             label:
               candidates.find((c) => c.id === img.id)?.label ||
-              `View ${String(draftImages.length + 1).padStart(2, '0')}`,
+              `View ${String(baseDraft.length + 1).padStart(2, '0')}`,
           })),
         ];
 
+        if (keptNew.length === 0) {
+          setStatusMessage('All selected photos are already in this project (duplicates skipped).');
+          return;
+        }
+
+        editSeqRef.current += 1;
+        setDirty(true);
+        draftImagesRef.current = nextDraft;
         setDraftImages(nextDraft);
-        setStatusMessage(
-          keptNew.length > 0
-            ? `Added ${keptNew.length} photo(s) to draft. Photo #1 is the first cover — click "Make Big Hero ★" on any photo to change it.`
-            : 'All pasted/selected photos are already in this project.'
-        );
+
+        // Auto-upload & push immediately as soon as image is selected
+        await persistDraftNow('image');
       } catch {
         setStatusMessage('Could not read one or more image files. Please try again.');
       }
     },
-    [draftImages]
+    [persistDraftNow]
   );
 
   useEffect(() => {
@@ -233,147 +481,136 @@ export default function ShowcaseProjectBuilder({
 
   const handleAddFromLibrary = (libItem) => {
     if (!libItem?.image) return;
-    if (draftImages.some((d) => d.image === libItem.image)) {
-      setStatusMessage('This photo is already added to the current project draft.');
+    if (draftImagesRef.current.some((d) => d.image === libItem.image)) {
+      setStatusMessage('This photo is already added to the current project.');
       return;
     }
     const id = `sc-lib-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setDraftImages((prev) => [
-      ...prev,
+    const nextDraft = [
+      ...draftImagesRef.current,
       {
         id,
         image: libItem.image,
-        label: prev.length === 0 ? 'Main View' : libItem.title || `View ${String(prev.length + 1).padStart(2, '0')}`,
+        label:
+          draftImagesRef.current.length === 0
+            ? 'Main View'
+            : libItem.title || `View ${String(draftImagesRef.current.length + 1).padStart(2, '0')}`,
       },
-    ]);
+    ];
+    editSeqRef.current += 1;
+    setDirty(true);
+    draftImagesRef.current = nextDraft;
+    setDraftImages(nextDraft);
+    void persistDraftNow('image');
   };
 
   const handleMakeHero = (index) => {
-    if (index <= 0 || index >= draftImages.length) return;
-    setDraftImages((prev) => {
-      const copy = [...prev];
-      const [picked] = copy.splice(index, 1);
-      return [picked, ...copy];
-    });
+    const curr = draftImagesRef.current;
+    if (index <= 0 || index >= curr.length) return;
+    const copy = [...curr];
+    const [picked] = copy.splice(index, 1);
+    const nextDraft = [picked, ...copy];
+    editSeqRef.current += 1;
+    setDirty(true);
+    draftImagesRef.current = nextDraft;
+    setDraftImages(nextDraft);
+    void persistDraftNow('order');
   };
 
   const handleMoveDraft = (index, delta) => {
+    const curr = draftImagesRef.current;
     const target = index + delta;
-    if (target < 0 || target >= draftImages.length) return;
-    setDraftImages((prev) => {
-      const copy = [...prev];
-      const [moved] = copy.splice(index, 1);
-      copy.splice(target, 0, moved);
-      return copy;
-    });
+    if (target < 0 || target >= curr.length) return;
+    const copy = [...curr];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(target, 0, moved);
+    editSeqRef.current += 1;
+    setDirty(true);
+    draftImagesRef.current = copy;
+    setDraftImages(copy);
+    void persistDraftNow('order');
   };
 
   const handleLabelChange = (id, label) => {
-    setDraftImages((prev) => prev.map((item) => (item.id === id ? { ...item, label } : item)));
+    editSeqRef.current += 1;
+    setDirty(true);
+    const nextDraft = draftImagesRef.current.map((item) => (item.id === id ? { ...item, label } : item));
+    draftImagesRef.current = nextDraft;
+    setDraftImages(nextDraft);
+    scheduleAutoSave(1400, 'details');
   };
 
   const handleRemoveDraft = (id) => {
     rawFileMapRef.current.delete(id);
-    setDraftImages((prev) => prev.filter((item) => item.id !== id));
+    const nextDraft = draftImagesRef.current.filter((item) => item.id !== id);
+    editSeqRef.current += 1;
+    draftImagesRef.current = nextDraft;
+    setDraftImages(nextDraft);
+    if (nextDraft.length > 0) {
+      setDirty(true);
+      void persistDraftNow('order');
+    } else {
+      setDirty(false);
+    }
+  };
+
+  const updateMetaField = (setter, key, value) => {
+    setter(value);
+    metaRef.current = { ...metaRef.current, [key]: value };
+    if (draftImagesRef.current.length > 0) {
+      editSeqRef.current += 1;
+      setDirty(true);
+      scheduleAutoSave(1400, 'details');
+    }
   };
 
   const resetForm = (nextList) => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
     setEditingId(null);
+    editingIdRef.current = null;
     setBringEditToFirst(true);
-    setProjectCode(getNextProjectCode(nextList));
+    bringEditToFirstRef.current = true;
+    const nextCode = getNextProjectCode(nextList);
+    setProjectCode(nextCode);
     setProjectSubtitle('Architecture & Interior Design');
     setProjectLocation('Gurgaon, Delhi NCR');
     setProjectSize('');
     setProjectType('Villa');
     setProjectCategory('Residential');
     setProjectScope('Design + Execution');
+    metaRef.current = {
+      code: nextCode,
+      subtitle: 'Architecture & Interior Design',
+      location: 'Gurgaon, Delhi NCR',
+      size: '',
+      projectType: 'Villa',
+      category: 'Residential',
+      scope: 'Design + Execution',
+    };
+    draftImagesRef.current = [];
     setDraftImages([]);
+    setDirty(false);
     rawFileMapRef.current.clear();
   };
 
   const handlePublishProject = async (e) => {
     e.preventDefault();
-    if (draftImages.length === 0) {
-      setStatusMessage('Please add or paste at least 1 photo for this project before publishing.');
+    if (draftImagesRef.current.length === 0) {
+      setStatusMessage('Please select or paste at least 1 photo — it will auto-push to GitHub & Vercel right away.');
       return;
     }
-
-    const activePassword = getStoredAdminPassword() || passwordFallback;
-    setIsSaving(true);
-    try {
-      const uploadedImages = [];
-      for (let i = 0; i < draftImages.length; i += 1) {
-        const entry = draftImages[i];
-        let imageUrl = entry.image;
-        if (imageUrl.startsWith('data:')) {
-          const rawFile = rawFileMapRef.current.get(entry.id);
-          setStatusMessage(`Uploading photo ${i + 1} of ${draftImages.length} to Vercel Cloud...`);
-          imageUrl = await uploadProjectFile({
-            fileOrDataUrl: rawFile || imageUrl,
-            id: entry.id,
-            password: activePassword,
-            fileName: rawFile?.name || `${entry.label || entry.id}.webp`,
-          });
-        }
-        uploadedImages.push({
-          id: entry.id,
-          image: imageUrl,
-          label: String(entry.label || '').trim(),
-        });
-      }
-
-      const projectPayload = {
-        id: editingId || `sc-proj-${Date.now()}`,
-        code: String(projectCode || nextDefaultCode).trim(),
-        subtitle: String(projectSubtitle || 'Interior Design').trim(),
-        location: String(projectLocation || '').trim(),
-        size: String(projectSize || '').trim(),
-        projectType: String(projectType || '').trim(),
-        category: String(projectCategory || '').trim(),
-        scope: String(projectScope || '').trim(),
-        images: uploadedImages,
-      };
-
-      let nextList;
-      if (editingId) {
-        const others = showcaseProjects.filter((p) => p.id !== editingId);
-        nextList = bringEditToFirst
-          ? [projectPayload, ...others]
-          : showcaseProjects.map((p) => (p.id === editingId ? projectPayload : p));
-      } else {
-        // Always insert newly added projects at Position #1, shifting earlier ones back
-        nextList = [projectPayload, ...showcaseProjects];
-      }
-
-      setStatusMessage('Publishing project portfolio to live website...');
-      const saveResult = await onSaveShowcaseProjects(nextList, activePassword);
-      if (saveResult?.savedLocalOnly) {
-        setStatusMessage(
-          `${projectPayload.code} updated on this browser! Note: to sync admin edits across all visitors on www.efivestudio.in, add BLOB_READ_WRITE_TOKEN in Vercel project "efive-studio-interior".`
-        );
-      } else {
-        setStatusMessage(
-          editingId
-            ? `Updated "${projectPayload.code}" details & gallery live.`
-            : `${projectPayload.code} is now live at Position #1 (shown first on website). Earlier projects shifted back automatically.`
-        );
-      }
-      resetForm(nextList);
-    } catch (err) {
-      if (err?.message === 'ADMIN_UNAUTHORIZED') {
-        onAuthError();
-      } else {
-        setStatusMessage(err?.message || 'Failed to publish project. Please try again.');
-      }
-    } finally {
-      setIsSaving(false);
-    }
+    await persistDraftNow('manual');
   };
 
   const handleEditSaved = (project) => {
     setInlineEditId(null);
     setEditingId(project.id);
+    editingIdRef.current = project.id;
     setBringEditToFirst(false);
+    bringEditToFirstRef.current = false;
     setProjectCode(project.code || 'Project');
     setProjectSubtitle(project.subtitle || 'Interior Design');
     setProjectLocation(project.location || '');
@@ -381,9 +618,21 @@ export default function ShowcaseProjectBuilder({
     setProjectType(project.projectType || '');
     setProjectCategory(project.category || '');
     setProjectScope(project.scope || '');
-    setDraftImages((project.images || []).map((img) => ({ ...img })));
+    metaRef.current = {
+      code: project.code || 'Project',
+      subtitle: project.subtitle || 'Interior Design',
+      location: project.location || '',
+      size: project.size || '',
+      projectType: project.projectType || '',
+      category: project.category || '',
+      scope: project.scope || '',
+    };
+    const clonedImages = (project.images || []).map((img) => ({ ...img }));
+    draftImagesRef.current = clonedImages;
+    setDraftImages(clonedImages);
+    setDirty(false);
     rawFileMapRef.current.clear();
-    setStatusMessage(`Loaded "${project.code}" into editor. Update Project Details, edit labels, or swap photos.`);
+    setStatusMessage(`Loaded "${project.code}" into editor. Any image you add or edit syncs directly to GitHub & Vercel.`);
     window.scrollTo({ top: 180, behavior: 'smooth' });
   };
 
@@ -420,10 +669,13 @@ export default function ShowcaseProjectBuilder({
       );
       const saveResult = await onSaveShowcaseProjects(nextList, getStoredAdminPassword() || passwordFallback);
       setInlineEditId(null);
+      recordPipelineResult(saveResult);
       setStatusMessage(
-        saveResult?.savedLocalOnly
-          ? `Saved Project Details for "${inlineDraft.code || 'Project'}" on this browser! Add BLOB_READ_WRITE_TOKEN to Vercel "efive-studio-interior" to publish across all devices.`
-          : `Saved Project Details for "${inlineDraft.code || 'Project'}".`
+        saveResult?.githubSynced
+          ? `Saved "${inlineDraft.code || 'Project'}" details & pushed to GitHub — Vercel deploy triggered!`
+          : saveResult?.savedLocalOnly
+            ? `Saved Project Details for "${inlineDraft.code || 'Project'}" on this browser only — add GITHUB_TOKEN / BLOB_READ_WRITE_TOKEN to Vercel "efive-studio-interior".`
+            : `Saved Project Details for "${inlineDraft.code || 'Project'}".`
       );
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') {
@@ -442,8 +694,13 @@ export default function ShowcaseProjectBuilder({
     const [picked] = copy.splice(index, 1);
     const reordered = [picked, ...copy];
     try {
-      await onSaveShowcaseProjects(reordered, getStoredAdminPassword() || passwordFallback);
-      setStatusMessage(`Moved "${picked.code}" to Position #1 — it now appears first on the live website.`);
+      const saveResult = await onSaveShowcaseProjects(reordered, getStoredAdminPassword() || passwordFallback);
+      recordPipelineResult(saveResult);
+      setStatusMessage(
+        saveResult?.githubSynced
+          ? `Moved "${picked.code}" to Position #1 & pushed to GitHub — Vercel build triggered!`
+          : `Moved "${picked.code}" to Position #1 — it now appears first on the live website.`
+      );
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') {
         onAuthError();
@@ -460,8 +717,13 @@ export default function ShowcaseProjectBuilder({
     const [moved] = copy.splice(index, 1);
     copy.splice(target, 0, moved);
     try {
-      await onSaveShowcaseProjects(copy, getStoredAdminPassword() || passwordFallback);
-      setStatusMessage('Updated project display order live.');
+      const saveResult = await onSaveShowcaseProjects(copy, getStoredAdminPassword() || passwordFallback);
+      recordPipelineResult(saveResult);
+      setStatusMessage(
+        saveResult?.githubSynced
+          ? 'Updated project display order & pushed to GitHub — Vercel deploy triggered!'
+          : 'Updated project display order live.'
+      );
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') {
         onAuthError();
@@ -474,14 +736,19 @@ export default function ShowcaseProjectBuilder({
   const handleDeleteSaved = async (id, code) => {
     const next = showcaseProjects.filter((p) => p.id !== id);
     try {
-      await onSaveShowcaseProjects(next, getStoredAdminPassword() || passwordFallback);
+      const saveResult = await onSaveShowcaseProjects(next, getStoredAdminPassword() || passwordFallback);
+      recordPipelineResult(saveResult);
       if (editingId === id) {
         resetForm(next);
       }
       if (inlineEditId === id) {
         setInlineEditId(null);
       }
-      setStatusMessage(`Removed "${code}" from Our Latest Project.`);
+      setStatusMessage(
+        saveResult?.githubSynced
+          ? `Removed "${code}" & pushed to GitHub — Vercel deploy triggered!`
+          : `Removed "${code}" from Our Latest Project.`
+      );
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') {
         onAuthError();
@@ -509,6 +776,39 @@ export default function ShowcaseProjectBuilder({
   return (
     <div>
       <form className="admin-upload-panel" onSubmit={handlePublishProject}>
+        {pipelineInfo.checked && (
+          <div className="admin-sync-pipeline" role="status" aria-live="polite">
+            <span className={`admin-sync-pill ${pipelineInfo.cloudConfigured ? 'is-ok' : 'is-warn'}`}>
+              <i className={`fa ${pipelineInfo.cloudConfigured ? 'fa-check-circle' : 'fa-info-circle'}`} />
+              Vercel Cloud: {pipelineInfo.cloudConfigured ? 'Connected' : 'GitHub Fallback Mode'}
+            </span>
+            <span className={`admin-sync-pill ${pipelineInfo.githubConfigured ? 'is-ok' : 'is-warn'}`}>
+              <i className={`fa ${pipelineInfo.githubConfigured ? 'fa-code-branch' : 'fa-exclamation-triangle'}`} />
+              GitHub Auto-Push:{' '}
+              {pipelineInfo.githubConfigured ? 'Connected (main)' : 'Add GITHUB_TOKEN in Vercel Env'}
+            </span>
+            <span className={`admin-sync-pill ${pipelineInfo.githubConfigured || pipelineInfo.cloudConfigured ? 'is-ok' : 'is-warn'}`}>
+              <i className="fa fa-rocket" />
+              Vercel Auto-Host:{' '}
+              {pipelineInfo.githubConfigured
+                ? 'Auto-Deploy on Image Select'
+                : pipelineInfo.cloudConfigured
+                  ? 'Instant Blob Hosting Active'
+                  : 'Local Browser Only'}
+            </span>
+            {pipelineInfo.lastCommitUrl && (
+              <a
+                href={pipelineInfo.lastCommitUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="admin-sync-commit-link"
+              >
+                <i className="fab fa-github" /> Commit {pipelineInfo.lastCommitSha.slice(0, 7)}
+              </a>
+            )}
+          </div>
+        )}
+
         <div className="admin-builder-meta admin-builder-meta--details">
           <div className="admin-builder-field">
             <label htmlFor="scProjectCode">Project Title</label>
@@ -516,7 +816,7 @@ export default function ShowcaseProjectBuilder({
               id="scProjectCode"
               type="text"
               value={projectCode}
-              onChange={(e) => setProjectCode(e.target.value)}
+              onChange={(e) => updateMetaField(setProjectCode, 'code', e.target.value)}
               placeholder="e.g. Orchard House / Project 01"
               required
             />
@@ -527,7 +827,7 @@ export default function ShowcaseProjectBuilder({
               id="scProjectSubtitle"
               type="text"
               value={projectSubtitle}
-              onChange={(e) => setProjectSubtitle(e.target.value)}
+              onChange={(e) => updateMetaField(setProjectSubtitle, 'subtitle', e.target.value)}
               placeholder="Architecture & Interior Design"
               list="sc-subtitle-list"
             />
@@ -538,7 +838,7 @@ export default function ShowcaseProjectBuilder({
               id="scProjectSize"
               type="text"
               value={projectSize}
-              onChange={(e) => setProjectSize(e.target.value)}
+              onChange={(e) => updateMetaField(setProjectSize, 'size', e.target.value)}
               placeholder="e.g. 10000 sqft"
             />
           </div>
@@ -548,7 +848,7 @@ export default function ShowcaseProjectBuilder({
               id="scProjectLocation"
               type="text"
               value={projectLocation}
-              onChange={(e) => setProjectLocation(e.target.value)}
+              onChange={(e) => updateMetaField(setProjectLocation, 'location', e.target.value)}
               placeholder="e.g. Gurgaon, Delhi NCR"
               list="sc-location-list"
             />
@@ -559,7 +859,7 @@ export default function ShowcaseProjectBuilder({
               id="scProjectType"
               type="text"
               value={projectType}
-              onChange={(e) => setProjectType(e.target.value)}
+              onChange={(e) => updateMetaField(setProjectType, 'projectType', e.target.value)}
               placeholder="e.g. Bungalow / Villa"
               list="sc-type-list"
             />
@@ -570,7 +870,7 @@ export default function ShowcaseProjectBuilder({
               id="scProjectCategory"
               type="text"
               value={projectCategory}
-              onChange={(e) => setProjectCategory(e.target.value)}
+              onChange={(e) => updateMetaField(setProjectCategory, 'category', e.target.value)}
               placeholder="e.g. Residential"
               list="sc-category-list"
             />
@@ -581,7 +881,7 @@ export default function ShowcaseProjectBuilder({
               id="scProjectScope"
               type="text"
               value={projectScope}
-              onChange={(e) => setProjectScope(e.target.value)}
+              onChange={(e) => updateMetaField(setProjectScope, 'scope', e.target.value)}
               placeholder="e.g. Design + Execution"
               list="sc-scope-list"
             />
@@ -661,12 +961,12 @@ export default function ShowcaseProjectBuilder({
           </div>
           <h3>
             {isSaving
-              ? 'Uploading Project & Publishing Live...'
-              : `Paste (Ctrl+V), Drop, or Browse All Photos for ${projectCode || 'This Project'}`}
+              ? 'Pushing Directly to GitHub & Hosting on Vercel...'
+              : `Select, Paste (Ctrl+V), or Drop Photos for ${projectCode || 'This Project'}`}
           </h3>
           <p>
-            Select all images together from your Project folder (Ctrl+C &amp; Ctrl+V). Every newly published project
-            automatically goes to <strong>Position #1 (first on the website)</strong> and shifts earlier projects back.
+            <strong>Auto-Host Active:</strong> As soon as you select images, they automatically upload, push directly to{' '}
+            <strong>GitHub</strong>, and deploy live on <strong>Vercel</strong> at Position #1 — no extra steps needed!
           </p>
           <div className="admin-dropzone-actions" onClick={(e) => e.stopPropagation()}>
             <button
@@ -735,22 +1035,32 @@ export default function ShowcaseProjectBuilder({
                       <input
                         type="checkbox"
                         checked={bringEditToFirst}
-                        onChange={(e) => setBringEditToFirst(e.target.checked)}
+                        onChange={(e) => {
+                          setBringEditToFirst(e.target.checked);
+                          bringEditToFirstRef.current = e.target.checked;
+                        }}
                       />
                       <span>Move to #1 (First on site)</span>
                     </label>
                     <button
                       type="button"
                       className="admin-tool-btn"
-                      onClick={() => resetForm(showcaseProjects)}
+                      onClick={() => {
+                        resetForm(showcaseProjects);
+                        setStatusMessage('Ready for a new project — select images to auto-push to GitHub & Vercel!');
+                      }}
                     >
-                      Cancel Edit
+                      <i className="fa fa-plus" /> Start New Project
                     </button>
                   </>
                 )}
                 <button type="submit" className="btn btn-gold" disabled={isSaving}>
                   <i className={`fa ${isSaving ? 'fa-spinner fa-spin' : 'fa-cloud-upload-alt'}`} />{' '}
-                  {editingId ? `Update ${projectCode}` : `Publish ${projectCode} at #1 Live`}
+                  {isSaving
+                    ? 'Syncing...'
+                    : dirty
+                      ? `Push ${projectCode} Now`
+                      : `Synced (${projectCode})`}
                 </button>
               </div>
             </div>
@@ -765,7 +1075,14 @@ export default function ShowcaseProjectBuilder({
               {draftImages.map((item, idx) => (
                 <div key={item.id} className={`admin-draft-card ${idx === 0 ? 'is-hero' : ''}`}>
                   <div className="admin-draft-media">
-                    <img src={item.image} alt={item.label || `Photo ${idx + 1}`} />
+                    <img
+                      src={item.image}
+                      alt={item.label || `Photo ${idx + 1}`}
+                      onError={(e) => {
+                        const fb = getShowcasePreviewFallback(item.id);
+                        if (fb && e.currentTarget.src !== fb) e.currentTarget.src = fb;
+                      }}
+                    />
                     {idx === 0 ? (
                       <span className="admin-draft-hero-badge">★ Main Cover #1</span>
                     ) : (
@@ -931,7 +1248,14 @@ export default function ShowcaseProjectBuilder({
                 <div className="admin-saved-project-thumbs">
                   {(proj.images || []).map((img, iIdx) => (
                     <div key={img.id || img.image} className="admin-saved-thumb-item">
-                      <img src={img.image} alt={img.label || proj.code} />
+                      <img
+                        src={img.image}
+                        alt={img.label || proj.code}
+                        onError={(e) => {
+                          const fb = getShowcasePreviewFallback(img.id);
+                          if (fb && e.currentTarget.src !== fb) e.currentTarget.src = fb;
+                        }}
+                      />
                       <span>{img.label || `View ${iIdx + 1}`}</span>
                     </div>
                   ))}

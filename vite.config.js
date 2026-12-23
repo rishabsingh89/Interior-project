@@ -5,6 +5,8 @@ import react from '@vitejs/plugin-react';
 import {
   buildBlobPathname,
   createClientImageUploadToken,
+  getDeployHookUrls,
+  getGitHubConfig,
   handleIndexNowRequest,
   handleRssRequest,
   handleSitemapRequest,
@@ -22,6 +24,7 @@ import {
   readRequestJson,
   sendJson,
   syncBlogsToGitHub,
+  syncProjectCollection,
   uploadImageBufferToCloud,
   writeCloudBlogs,
   writeCloudProjects,
@@ -64,13 +67,26 @@ function createLocalProjectSyncPlugin(env) {
     return writeDiskFile(manifestPath, projects, normalizeProjectsList);
   }
 
-  async function handleLocalCollection(req, res, { filePath, normalizer, readCloud, writeCloud }) {
+  async function handleLocalCollection(req, res, { kind, filePath, normalizer, readCloud, writeCloud }) {
+    const githubOptions = {
+      githubToken,
+      githubRepo: env.GITHUB_REPO || process.env.GITHUB_REPO,
+      githubBranch: env.GITHUB_BRANCH || process.env.GITHUB_BRANCH,
+      deployHooks: env.VERCEL_DEPLOY_HOOK_URL || process.env.VERCEL_DEPLOY_HOOK_URL,
+    };
+    const gh = getGitHubConfig(githubOptions);
+    const deployHookConfigured = getDeployHookUrls(githubOptions).length > 0;
+
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (blobToken) {
         try {
           const cloud = await readCloud(blobToken);
           if (cloud.initialized || cloud.projects.length > 0) {
-            sendJson(res, 200, cloud);
+            sendJson(res, 200, {
+              ...cloud,
+              githubConfigured: gh.configured,
+              deployHookConfigured,
+            });
             return;
           }
         } catch {
@@ -82,6 +98,8 @@ function createLocalProjectSyncPlugin(env) {
         projects: diskProjects,
         initialized: diskProjects.length > 0,
         cloudConfigured: Boolean(blobToken),
+        githubConfigured: gh.configured,
+        deployHookConfigured,
       });
       return;
     }
@@ -96,21 +114,29 @@ function createLocalProjectSyncPlugin(env) {
         sendJson(res, 400, { error: 'Invalid projects payload' });
         return;
       }
-      const diskList = await writeDiskFile(filePath, body.localProjects || body.projects, normalizer);
-      if (blobToken) {
-        const saved = await writeCloud(body.projects, blobToken);
-        sendJson(res, 200, {
-          projects: saved.projects,
-          initialized: true,
-          cloudConfigured: true,
-        });
-        return;
-      }
-      sendJson(res, 200, {
-        projects: diskList,
-        initialized: true,
-        cloudConfigured: false,
+
+      const result = await syncProjectCollection({
+        kind,
+        rawProjects: body.projects,
+        writeCloudFn: blobToken ? writeCloud : undefined,
+        blobTokenOverride: blobToken,
+        githubOptions,
+        localDiskSyncFn: async ({ diskProjects, stagedFiles }) => {
+          if (Array.isArray(stagedFiles) && stagedFiles.length > 0) {
+            await fs.mkdir(projectsDir, { recursive: true });
+            await Promise.all(
+              stagedFiles.map(async (f) => {
+                const targetPath = path.resolve(process.cwd(), f.repoPath);
+                await fs.mkdir(path.dirname(targetPath), { recursive: true });
+                await fs.writeFile(targetPath, f.buffer);
+              })
+            );
+          }
+          const sourceForDisk = Array.isArray(body.localProjects) ? body.localProjects : diskProjects;
+          await writeDiskFile(filePath, sourceForDisk, normalizer);
+        },
       });
+      sendJson(res, 200, result);
     }
   }
 
@@ -188,6 +214,7 @@ function createLocalProjectSyncPlugin(env) {
           }
           if (pathname === '/api/projects') {
             await handleLocalCollection(req, res, {
+              kind: 'latest',
               filePath: manifestPath,
               normalizer: normalizeProjectsList,
               readCloud: readCloudProjects,
@@ -198,6 +225,7 @@ function createLocalProjectSyncPlugin(env) {
 
           if (pathname === '/api/showcase-projects') {
             await handleLocalCollection(req, res, {
+              kind: 'showcase',
               filePath: showcaseManifestPath,
               normalizer: normalizeShowcaseList,
               readCloud: readCloudShowcaseProjects,
