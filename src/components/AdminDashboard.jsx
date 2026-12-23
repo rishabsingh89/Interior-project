@@ -31,11 +31,13 @@ export default function AdminDashboard({
   blogState,
   onUpdateProjects,
   onUpdateShowcaseProjects,
+  onRefreshShowcaseProjects,
   onUpdateServiceImages,
   onUpdateBlogs,
   onBackHome,
   onViewLatestSection,
   onViewShowcaseSection,
+  onViewProjectDetail,
   onViewServicesSection,
   onViewBlogsPage,
 }) {
@@ -169,6 +171,7 @@ export default function AdminDashboard({
       setStoredAdminSession(password);
       setIsVerified(true);
       setAuthError('');
+      void onRefreshShowcaseProjects?.({ includeDrafts: true, password });
     } else {
       setAuthError('Invalid admin email or password. Please verify your credentials.');
     }
@@ -594,6 +597,7 @@ export default function AdminDashboard({
               passwordFallback={password}
               onSaveShowcaseProjects={onUpdateShowcaseProjects}
               onViewShowcaseSection={onViewShowcaseSection || onViewLatestSection}
+              onViewProjectDetail={onViewProjectDetail}
               onAuthError={() => {
                 clearStoredAdminSession();
                 setIsVerified(false);

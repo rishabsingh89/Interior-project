@@ -99,9 +99,12 @@ export function toAbsoluteSiteUrl(urlOrPath = '') {
   return `${SITE_URL}${val.startsWith('/') ? val : `/${val}`}`;
 }
 
-export function getRoutePath(page, blogSlug = '') {
-  if (page === 'blogs' && blogSlug) {
-    return `/blogs/${encodeURIComponent(blogSlug)}`;
+export function getRoutePath(page, slug = '') {
+  if (page === 'blogs' && slug) {
+    return `/blogs/${encodeURIComponent(slug)}`;
+  }
+  if (page === 'project-detail' && slug) {
+    return `/projects/${encodeURIComponent(slug)}`;
   }
   return ROUTE_SEO_CONFIG[page]?.path || '/';
 }
@@ -144,24 +147,44 @@ function upsertDynamicJsonLd(graph) {
   });
 }
 
-export function applyRouteSeo({ page, activeBlogPost = null }) {
+export function applyRouteSeo({ page, activeBlogPost = null, activeShowcaseProject = null }) {
   if (typeof document === 'undefined') return ROUTE_SEO_CONFIG.home.title;
 
   const base = ROUTE_SEO_CONFIG[page] || ROUTE_SEO_CONFIG.home;
   const isBlogArticle = page === 'blogs' && activeBlogPost && activeBlogPost.id;
+  const isProjectDetail = page === 'project-detail' && activeShowcaseProject && activeShowcaseProject.slug;
 
   const title = isBlogArticle
     ? `${activeBlogPost.title} | Efive Studio Journal`
-    : base.title;
+    : isProjectDetail
+      ? activeShowcaseProject.seoTitle ||
+        `${activeShowcaseProject.code}${
+          activeShowcaseProject.projectName && activeShowcaseProject.projectName !== activeShowcaseProject.code
+            ? ` — ${activeShowcaseProject.projectName}`
+            : ''
+        } | Efive Studio`
+      : base.title;
   const description = isBlogArticle
     ? String(activeBlogPost.excerpt || base.description).trim()
-    : base.description;
-  const path = isBlogArticle ? `/blogs/${activeBlogPost.id}` : base.path;
+    : isProjectDetail
+      ? String(
+          activeShowcaseProject.metaDescription ||
+            activeShowcaseProject.description ||
+            `${activeShowcaseProject.projectTitle || activeShowcaseProject.subtitle} in ${activeShowcaseProject.location || 'India'} by Efive Studio.`
+        ).trim()
+      : base.description;
+  const path = isBlogArticle
+    ? `/blogs/${encodeURIComponent(activeBlogPost.id)}`
+    : isProjectDetail
+      ? `/projects/${encodeURIComponent(activeShowcaseProject.slug)}`
+      : base.path;
   const canonicalUrl = `${SITE_URL}${path}`;
   const ogImage = isBlogArticle
     ? toAbsoluteSiteUrl(activeBlogPost.coverImage)
-    : base.image;
-  const ogType = isBlogArticle ? 'article' : 'website';
+    : isProjectDetail
+      ? toAbsoluteSiteUrl(activeShowcaseProject.coverImage || activeShowcaseProject.images?.[0]?.image)
+      : base.image;
+  const ogType = isBlogArticle || isProjectDetail ? 'article' : 'website';
 
   document.title = title;
   upsertCanonicalLink(canonicalUrl);
@@ -185,7 +208,19 @@ export function applyRouteSeo({ page, activeBlogPost = null }) {
         { name: 'Blogs', url: `${SITE_URL}/blogs` },
         { name: activeBlogPost.title, url: canonicalUrl },
       ]
-    : base.breadcrumb;
+    : isProjectDetail
+      ? [
+          { name: 'Home', url: `${SITE_URL}/` },
+          { name: 'Projects', url: `${SITE_URL}/#latest-projects` },
+          {
+            name:
+              activeShowcaseProject.projectName && activeShowcaseProject.projectName !== activeShowcaseProject.code
+                ? activeShowcaseProject.projectName
+                : activeShowcaseProject.code,
+            url: canonicalUrl,
+          },
+        ]
+      : base.breadcrumb;
 
   const graph = [
     {
@@ -199,7 +234,22 @@ export function applyRouteSeo({ page, activeBlogPost = null }) {
     },
   ];
 
-  if (isBlogArticle) {
+  if (isProjectDetail) {
+    graph.push({
+      '@type': 'CreativeWork',
+      name:
+        activeShowcaseProject.projectName && activeShowcaseProject.projectName !== activeShowcaseProject.code
+          ? `${activeShowcaseProject.code}: ${activeShowcaseProject.projectName}`
+          : activeShowcaseProject.code,
+      description,
+      image: [ogImage],
+      creator: {
+        '@id': `${SITE_URL}/#organization`,
+      },
+      locationCreated: activeShowcaseProject.location || 'India',
+      url: canonicalUrl,
+    });
+  } else if (isBlogArticle) {
     graph.push({
       '@type': 'BlogPosting',
       headline: activeBlogPost.title,

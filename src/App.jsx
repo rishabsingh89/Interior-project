@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { LEGAL_DOCS } from './data/studioData';
 import {
   DEFAULT_LATEST_PROJECTS,
+  isAdminSessionActive,
   loadLatestProjects,
   saveCloudProjects,
 } from './data/latestProjectsStore';
@@ -42,6 +43,7 @@ const ConstructionCalculator = lazy(() => import('./components/ConstructionCalcu
 const VastuCalculator = lazy(() => import('./components/VastuCalculator'));
 const AboutUsPage = lazy(() => import('./components/AboutUsPage'));
 const BlogsPage = lazy(() => import('./components/BlogsPage'));
+const ProjectDetailPage = lazy(() => import('./components/ProjectDetailPage'));
 const AdminDashboard = lazy(() => import('./components/AdminDashboard'));
 
 function getRouteFromLocation() {
@@ -55,30 +57,43 @@ function getRouteFromLocation() {
     hash === '#admin-dashboard' ||
     hash === '#admin-blogs'
   ) {
-    return { page: 'admin', blogSlug: '' };
+    return { page: 'admin', blogSlug: '', projectSlug: '' };
   }
   if (path === '/about-us' || hash === '#about-us') {
-    return { page: 'about-us', blogSlug: '' };
+    return { page: 'about-us', blogSlug: '', projectSlug: '' };
+  }
+  if (path.startsWith('/projects/') && !/\.(webp|jpg|jpeg|png|gif|svg|avif)$/i.test(rawPath)) {
+    const slug = decodeURIComponent(rawPath.slice('/projects/'.length));
+    if (slug) {
+      return { page: 'project-detail', blogSlug: '', projectSlug: slug };
+    }
+  }
+  if (hash.startsWith('#project/')) {
+    const slug = decodeURIComponent(window.location.hash.slice('#project/'.length));
+    if (slug) {
+      return { page: 'project-detail', blogSlug: '', projectSlug: slug };
+    }
   }
   if (path.startsWith('/blogs/')) {
     const slug = decodeURIComponent(rawPath.slice('/blogs/'.length));
-    return { page: 'blogs', blogSlug: slug };
+    return { page: 'blogs', blogSlug: slug, projectSlug: '' };
   }
   if (path === '/blogs' || hash === '#blogs') {
-    return { page: 'blogs', blogSlug: '' };
+    return { page: 'blogs', blogSlug: '', projectSlug: '' };
   }
   if (path === '/construction-calculator' || hash === '#construction-calculator') {
-    return { page: 'construction-calculator', blogSlug: '' };
+    return { page: 'construction-calculator', blogSlug: '', projectSlug: '' };
   }
   if (path === '/vastu-calculator' || hash === '#vastu-calculator') {
-    return { page: 'vastu-calculator', blogSlug: '' };
+    return { page: 'vastu-calculator', blogSlug: '', projectSlug: '' };
   }
-  return { page: 'home', blogSlug: '' };
+  return { page: 'home', blogSlug: '', projectSlug: '' };
 }
 
 export default function App() {
   const [activePage, setActivePage] = useState(() => getRouteFromLocation().page);
   const [activeBlogSlug, setActiveBlogSlug] = useState(() => getRouteFromLocation().blogSlug);
+  const [activeProjectSlug, setActiveProjectSlug] = useState(() => getRouteFromLocation().projectSlug);
   const [activeSection, setActiveSection] = useState('hero');
   const [selectedPackage, setSelectedPackage] = useState('');
   const [enquiryPrefill, setEnquiryPrefill] = useState(null);
@@ -100,14 +115,16 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
-    loadShowcaseProjects((fastList) => {
-      if (mounted && Array.isArray(fastList) && fastList.length > 0) {
-        setShowcaseProjects((prev) =>
-          prev.length === 0 ? fastList : prev
-        );
-      }
+    const includeDrafts = activePage === 'admin' && isAdminSessionActive();
+    loadShowcaseProjects({
+      includeDrafts,
+      onFastReady: (fastList) => {
+        if (mounted && Array.isArray(fastList) && fastList.length > 0) {
+          setShowcaseProjects((prev) => (prev.length === 0 ? fastList : prev));
+        }
+      },
     }).then((storedShowcase) => {
-      if (mounted && Array.isArray(storedShowcase) && storedShowcase.length > 0) {
+      if (mounted && Array.isArray(storedShowcase)) {
         setShowcaseProjects((prev) =>
           JSON.stringify(prev) === JSON.stringify(storedShowcase) ? prev : storedShowcase
         );
@@ -145,16 +162,45 @@ export default function App() {
         setLatestProjects(synced);
       }
     };
+    const onShowcaseUpdated = (e) => {
+      const updated = e?.detail?.projects;
+      if (mounted && Array.isArray(updated)) {
+        setShowcaseProjects(updated);
+      }
+    };
     window.addEventListener('efive-projects-synced', onSynced);
+    window.addEventListener('efive-showcase-updated', onShowcaseUpdated);
     return () => {
       mounted = false;
       window.removeEventListener('efive-projects-synced', onSynced);
+      window.removeEventListener('efive-showcase-updated', onShowcaseUpdated);
     };
   }, []);
 
+  const refreshShowcaseProjects = useCallback(
+    async ({ includeDrafts = activePage === 'admin' && isAdminSessionActive(), password = '' } = {}) => {
+      const refreshed = await loadShowcaseProjects({ includeDrafts, password });
+      if (Array.isArray(refreshed)) {
+        setShowcaseProjects((prev) =>
+          JSON.stringify(prev) === JSON.stringify(refreshed) ? prev : refreshed
+        );
+      }
+      return refreshed;
+    },
+    [activePage]
+  );
+
   useEffect(() => {
-    if (activePage !== 'admin') return undefined;
     let mounted = true;
+    const includeDrafts = activePage === 'admin' && isAdminSessionActive();
+    loadShowcaseProjects({ includeDrafts }).then((stored) => {
+      if (mounted && Array.isArray(stored)) {
+        setShowcaseProjects((prev) =>
+          JSON.stringify(prev) === JSON.stringify(stored) ? prev : stored
+        );
+      }
+    });
+    if (activePage !== 'admin') return () => { mounted = false; };
     loadLatestProjects().then((stored) => {
       if (mounted && Array.isArray(stored)) {
         setLatestProjects(stored);
@@ -174,14 +220,18 @@ export default function App() {
     return saved;
   }, []);
 
-  const handleUpdateShowcaseProjects = useCallback(async (nextList, passwordOverride) => {
-    setShowcaseProjects(nextList);
-    const saved = await saveShowcaseProjects(nextList, passwordOverride);
+  const handleUpdateShowcaseProjects = useCallback(async (nextList, passwordOverride, options = {}) => {
+    const saved = await saveShowcaseProjects(nextList, passwordOverride, options);
     if (Array.isArray(saved?.projects)) {
       setShowcaseProjects(saved.projects);
     }
     return saved;
   }, []);
+
+  const publishedShowcaseProjects = useMemo(
+    () => (Array.isArray(showcaseProjects) ? showcaseProjects.filter((p) => p?.status !== 'draft') : []),
+    [showcaseProjects]
+  );
 
   const handleUpdateServiceImages = useCallback(async (nextMap, passwordOverride) => {
     setServiceImages(nextMap);
@@ -214,19 +264,34 @@ export default function App() {
       activePage === 'blogs' && activeBlogSlug
         ? (blogState.posts || []).find((p) => p.id === activeBlogSlug) || null
         : null;
-    const resolvedTitle = applyRouteSeo({ page: activePage, activeBlogPost });
+    const activeShowcaseProject =
+      activePage === 'project-detail' && activeProjectSlug
+        ? publishedShowcaseProjects.find((p) => p.slug === activeProjectSlug || p.id === activeProjectSlug) || null
+        : null;
+    const activeSlug =
+      activePage === 'blogs'
+        ? activeBlogPost?.id || ''
+        : activePage === 'project-detail'
+          ? activeShowcaseProject?.slug || activeProjectSlug
+          : '';
+    const resolvedTitle = applyRouteSeo({
+      page: activePage,
+      activeBlogPost,
+      activeShowcaseProject,
+    });
     trackPageView({
       page: activePage,
       title: resolvedTitle,
-      path: getRoutePath(activePage, activeBlogPost?.id || ''),
+      path: getRoutePath(activePage, activeSlug),
     });
-  }, [activePage, activeBlogSlug, blogState.posts]);
+  }, [activePage, activeBlogSlug, activeProjectSlug, blogState.posts, publishedShowcaseProjects]);
 
   useEffect(() => {
     const syncRoute = () => {
       const next = getRouteFromLocation();
       setActivePage(next.page);
       setActiveBlogSlug(next.blogSlug);
+      setActiveProjectSlug(next.projectSlug);
       if (next.page !== 'home') {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
@@ -310,11 +375,12 @@ export default function App() {
     };
   }, [activePage]);
 
-  const openPage = useCallback((page, blogSlug = '') => {
+  const openPage = useCallback((page, slug = '') => {
     setModal(null);
     setActivePage(page);
-    setActiveBlogSlug(page === 'blogs' ? blogSlug : '');
-    const targetUrl = getRoutePath(page, page === 'blogs' ? blogSlug : '');
+    setActiveBlogSlug(page === 'blogs' ? slug : '');
+    setActiveProjectSlug(page === 'project-detail' ? slug : '');
+    const targetUrl = getRoutePath(page, slug);
     const currentUrl = window.location.pathname + window.location.hash;
     if (currentUrl !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
@@ -344,6 +410,7 @@ export default function App() {
     if (activePage !== 'home') {
       setActivePage('home');
       setActiveBlogSlug('');
+      setActiveProjectSlug('');
       const nextUrl = sectionId && sectionId !== 'hero' ? `/#${sectionId}` : '/';
       window.history.pushState(null, '', nextUrl);
       setTimeout(scrollTarget, 60);
@@ -400,13 +467,33 @@ export default function App() {
               blogState={blogState}
               onUpdateProjects={handleUpdateLatestProjects}
               onUpdateShowcaseProjects={handleUpdateShowcaseProjects}
+              onRefreshShowcaseProjects={refreshShowcaseProjects}
               onUpdateServiceImages={handleUpdateServiceImages}
               onUpdateBlogs={handleUpdateBlogs}
               onBackHome={() => openPage('home')}
               onViewLatestSection={() => navigateHomeSection('latest-projects')}
               onViewShowcaseSection={() => navigateHomeSection('latest-projects')}
+              onViewProjectDetail={(proj) => openPage('project-detail', proj?.slug || proj?.id)}
               onViewServicesSection={() => navigateHomeSection('services')}
               onViewBlogsPage={() => openPage('blogs')}
+            />
+          )}
+
+          {activePage === 'project-detail' && (
+            <ProjectDetailPage
+              projects={publishedShowcaseProjects}
+              slug={activeProjectSlug}
+              onSelectProject={(proj) => openPage('project-detail', proj?.slug || proj?.id)}
+              onBackHome={() => navigateHomeSection('latest-projects')}
+              onStartProject={(proj) => {
+                setSelectedPackage('');
+                setEnquiryPrefill({
+                  projectType: proj?.projectType || proj?.category || '',
+                  scope: proj?.scope || '',
+                  notes: proj ? `Enquiry about ${proj.code}${proj.projectName && proj.projectName !== proj.code ? ` (${proj.projectName})` : ''}` : '',
+                });
+                navigateHomeSection('contact');
+              }}
             />
           )}
 
@@ -449,7 +536,10 @@ export default function App() {
         {activePage === 'home' && (
           <>
             <Hero onOpenPage={openPage} />
-            <ProjectShowcase projects={showcaseProjects} />
+            <ProjectShowcase
+              projects={publishedShowcaseProjects}
+              onOpenProjectDetail={(proj) => openPage('project-detail', proj?.slug || proj?.id)}
+            />
             <Services
               serviceImages={serviceImages}
               onOpenService={(data) => setModal({ type: 'service', data })}

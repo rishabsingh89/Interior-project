@@ -4,11 +4,11 @@ import { getShowcasePreviewFallback } from '../data/showcaseProjectsStore';
 const WHATSAPP_NUMBER = '918690020072';
 const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
 
-export default function ProjectShowcase({ projects = [], previewMode = false }) {
+export default function ProjectShowcase({ projects = [], previewMode = false, onOpenProjectDetail }) {
   const validProjects = useMemo(
     () =>
       Array.isArray(projects)
-        ? projects.filter((p) => p && Array.isArray(p.images) && p.images.length > 0)
+        ? projects.filter((p) => p && p.status !== 'draft' && Array.isArray(p.images) && p.images.length > 0)
         : [],
     [projects]
   );
@@ -155,12 +155,16 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
       ? images[slideTransition.prevIdx]
       : null;
 
-  const projectTitle = currentProject.code || 'Project';
+  const projectTitle = currentProject.projectNumber || currentProject.code || 'Project';
+  const projectDisplayName =
+    currentProject.projectName && currentProject.projectName !== projectTitle
+      ? `${projectTitle} — ${currentProject.projectName}`
+      : projectTitle;
   const detailLocation = currentProject.location || 'Delhi NCR';
   const detailSize = currentProject.size || 'On Request';
   const detailType = currentProject.projectType || 'Architecture & Interior';
   const detailCategory = currentProject.category || 'Residential';
-  const detailScope = currentProject.scope || currentProject.subtitle || 'Design + Execution';
+  const detailScope = currentProject.scope || currentProject.projectTitle || currentProject.subtitle || 'Design + Execution';
 
   const inquirySummary = [
     `Hello Efive Studio, I am interested in "${projectTitle}" from your portfolio.`,
@@ -193,7 +197,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
       >
         <img
           src={photo.image}
-          alt={`${projectTitle} — ${photo.label || detailScope}`}
+          alt={photo.alt || currentProject.imageAlt || `${projectDisplayName} — ${photo.label || detailScope}`}
           className="ps-frame-img"
           decoding="async"
           onError={(e) => {
@@ -259,14 +263,14 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
         <div key={currentProject.id} className="ps-showcase-card ps-project-reveal">
           <div className="ps-card-head">
             <div className="ps-card-head-left">
-              <h3 className="ps-card-title">{projectTitle}</h3>
-              {currentProject.subtitle && (
-                <span className="ps-card-subtitle">{currentProject.subtitle}</span>
+              <h3 className="ps-card-title">{projectDisplayName}</h3>
+              {(currentProject.projectTitle || currentProject.subtitle) && (
+                <span className="ps-card-subtitle">{currentProject.projectTitle || currentProject.subtitle}</span>
               )}
             </div>
             <div className="ps-card-counter" aria-live="polite">
               <span>{String(safePhotoIdx + 1).padStart(2, '0')} / {String(imageCount).padStart(2, '0')}</span>
-              {currentHero?.label && <small>· {currentHero.label}</small>}
+              {(currentHero?.title || currentHero?.label) && <small>· {currentHero.title || currentHero.label}</small>}
             </div>
           </div>
 
@@ -340,7 +344,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                         <div className="ps-thumb-media">
                           <img
                             src={item.image}
-                            alt={item.label || `${projectTitle} view ${idx + 1}`}
+                            alt={item.alt || item.label || `${projectDisplayName} view ${idx + 1}`}
                             decoding="async"
                             onError={(e) => {
                               const fb = getShowcasePreviewFallback(item.id);
@@ -350,7 +354,9 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                             }}
                           />
                         </div>
-                        {item.label && <div className="ps-thumb-label">{item.label}</div>}
+                        {(item.title || item.label) && (
+                          <div className="ps-thumb-label">{item.title || item.label}</div>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -385,6 +391,16 @@ export default function ProjectShowcase({ projects = [], previewMode = false }) 
                     <dd>{detailScope}</dd>
                   </div>
                 </dl>
+                {!previewMode && typeof onOpenProjectDetail === 'function' && (
+                  <button
+                    type="button"
+                    className="ps-view-detail-btn"
+                    onClick={() => onOpenProjectDetail(currentProject)}
+                  >
+                    <span>Explore Full Project Case Study</span>
+                    <i className="fa fa-arrow-right" />
+                  </button>
+                )}
               </div>
 
               <div className="ps-inspire-card">

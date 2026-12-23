@@ -26,6 +26,7 @@ import {
   syncBlogsToGitHub,
   syncProjectCollection,
   uploadImageBufferToCloud,
+  validateImageUploadInput,
   writeCloudBlogs,
   writeCloudProjects,
   writeCloudServiceImages,
@@ -33,7 +34,10 @@ import {
 } from './server/cloudProjects.js';
 
 function createLocalProjectSyncPlugin(env) {
-  const blobToken = env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || '';
+  const disableCloudInDev = process.env.EFIVE_DISABLE_CLOUD_IN_DEV === '1';
+  const blobToken = disableCloudInDev
+    ? ''
+    : env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || '';
   const adminPassword = env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || 'AbhimanyuE5';
   const publicDir = path.resolve(process.cwd(), 'public');
   const projectsDir = path.join(publicDir, 'projects');
@@ -41,7 +45,9 @@ function createLocalProjectSyncPlugin(env) {
   const showcaseManifestPath = path.join(publicDir, 'showcase-projects.json');
   const serviceImagesPath = path.join(publicDir, 'service-images.json');
   const blogsPath = path.join(publicDir, 'blogs.json');
-  const githubToken = env.GITHUB_TOKEN || process.env.GITHUB_TOKEN || '';
+  const githubToken = disableCloudInDev
+    ? ''
+    : env.GITHUB_TOKEN || process.env.GITHUB_TOKEN || '';
 
   async function readDiskFile(filePath, normalizer) {
     try {
@@ -82,8 +88,17 @@ function createLocalProjectSyncPlugin(env) {
         try {
           const cloud = await readCloud(blobToken);
           if (cloud.initialized || cloud.projects.length > 0) {
+            const includeDrafts =
+              kind === 'showcase' &&
+              req.url.includes('includeDrafts=1') &&
+              isAdminAuthorized(req, adminPassword);
+            const filtered =
+              kind === 'showcase' && !includeDrafts
+                ? cloud.projects.filter((p) => p?.status !== 'draft')
+                : cloud.projects;
             sendJson(res, 200, {
               ...cloud,
+              projects: filtered,
               githubConfigured: gh.configured,
               deployHookConfigured,
             });
@@ -94,8 +109,16 @@ function createLocalProjectSyncPlugin(env) {
         }
       }
       const diskProjects = await readDiskFile(filePath, normalizer);
+      const includeDrafts =
+        kind === 'showcase' &&
+        req.url.includes('includeDrafts=1') &&
+        isAdminAuthorized(req, adminPassword);
+      const filteredDisk =
+        kind === 'showcase' && !includeDrafts
+          ? diskProjects.filter((p) => p?.status !== 'draft')
+          : diskProjects;
       sendJson(res, 200, {
-        projects: diskProjects,
+        projects: filteredDisk,
         initialized: diskProjects.length > 0,
         cloudConfigured: Boolean(blobToken),
         githubConfigured: gh.configured,
@@ -141,7 +164,8 @@ function createLocalProjectSyncPlugin(env) {
   }
 
   async function saveImageToDiskAndCloud({ id, buffer, contentType, fileName }) {
-    const { filename, contentType: resolvedType } = buildBlobPathname(id, contentType, fileName);
+    const validated = validateImageUploadInput(contentType, fileName, buffer?.length || 0);
+    const { filename, contentType: resolvedType } = buildBlobPathname(id, validated.contentType, fileName);
     await fs.mkdir(projectsDir, { recursive: true });
     await fs.writeFile(path.join(projectsDir, filename), buffer);
     const localPath = `/projects/${filename}`;
@@ -449,7 +473,11 @@ function createLocalProjectSyncPlugin(env) {
 
           sendJson(res, 404, { error: 'Unknown API route' });
         } catch (err) {
-          sendJson(res, 500, { error: err?.message || 'Local sync error' });
+          const status = err?.statusCode || 500;
+          sendJson(res, status, {
+            error: err?.message || 'Local sync error',
+            ...(err?.code ? { code: err.code } : {}),
+          });
         }
       });
     },

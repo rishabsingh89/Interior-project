@@ -25,8 +25,6 @@ const MIME_TO_EXT = {
   'image/jpg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
-  'image/avif': 'avif',
-  'image/gif': 'gif',
 };
 
 const EXT_TO_MIME = {
@@ -34,9 +32,10 @@ const EXT_TO_MIME = {
   jpeg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
-  avif: 'image/avif',
-  gif: 'image/gif',
 };
+
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 
 export function getBlobToken(overrideToken) {
   return overrideToken || process.env.BLOB_READ_WRITE_TOKEN || '';
@@ -65,14 +64,37 @@ export function sanitizeId(rawId) {
 export function inferImageExtension(contentType, fallbackName = '') {
   const normalizedType = String(contentType || '').split(';')[0].trim().toLowerCase();
   if (MIME_TO_EXT[normalizedType]) {
-    return { ext: MIME_TO_EXT[normalizedType], contentType: normalizedType };
+    return {
+      ext: MIME_TO_EXT[normalizedType],
+      contentType: normalizedType === 'image/jpg' ? 'image/jpeg' : normalizedType,
+    };
   }
   const match = String(fallbackName || '').toLowerCase().match(/\.([a-z0-9]+)$/);
   if (match && EXT_TO_MIME[match[1]]) {
     const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
     return { ext, contentType: EXT_TO_MIME[match[1]] };
   }
-  return { ext: 'jpg', contentType: 'image/jpeg' };
+  const err = new Error('Unsupported image format. Only JPG, JPEG, PNG, and WEBP images are allowed.');
+  err.statusCode = 400;
+  err.code = 'INVALID_IMAGE_FORMAT';
+  throw err;
+}
+
+export function validateImageUploadInput(contentType, fallbackName = '', byteLength = 0) {
+  const normalizedType = String(contentType || '').split(';')[0].trim().toLowerCase();
+  if (normalizedType && normalizedType !== 'application/octet-stream' && !ALLOWED_IMAGE_MIMES.has(normalizedType)) {
+    const err = new Error('Unsupported image format. Only JPG, JPEG, PNG, and WEBP images are allowed.');
+    err.statusCode = 400;
+    err.code = 'INVALID_IMAGE_FORMAT';
+    throw err;
+  }
+  if (byteLength > MAX_UPLOAD_BYTES) {
+    const err = new Error('Image exceeds the maximum allowed 15 MB size limit.');
+    err.statusCode = 413;
+    err.code = 'IMAGE_TOO_LARGE';
+    throw err;
+  }
+  return inferImageExtension(normalizedType === 'application/octet-stream' ? '' : normalizedType, fallbackName);
 }
 
 export function buildBlobPathname(rawId, contentType, fallbackName = '') {
@@ -88,13 +110,24 @@ export function buildBlobPathname(rawId, contentType, fallbackName = '') {
 export function parseDataUrl(dataUrl) {
   const match = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/i);
   if (!match) {
-    throw new Error('Invalid image data URL');
+    const err = new Error('Invalid image data URL');
+    err.statusCode = 400;
+    throw err;
   }
   const rawType = match[1].toLowerCase();
-  if (!rawType.startsWith('image/')) {
-    throw new Error('Only image uploads are allowed');
+  if (!ALLOWED_IMAGE_MIMES.has(rawType)) {
+    const err = new Error('Unsupported image format. Only JPG, JPEG, PNG, and WEBP images are allowed.');
+    err.statusCode = 400;
+    err.code = 'INVALID_IMAGE_FORMAT';
+    throw err;
   }
   const buffer = Buffer.from(match[2], 'base64');
+  if (buffer.length > MAX_UPLOAD_BYTES) {
+    const err = new Error('Image exceeds maximum upload limit.');
+    err.statusCode = 413;
+    err.code = 'IMAGE_TOO_LARGE';
+    throw err;
+  }
   const { ext, contentType } = inferImageExtension(rawType);
   return { buffer, contentType, ext };
 }
@@ -124,39 +157,119 @@ export function normalizeProjectsList(items) {
   return normalized;
 }
 
+export function slugifyProjectText(input = '') {
+  return String(input || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
+}
+
 export function normalizeShowcaseList(items) {
   if (!Array.isArray(items)) return [];
   const normalized = [];
+  const usedSlugs = new Set();
 
   for (let i = 0; i < items.length; i += 1) {
     const project = items[i];
     if (!project || typeof project !== 'object') continue;
     const rawImages = Array.isArray(project.images) ? project.images : [];
     const seen = new Set();
-    const images = [];
+    let images = [];
+
+    const fallbackCode = `Project ${String(normalized.length + 1).padStart(2, '0')}`;
+    const projectNumber = String(project.projectNumber || project.code || fallbackCode).trim();
+    const projectTitle = String(project.projectTitle || project.subtitle || 'Architecture & Interior Design').trim();
+    const projectName = String(project.projectName || projectNumber).trim();
 
     for (let j = 0; j < rawImages.length; j += 1) {
       const entry = rawImages[j];
       const imageUrl = typeof entry === 'string' ? entry.trim() : String(entry?.image || '').trim();
       if (!imageUrl || seen.has(imageUrl)) continue;
       seen.add(imageUrl);
+      const label = String(entry?.label || entry?.title || '').trim();
+      const title = String(entry?.title || entry?.label || '').trim();
+      const caption = String(entry?.caption || '').trim();
+      const alt = String(
+        entry?.alt ||
+          [projectName || projectNumber, title || label || `View ${images.length + 1}`, 'by Efive Studio']
+            .filter(Boolean)
+            .join(' — ')
+      ).trim();
       images.push({
         id: sanitizeId(entry?.id || `sc-img-${i + 1}-${j + 1}`),
         image: imageUrl,
-        label: String(entry?.label || '').trim(),
+        label,
+        ...(title ? { title } : {}),
+        ...(caption ? { caption } : {}),
+        ...(alt ? { alt } : {}),
       });
     }
 
     if (images.length === 0) continue;
+
+    // Ensure selected cover image sits first when coverImageId / coverImage matches a gallery item
+    const requestedCoverId = String(project.coverImageId || '').trim();
+    const requestedCoverUrl = String(project.coverImage || '').trim();
+    if (requestedCoverId || requestedCoverUrl) {
+      const coverIdx = images.findIndex(
+        (img) =>
+          (requestedCoverId && img.id === requestedCoverId) ||
+          (requestedCoverUrl && img.image === requestedCoverUrl)
+      );
+      if (coverIdx > 0) {
+        const reordered = [...images];
+        const [picked] = reordered.splice(coverIdx, 1);
+        reordered.unshift(picked);
+        images = reordered;
+      }
+    }
+
+    const coverEntry = images[0];
+    const baseSlug =
+      slugifyProjectText(project.slug) ||
+      slugifyProjectText(`${projectNumber}-${projectName !== projectNumber ? projectName : projectTitle}`) ||
+      slugifyProjectText(project.id) ||
+      `project-${normalized.length + 1}`;
+    let slug = baseSlug;
+    let suffix = 2;
+    while (usedSlugs.has(slug)) {
+      slug = `${baseSlug}-${suffix}`;
+      suffix += 1;
+    }
+    usedSlugs.add(slug);
+
+    const status = String(project.status || '').toLowerCase() === 'draft' ? 'draft' : 'published';
+    const description = String(project.description || '').trim();
+    const seoTitle = String(project.seoTitle || '').trim();
+    const metaDescription = String(project.metaDescription || '').trim();
+    const imageAlt = String(project.imageAlt || coverEntry.alt || '').trim();
+    const nowIso = new Date().toISOString();
+
     normalized.push({
       id: sanitizeId(project.id || `sc-proj-${i + 1}`),
-      code: String(project.code || `Project ${String(normalized.length + 1).padStart(2, '0')}`).trim(),
-      subtitle: String(project.subtitle || 'Interior Design').trim(),
+      code: projectNumber,
+      projectNumber,
+      projectName,
+      projectTitle,
+      subtitle: projectTitle,
+      slug,
+      description,
       location: String(project.location || '').trim(),
       size: String(project.size || '').trim(),
       projectType: String(project.projectType || '').trim(),
       category: String(project.category || '').trim(),
       scope: String(project.scope || '').trim(),
+      coverImage: coverEntry.image,
+      coverImageId: coverEntry.id,
+      seoTitle,
+      metaDescription,
+      imageAlt,
+      status,
+      createdAt: String(project.createdAt || nowIso),
+      updatedAt: String(project.updatedAt || nowIso),
+      ...(status === 'published' ? { publishedAt: String(project.publishedAt || project.updatedAt || nowIso) } : {}),
       images,
     });
   }
@@ -216,7 +329,7 @@ export async function writeCloudJson(blobPath, items, normalizer, tokenOverride)
     allowOverwrite: true,
     addRandomSuffix: false,
     contentType: 'application/json',
-    cacheControlMaxAge: 60,
+    cacheControlMaxAge: 0,
     token,
   });
   return { projects: normalized, blob };
@@ -871,29 +984,46 @@ export async function syncProjectCollection({
       const diskImages = [];
       for (const imgEntry of proj.images) {
         const entryId = sanitizeId(imgEntry?.id || `sc-img-${Date.now()}`);
-        const resolved = await resolveImageEntry(imgEntry?.image, entryId, imgEntry?.label || proj.code);
+        const resolved = await resolveImageEntry(
+          imgEntry?.image,
+          entryId,
+          imgEntry?.title || imgEntry?.label || proj.projectName || proj.code
+        );
         if (!resolved) continue;
-        runtimeImages.push({
+        const imgCommon = {
           id: entryId,
-          image: resolved.runtimeUrl,
-          label: String(imgEntry?.label || '').trim(),
-        });
-        diskImages.push({
-          id: entryId,
-          image: resolved.diskUrl,
-          label: String(imgEntry?.label || '').trim(),
-        });
+          label: String(imgEntry?.label || imgEntry?.title || '').trim(),
+          title: String(imgEntry?.title || imgEntry?.label || '').trim(),
+          caption: String(imgEntry?.caption || '').trim(),
+          alt: String(imgEntry?.alt || '').trim(),
+        };
+        runtimeImages.push({ ...imgCommon, image: resolved.runtimeUrl });
+        diskImages.push({ ...imgCommon, image: resolved.diskUrl });
       }
       if (runtimeImages.length === 0) continue;
       const meta = {
         id: sanitizeId(proj.id || `sc-proj-${Date.now()}`),
-        code: String(proj.code || 'Project').trim(),
-        subtitle: String(proj.subtitle || 'Architecture & Interior Design').trim(),
+        code: String(proj.code || proj.projectNumber || 'Project').trim(),
+        projectNumber: String(proj.projectNumber || proj.code || 'Project').trim(),
+        projectName: String(proj.projectName || proj.code || 'Project').trim(),
+        projectTitle: String(proj.projectTitle || proj.subtitle || 'Architecture & Interior Design').trim(),
+        subtitle: String(proj.subtitle || proj.projectTitle || 'Architecture & Interior Design').trim(),
+        slug: String(proj.slug || '').trim(),
+        description: String(proj.description || '').trim(),
         location: String(proj.location || '').trim(),
         size: String(proj.size || '').trim(),
         projectType: String(proj.projectType || '').trim(),
         category: String(proj.category || '').trim(),
         scope: String(proj.scope || '').trim(),
+        coverImage: String(proj.coverImage || '').trim(),
+        coverImageId: String(proj.coverImageId || '').trim(),
+        seoTitle: String(proj.seoTitle || '').trim(),
+        metaDescription: String(proj.metaDescription || '').trim(),
+        imageAlt: String(proj.imageAlt || '').trim(),
+        status: String(proj.status || '').toLowerCase() === 'draft' ? 'draft' : 'published',
+        createdAt: proj.createdAt,
+        updatedAt: proj.updatedAt,
+        publishedAt: proj.publishedAt,
       };
       runtimePrepared.push({ ...meta, images: runtimeImages });
       diskPrepared.push({ ...meta, images: diskImages });
@@ -1002,7 +1132,23 @@ export async function syncProjectCollection({
 
     if (githubResult.synced) {
       deployHooksResult = await triggerVercelDeployHooks(githubOptions);
-      void pingIndexNow([`${SITE_BASE_URL}/`]);
+      const pingUrls = [
+        `${SITE_BASE_URL}/`,
+        ...(kind === 'showcase'
+          ? diskPrepared
+              .filter((p) => p.status !== 'draft' && p.slug)
+              .map((p) => `${SITE_BASE_URL}/projects/${encodeURIComponent(p.slug)}`)
+          : []),
+      ];
+      void pingIndexNow(pingUrls);
+    } else if (blobToken && kind === 'showcase') {
+      const pingUrls = [
+        `${SITE_BASE_URL}/`,
+        ...savedCloudProjects
+          .filter((p) => p.status !== 'draft' && p.slug)
+          .map((p) => `${SITE_BASE_URL}/projects/${encodeURIComponent(p.slug)}`),
+      ];
+      void pingIndexNow(pingUrls);
     }
   }
 
@@ -1022,6 +1168,15 @@ export async function syncProjectCollection({
     vercelDeployTriggered: Boolean(githubResult.synced) || deployHooksResult.triggeredCount > 0,
     savedLocalOnly: !blobToken && !githubResult.synced && !localDiskSyncFn,
   };
+}
+
+function isTruthyQueryParam(urlStr = '', key = '') {
+  try {
+    const u = new URL(urlStr, SITE_BASE_URL);
+    return u.searchParams.get(key) === '1' || u.searchParams.get(key) === 'true';
+  } catch {
+    return false;
+  }
 }
 
 export async function handleCollectionRequest({
@@ -1046,8 +1201,19 @@ export async function handleCollectionRequest({
         res.end();
         return;
       }
+      const includeDrafts =
+        kind === 'showcase' &&
+        isTruthyQueryParam(req.url, 'includeDrafts') &&
+        isAdminAuthorized(req, expectedPassword);
+      const projectsList =
+        kind === 'showcase' && !includeDrafts
+          ? (Array.isArray(result.projects) ? result.projects : []).filter((p) => p?.status !== 'draft')
+          : Array.isArray(result.projects)
+            ? result.projects
+            : [];
       sendJson(res, 200, {
         ...result,
+        projects: projectsList,
         githubConfigured: getGitHubConfig().configured,
         deployHookConfigured: getDeployHookUrls().length > 0,
       });
@@ -1066,6 +1232,17 @@ export async function handleCollectionRequest({
         return;
       }
 
+      if (!getBlobToken() && !getGitHubConfig().configured) {
+        sendJson(res, 503, {
+          error:
+            'Persistent backend storage is not configured on this server. Add BLOB_READ_WRITE_TOKEN (and optionally GITHUB_TOKEN) in Vercel Environment Variables and redeploy.',
+          code: 'PERSISTENT_STORAGE_NOT_CONFIGURED',
+          cloudConfigured: false,
+          githubConfigured: false,
+        });
+        return;
+      }
+
       const result = await syncProjectCollection({
         kind,
         rawProjects: body.projects,
@@ -1077,7 +1254,11 @@ export async function handleCollectionRequest({
 
     sendJson(res, 405, { error: 'Method not allowed' });
   } catch (err) {
-    sendJson(res, 500, { error: err?.message || 'Cloud storage error' });
+    const status = err?.statusCode || (err?.code === 'INVALID_IMAGE_FORMAT' ? 400 : 500);
+    sendJson(res, status, {
+      error: err?.message || 'Cloud storage error',
+      ...(err?.code ? { code: err.code } : {}),
+    });
   }
 }
 
@@ -1094,7 +1275,8 @@ export async function uploadImageBufferToCloud({
     err.code = 'BLOB_NOT_CONFIGURED';
     throw err;
   }
-  const { pathname, contentType: resolvedType } = buildBlobPathname(id, contentType, fileName);
+  const validated = validateImageUploadInput(contentType, fileName, buffer?.length || 0);
+  const { pathname, contentType: resolvedType } = buildBlobPathname(id, validated.contentType, fileName);
   const blob = await put(pathname, buffer, {
     access: 'public',
     allowOverwrite: true,
@@ -1119,6 +1301,7 @@ export async function uploadImageBufferToCloudOrGitHub({
     return uploadImageBufferToCloud({ id, buffer, contentType, fileName, tokenOverride: token });
   }
 
+  const validated = validateImageUploadInput(contentType, fileName, buffer?.length || 0);
   const gh = getGitHubConfig(githubOptions);
   if (!gh.configured) {
     const err = new Error('BLOB_READ_WRITE_TOKEN is not configured');
@@ -1126,7 +1309,7 @@ export async function uploadImageBufferToCloudOrGitHub({
     throw err;
   }
 
-  const { pathname, contentType: resolvedType } = buildBlobPathname(id, contentType, fileName);
+  const { pathname, contentType: resolvedType } = buildBlobPathname(id, validated.contentType, fileName);
   const commitRes = await commitFilesToGitHub({
     ...githubOptions,
     message: `Upload project image ${pathname} via Admin Dashboard`,
@@ -1161,12 +1344,13 @@ export async function createClientImageUploadToken({
     err.code = 'BLOB_NOT_CONFIGURED';
     throw err;
   }
-  const { pathname, filename, contentType: resolvedType } = buildBlobPathname(id, contentType, fileName);
+  const validated = validateImageUploadInput(contentType, fileName, 0);
+  const { pathname, filename, contentType: resolvedType } = buildBlobPathname(id, validated.contentType, fileName);
   const clientToken = await generateClientTokenFromReadWriteToken({
     pathname,
     token,
-    allowedContentTypes: ['image/*'],
-    maximumSizeInBytes: 25 * 1024 * 1024,
+    allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    maximumSizeInBytes: MAX_UPLOAD_BYTES,
     addRandomSuffix: false,
     allowOverwrite: true,
     cacheControlMaxAge: 31536000,
@@ -1242,7 +1426,30 @@ export async function resolveBlogPostsForFeed(tokenOverride) {
   return [];
 }
 
-export function buildSitemapXml(posts = []) {
+export async function resolveShowcaseProjectsForFeed(tokenOverride) {
+  try {
+    const cloud = await readCloudShowcaseProjects(tokenOverride);
+    if (cloud.initialized && Array.isArray(cloud.projects) && cloud.projects.length > 0) {
+      return cloud.projects.filter((p) => p?.status !== 'draft');
+    }
+  } catch {
+    // Fall back to bundled public/showcase-projects.json
+  }
+
+  try {
+    const diskPath = path.resolve(process.cwd(), 'public', 'showcase-projects.json');
+    const raw = await fs.readFile(diskPath, 'utf8');
+    const parsed = normalizeShowcaseList(JSON.parse(raw));
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.filter((p) => p?.status !== 'draft');
+    }
+  } catch {
+    // Ignore disk read error
+  }
+  return [];
+}
+
+export function buildSitemapXml(posts = [], showcaseProjects = []) {
   const today = new Date().toISOString().slice(0, 10);
   const coreUrls = [
     { loc: `${SITE_BASE_URL}/`, changefreq: 'weekly', priority: '1.0', image: `${SITE_BASE_URL}/hero/hero-1.jpg`, title: 'Efive Studio — Architecture, Interiors & Vastu' },
@@ -1251,6 +1458,16 @@ export function buildSitemapXml(posts = []) {
     { loc: `${SITE_BASE_URL}/construction-calculator`, changefreq: 'monthly', priority: '0.90', image: `${SITE_BASE_URL}/hero/hero-4-wide.webp`, title: 'Construction Cost Calculator — Efive Studio' },
     { loc: `${SITE_BASE_URL}/vastu-calculator`, changefreq: 'monthly', priority: '0.90', image: `${SITE_BASE_URL}/services/vastu-design.webp`, title: 'Vastu Cost Calculator — Efive Studio' },
   ];
+
+  const projectUrls = (Array.isArray(showcaseProjects) ? showcaseProjects : [])
+    .filter((p) => p?.status !== 'draft' && p?.slug)
+    .map((proj) => ({
+      loc: `${SITE_BASE_URL}/projects/${encodeURIComponent(proj.slug)}`,
+      changefreq: 'weekly',
+      priority: '0.85',
+      image: toAbsoluteUrl(proj.coverImage || proj.images?.[0]?.image),
+      title: proj.seoTitle || `${proj.code}${proj.projectName && proj.projectName !== proj.code ? ` — ${proj.projectName}` : ''} | Efive Studio`,
+    }));
 
   const blogUrls = (Array.isArray(posts) ? posts : [])
     .filter((p) => p?.id)
@@ -1262,7 +1479,7 @@ export function buildSitemapXml(posts = []) {
       title: post.title || 'Efive Studio Journal',
     }));
 
-  const entries = [...coreUrls, ...blogUrls]
+  const entries = [...coreUrls, ...projectUrls, ...blogUrls]
     .map(
       (entry) => `  <url>
     <loc>${escapeXml(entry.loc)}</loc>
@@ -1367,8 +1584,11 @@ export async function handleSitemapRequest({ req, res, tokenOverride }) {
       res.end('Method not allowed');
       return;
     }
-    const posts = await resolveBlogPostsForFeed(tokenOverride);
-    const xml = buildSitemapXml(posts);
+    const [posts, showcaseProjects] = await Promise.all([
+      resolveBlogPostsForFeed(tokenOverride),
+      resolveShowcaseProjectsForFeed(tokenOverride),
+    ]);
+    const xml = buildSitemapXml(posts, showcaseProjects);
     res.statusCode = 200;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
@@ -1412,13 +1632,17 @@ export async function handleIndexNowRequest({ req, res, expectedPassword, tokenO
       return;
     }
     const body = await readRequestJson(req);
-    const posts = await resolveBlogPostsForFeed(tokenOverride);
+    const [posts, showcaseProjects] = await Promise.all([
+      resolveBlogPostsForFeed(tokenOverride),
+      resolveShowcaseProjectsForFeed(tokenOverride),
+    ]);
     const defaultUrls = [
       `${SITE_BASE_URL}/`,
       `${SITE_BASE_URL}/about-us`,
       `${SITE_BASE_URL}/blogs`,
       `${SITE_BASE_URL}/construction-calculator`,
       `${SITE_BASE_URL}/vastu-calculator`,
+      ...showcaseProjects.filter((p) => p?.slug).map((p) => `${SITE_BASE_URL}/projects/${encodeURIComponent(p.slug)}`),
       ...posts.map((p) => `${SITE_BASE_URL}/blogs/${encodeURIComponent(p.id)}`),
     ];
     const requestedUrls = Array.isArray(body?.urls) && body.urls.length > 0 ? body.urls : defaultUrls;

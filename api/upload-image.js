@@ -55,7 +55,7 @@ export default async function handler(req, res) {
     });
     sendJson(res, 200, uploaded);
   } catch (err) {
-    const status = err?.code === 'BLOB_NOT_CONFIGURED' ? 503 : 500;
+    const status = err?.statusCode || (err?.code === 'BLOB_NOT_CONFIGURED' ? 503 : 500);
     sendJson(res, status, {
       error: err?.message || 'Unable to upload image',
       ...(err?.code ? { code: err.code } : {}),
