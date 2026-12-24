@@ -6580,7 +6580,9 @@ button {
   width: 100%;
   max-height: 75vh;
   object-fit: contain;
-  background: #0b0c0c;
+  object-position: center;
+  transform: none;
+  background: #151619;
   display: block;
 }
 .lp-lightbox-caption {
@@ -7578,35 +7580,23 @@ button {
   aspect-ratio: 4 / 3;
   max-height: 620px;
   border-radius: 14px;
-  background: #0c0d10;
+  background: #151619;
   border: 1px solid rgba(255, 255, 255, 0.14);
   overflow: hidden;
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48);
 }
 
-.ps-project-reveal {
-  animation: psProjectFade 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes psProjectFade {
-  from {
-    opacity: 0.4;
-    transform: translate3d(0, 8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 .ps-stage-trigger {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   padding: 0;
   border: none;
-  background: #090a0d;
-  display: block;
+  background: #151619;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   cursor: zoom-in;
 }
@@ -7620,7 +7610,7 @@ button {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #090a0d;
+  background: #151619;
 }
 
 .ps-stage-layer.is-underlay {
@@ -7634,33 +7624,33 @@ button {
 .ps-stage-layer.is-entering-next {
   border-radius: 14px;
   box-shadow: -18px 0 38px rgba(0, 0, 0, 0.65);
-  animation: psSlideOverNext 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: psSlideOverNext 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .ps-stage-layer.is-entering-prev {
   border-radius: 14px;
   box-shadow: 18px 0 38px rgba(0, 0, 0, 0.65);
-  animation: psSlideOverPrev 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: psSlideOverPrev 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes psSlideOverNext {
   from {
-    transform: translate3d(38%, 0, 0) scale(0.975);
+    transform: translate3d(28%, 0, 0);
     opacity: 0.72;
   }
   to {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
   }
 }
 
 @keyframes psSlideOverPrev {
   from {
-    transform: translate3d(-38%, 0, 0) scale(0.975);
+    transform: translate3d(-28%, 0, 0);
     opacity: 0.72;
   }
   to {
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
   }
 }
@@ -7670,16 +7660,14 @@ button {
   z-index: 1;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center center;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  transform: none;
   display: block;
   user-select: none;
   -webkit-user-drag: none;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ps-hero-stage:hover .ps-stage-layer.is-active .ps-frame-img {
-  transform: scale(1.008);
 }
 
 .ps-stage-arrow {
@@ -7712,22 +7700,6 @@ button {
 .ps-stage-arrow:hover {
   background: #ffffff;
   transform: translateY(-50%) scale(1.08);
-}
-
-.ps-stage-caption {
-  position: absolute;
-  left: 0.9rem;
-  bottom: 0.85rem;
-  z-index: 4;
-  padding: 0.28rem 0.72rem;
-  border-radius: 999px;
-  background: rgba(12, 13, 16, 0.76);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #f4f1ea;
-  font-size: 0.73rem;
-  font-weight: 500;
-  backdrop-filter: blur(6px);
-  pointer-events: none;
 }
 
 .ps-thumbs-bar {
@@ -7790,21 +7762,21 @@ button {
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #0d0f13;
+  background: #151619;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .ps-thumb-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center center;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  transform: none;
   display: block;
-  transition: transform 0.38s ease;
-}
-
-.ps-thumb-card:hover .ps-thumb-media img,
-.ps-thumb-card.active .ps-thumb-media img {
-  transform: scale(1.07);
 }
 
 .ps-thumb-label {
