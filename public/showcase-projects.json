@@ -1,52 +1,11 @@
 [
   {
-    "id": "sc-proj-1798112319652",
+    "id": "sc-proj-01",
     "code": "Project 00",
     "projectNumber": "Project 00",
-    "projectName": "Skyline Pavilion",
-    "projectTitle": "Cantilevered Limestone Home",
-    "subtitle": "Cantilevered Limestone Home",
-    "slug": "skyline-pavilion",
-    "description": "Skyline Pavilion architectural case study.",
-    "location": "South Delhi",
-    "size": "5,900 sqft",
-    "projectType": "Luxury Villa",
-    "category": "Residential",
-    "scope": "Design + Execution",
-    "coverImage": "/projects/sc-img-1798112319412-0-qdgl.png",
-    "coverImageId": "sc-img-1798112319412-0-qdgl",
-    "seoTitle": "",
-    "metaDescription": "",
-    "imageAlt": "Architecture & Interior Design — V2 Test 1",
-    "status": "published",
-    "createdAt": "2026-12-24T11:38:39.652Z",
-    "updatedAt": "2026-12-24T11:38:39.652Z",
-    "publishedAt": "2026-12-24T11:38:39.652Z",
-    "images": [
-      {
-        "id": "sc-img-1798112319412-0-qdgl",
-        "image": "/projects/sc-img-1798112319412-0-qdgl.png",
-        "label": "V2 Test 1",
-        "title": "V2 Test 1",
-        "caption": "Double-height travertine entrance pavilion",
-        "alt": "Architecture & Interior Design — V2 Test 1"
-      },
-      {
-        "id": "sc-img-1798112319415-1-x48f",
-        "image": "/projects/sc-img-1798112319415-1-x48f.webp",
-        "label": "V2 Test 2",
-        "title": "V2 Test 2",
-        "alt": "Architecture & Interior Design — V2 Test 2"
-      }
-    ],
     "displayNumber": "00",
     "displayCode": "Project 00",
-    "isLatest": true
-  },
-  {
-    "id": "sc-proj-01",
-    "code": "Project 01",
-    "projectNumber": "Project 01",
+    "isLatest": true,
     "projectName": "Courtyard Luxury Villa",
     "projectTitle": "Architecture & Interior Design",
     "subtitle": "Architecture & Interior Design",
@@ -116,15 +75,15 @@
         "title": "Courtyard Facade",
         "alt": "Courtyard Luxury Villa — Courtyard Facade — by Efive Studio"
       }
-    ],
-    "displayNumber": "01",
-    "displayCode": "Project 01",
-    "isLatest": false
+    ]
   },
   {
     "id": "sc-proj-02",
-    "code": "Project 02",
-    "projectNumber": "Project 02",
+    "code": "Project 01",
+    "projectNumber": "Project 01",
+    "displayNumber": "01",
+    "displayCode": "Project 01",
+    "isLatest": false,
     "projectName": "Louvered Timber Residence",
     "projectTitle": "Louvered Timber Residence",
     "subtitle": "Louvered Timber Residence",
@@ -180,15 +139,15 @@
         "title": "Facade Detail",
         "alt": "Louvered Timber Residence — Facade Detail — by Efive Studio"
       }
-    ],
-    "displayNumber": "02",
-    "displayCode": "Project 02",
-    "isLatest": false
+    ]
   },
   {
     "id": "sc-proj-03",
-    "code": "Project 03",
-    "projectNumber": "Project 03",
+    "code": "Project 02",
+    "projectNumber": "Project 02",
+    "displayNumber": "02",
+    "displayCode": "Project 02",
+    "isLatest": false,
     "projectName": "Residence 06 · Dusk Facade",
     "projectTitle": "Residence 06 · Dusk Facade",
     "subtitle": "Residence 06 · Dusk Facade",
@@ -230,15 +189,15 @@
         "title": "Brick & Cladding",
         "alt": "Residence 06 · Dusk Facade — Brick & Cladding — by Efive Studio"
       }
-    ],
-    "displayNumber": "03",
-    "displayCode": "Project 03",
-    "isLatest": false
+    ]
   },
   {
     "id": "sc-proj-04",
-    "code": "Project 04",
-    "projectNumber": "Project 04",
+    "code": "Project 03",
+    "projectNumber": "Project 03",
+    "displayNumber": "03",
+    "displayCode": "Project 03",
+    "isLatest": false,
     "projectName": "Brick Jali Concrete Villa",
     "projectTitle": "Brick Jali Concrete Villa",
     "subtitle": "Brick Jali Concrete Villa",
@@ -273,9 +232,6 @@
         "title": "Jali Facade",
         "alt": "Brick Jali Concrete Villa — Jali Facade — by Efive Studio"
       }
-    ],
-    "displayNumber": "04",
-    "displayCode": "Project 04",
-    "isLatest": false
+    ]
   }
 ]

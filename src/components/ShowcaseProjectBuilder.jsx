@@ -10,6 +10,7 @@ import {
   deriveRoomLabel,
   extractImagesFromClipboardData,
   fetchCloudShowcaseState,
+  getDistinctProjectName,
   getDynamicShowcaseProjects,
   getShowcasePreviewFallback,
   isSupportedProjectImageFile,
@@ -123,7 +124,8 @@ function createBlankDraft() {
 }
 
 function projectToModalDraft(proj) {
-  const name = proj.projectName || '';
+  const cleanName = getDistinctProjectName(proj);
+  const name = cleanName || '';
   const title = proj.projectTitle || proj.subtitle || 'Architecture & Interior Design';
   const seededLegacyDesc =
     proj.description ||
@@ -133,7 +135,7 @@ function projectToModalDraft(proj) {
   return {
     id: proj.id,
     displayCode: proj.displayCode || proj.code || 'Project',
-    projectName: name,
+    projectName: name || title,
     projectTitle: title,
     description: seededLegacyDesc,
     size: proj.size || '',
@@ -945,7 +947,7 @@ export default function ShowcaseProjectBuilder({
             const isInlineEditing = inlineEditId === proj.id;
             const isDraft = proj.status === 'draft';
             const displayLabel = isDraft ? 'Draft Project' : proj.displayCode;
-            const titleText = proj.projectName || proj.projectTitle || displayLabel;
+            const titleText = getDistinctProjectName(proj) || proj.projectTitle || displayLabel;
 
             return (
               <div

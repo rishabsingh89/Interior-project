@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
+  getDistinctProjectName,
   getDynamicPublishedProjects,
   getShowcasePreviewFallback,
 } from '../data/showcaseProjectsStore';
@@ -98,8 +99,7 @@ export default function ProjectDetailPage({
   }
 
   const displayCode = project.displayCode || project.projectNumber || project.code || 'Project 00';
-  const displayName =
-    project.projectName && project.projectName !== displayCode ? project.projectName : '';
+  const displayName = getDistinctProjectName(project);
   const displaySubtitle = project.projectTitle || project.subtitle || 'Architecture & Interior Design';
   const displayDesc =
     project.description ||

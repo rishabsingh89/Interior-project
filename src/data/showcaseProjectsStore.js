@@ -78,6 +78,12 @@ export function getDynamicShowcaseProjects(list = []) {
   return [...published, ...drafts];
 }
 
+export function getDistinctProjectName(project) {
+  const raw = String(project?.projectName || '').trim();
+  if (!raw || /^Project\s+\d+$/i.test(raw)) return '';
+  return raw;
+}
+
 export function getDynamicPublishedProjects(list = []) {
   return getDynamicShowcaseProjects(list).filter((proj) => proj.status !== 'draft');
 }
