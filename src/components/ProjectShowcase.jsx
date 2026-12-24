@@ -4,6 +4,7 @@ import {
   getDynamicPublishedProjects,
   getShowcasePreviewFallback,
 } from '../data/showcaseProjectsStore';
+import AdaptiveProjectImage from './AdaptiveProjectImage';
 
 const WHATSAPP_NUMBER = '918690020072';
 const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
@@ -285,10 +286,11 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
         key={layerType === 'active' ? `active-${currentProject.id}-${safePhotoIdx}-${slideTransition.seq}` : `prev-${currentProject.id}-${slideTransition.prevIdx}`}
         className={`ps-stage-layer ${layerType === 'prev' ? 'is-underlay' : 'is-active'} ${enterClass}`}
       >
-        <img
+        <AdaptiveProjectImage
           src={photo.image}
           alt={photo.alt || currentProject.imageAlt || `${projectDisplayName} — ${photo.label || detailScope}`}
           className="ps-frame-img"
+          variant="stage"
           decoding="async"
           onError={(e) => {
             const fb = getShowcasePreviewFallback(photo.id);
@@ -494,9 +496,10 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
                         aria-label={`View ${item.label || `photo ${idx + 1}`} of ${projectTitle}`}
                       >
                         <div className="ps-thumb-media">
-                          <img
+                          <AdaptiveProjectImage
                             src={item.image}
                             alt={item.alt || item.label || `${projectDisplayName} view ${idx + 1}`}
+                            variant="thumb"
                             decoding="async"
                             onError={(e) => {
                               const fb = getShowcasePreviewFallback(item.id);

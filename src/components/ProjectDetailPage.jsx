@@ -4,6 +4,7 @@ import {
   getDynamicPublishedProjects,
   getShowcasePreviewFallback,
 } from '../data/showcaseProjectsStore';
+import AdaptiveProjectImage from './AdaptiveProjectImage';
 
 const WHATSAPP_NUMBER = '918690020072';
 const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
@@ -200,7 +201,7 @@ export default function ProjectDetailPage({
                     onClick={() => !previewProject && setLightboxOpen(true)}
                     aria-label={`Inspect ${activePhoto.title || activePhoto.label || displayCode}`}
                   >
-                    <img
+                    <AdaptiveProjectImage
                       src={activePhoto.image}
                       alt={
                         activePhoto.alt ||
@@ -208,6 +209,7 @@ export default function ProjectDetailPage({
                         `${displayCode} — ${activePhoto.title || activePhoto.label || displaySubtitle}`
                       }
                       className="ps-frame-img"
+                      variant="stage"
                       onError={handleFallback(activePhoto.id)}
                     />
                   </button>
@@ -256,9 +258,10 @@ export default function ProjectDetailPage({
                     onClick={() => setActivePhotoIdx(idx)}
                   >
                     <div className="ps-thumb-media">
-                      <img
+                      <AdaptiveProjectImage
                         src={item.image}
                         alt={item.alt || `${displayCode} view ${idx + 1}`}
+                        variant="thumb"
                         onError={handleFallback(item.id)}
                       />
                     </div>
@@ -362,11 +365,14 @@ export default function ProjectDetailPage({
                       className={`project-detail-more-card ${isCurrent ? 'is-current' : ''}`}
                       onClick={() => onSelectProject?.(item)}
                     >
-                      <img
-                        src={item.coverImage || item.images?.[0]?.image}
-                        alt={item.imageAlt || item.projectName || item.code}
-                        onError={handleFallback(item.coverImageId || item.images?.[0]?.id)}
-                      />
+                      <div className="project-detail-more-media">
+                        <AdaptiveProjectImage
+                          src={item.coverImage || item.images?.[0]?.image}
+                          alt={item.imageAlt || item.projectName || item.code}
+                          variant="thumb"
+                          onError={handleFallback(item.coverImageId || item.images?.[0]?.id)}
+                        />
+                      </div>
                       <div className="project-detail-more-meta">
                         <strong>{item.projectNumber || item.code}</strong>
                         <span>{item.projectName && item.projectName !== item.code ? item.projectName : item.subtitle}</span>
