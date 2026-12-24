@@ -8,9 +8,10 @@ import {
 } from './data/latestProjectsStore';
 import {
   DEFAULT_SHOWCASE_PROJECTS,
-  readShowcaseCacheSync,
+  getDynamicPublishedProjects,
   loadShowcaseProjects,
   saveShowcaseProjects,
+  subscribeShowcaseUpdates,
 } from './data/showcaseProjectsStore';
 import {
   DEFAULT_SERVICE_IMAGES,
@@ -99,9 +100,7 @@ export default function App() {
   const [enquiryPrefill, setEnquiryPrefill] = useState(null);
   const [modal, setModal] = useState(null);
   const [latestProjects, setLatestProjects] = useState(DEFAULT_LATEST_PROJECTS);
-  const [showcaseProjects, setShowcaseProjects] = useState(
-    () => readShowcaseCacheSync() || DEFAULT_SHOWCASE_PROJECTS
-  );
+  const [showcaseProjects, setShowcaseProjects] = useState(DEFAULT_SHOWCASE_PROJECTS);
   const [serviceImages, setServiceImages] = useState(
     () => readServiceImagesCacheSync() || DEFAULT_SERVICE_IMAGES
   );
@@ -190,6 +189,28 @@ export default function App() {
     [activePage]
   );
 
+  // Real-time cross-tab BroadcastChannel + visibility/focus revalidation for live updates
+  useEffect(() => {
+    const revalidate = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void refreshShowcaseProjects();
+    };
+    const unsubscribeBroadcast = subscribeShowcaseUpdates(() => {
+      void refreshShowcaseProjects();
+    });
+    window.addEventListener('focus', revalidate);
+    document.addEventListener('visibilitychange', revalidate);
+    const pollId =
+      activePage !== 'admin' ? window.setInterval(revalidate, 25000) : 0;
+
+    return () => {
+      unsubscribeBroadcast();
+      window.removeEventListener('focus', revalidate);
+      document.removeEventListener('visibilitychange', revalidate);
+      if (pollId) window.clearInterval(pollId);
+    };
+  }, [activePage, refreshShowcaseProjects]);
+
   useEffect(() => {
     let mounted = true;
     const includeDrafts = activePage === 'admin' && isAdminSessionActive();
@@ -229,7 +250,7 @@ export default function App() {
   }, []);
 
   const publishedShowcaseProjects = useMemo(
-    () => (Array.isArray(showcaseProjects) ? showcaseProjects.filter((p) => p?.status !== 'draft') : []),
+    () => getDynamicPublishedProjects(showcaseProjects),
     [showcaseProjects]
   );
 

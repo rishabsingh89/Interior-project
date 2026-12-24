@@ -166,6 +166,62 @@ export function slugifyProjectText(input = '') {
     .slice(0, 96);
 }
 
+export function parseProjectTimestampMs(value) {
+  if (!value) return 0;
+  const ms = Date.parse(String(value));
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+const LEGACY_CHRONO_BASE_MS = Date.UTC(2026, 11, 1, 12, 0, 0);
+
+/**
+ * Sorts published projects newest-first by original `publishedAt` and dynamically computes
+ * 2-digit display numbers (`Project 00`, `Project 01`, ...), leaving drafts unnumbered cleanly.
+ */
+export function applyDynamicShowcaseOrder(items = []) {
+  if (!Array.isArray(items)) return [];
+  const indexed = items.map((proj, idx) => ({ proj, idx })).filter((x) => x.proj);
+  const published = indexed
+    .filter((x) => x.proj.status !== 'draft')
+    .sort((a, b) => {
+      const bMs = parseProjectTimestampMs(b.proj.publishedAt || b.proj.createdAt);
+      const aMs = parseProjectTimestampMs(a.proj.publishedAt || a.proj.createdAt);
+      if (bMs !== aMs) return bMs - aMs;
+      return a.idx - b.idx;
+    })
+    .map((x, sortedIdx) => {
+      const displayNumber = String(sortedIdx).padStart(2, '0');
+      const displayCode = `Project ${displayNumber}`;
+      return {
+        ...x.proj,
+        displayNumber,
+        displayCode,
+        isLatest: sortedIdx === 0,
+        projectNumber: displayCode,
+        code: displayCode,
+      };
+    });
+
+  const drafts = indexed
+    .filter((x) => x.proj.status === 'draft')
+    .sort((a, b) => {
+      const bMs = parseProjectTimestampMs(b.proj.updatedAt || b.proj.createdAt);
+      const aMs = parseProjectTimestampMs(a.proj.updatedAt || a.proj.createdAt);
+      if (bMs !== aMs) return bMs - aMs;
+      return a.idx - b.idx;
+    })
+    .map((x) => ({
+      ...x.proj,
+      displayNumber: '',
+      displayCode: x.proj.projectName || 'Draft',
+      isLatest: false,
+      projectNumber: x.proj.projectName || 'Draft',
+      code: x.proj.projectName || 'Draft',
+    }));
+
+  return [...published, ...drafts];
+}
+
 export function normalizeShowcaseList(items) {
   if (!Array.isArray(items)) return [];
   const normalized = [];
@@ -178,10 +234,14 @@ export function normalizeShowcaseList(items) {
     const seen = new Set();
     let images = [];
 
-    const fallbackCode = `Project ${String(normalized.length + 1).padStart(2, '0')}`;
-    const projectNumber = String(project.projectNumber || project.code || fallbackCode).trim();
-    const projectTitle = String(project.projectTitle || project.subtitle || 'Architecture & Interior Design').trim();
-    const projectName = String(project.projectName || projectNumber).trim();
+    const legacyFallbackIso = new Date(LEGACY_CHRONO_BASE_MS - i * 60000).toISOString();
+    const projectTitle = String(
+      project.projectTitle || project.subtitle || 'Architecture & Interior Design'
+    ).trim();
+    const projectName = String(
+      project.projectName || projectTitle || project.code || 'Architectural Commission'
+    ).trim();
+    const projectNumber = String(project.projectNumber || project.code || '').trim();
 
     for (let j = 0; j < rawImages.length; j += 1) {
       const entry = rawImages[j];
@@ -193,7 +253,7 @@ export function normalizeShowcaseList(items) {
       const caption = String(entry?.caption || '').trim();
       const alt = String(
         entry?.alt ||
-          [projectName || projectNumber, title || label || `View ${images.length + 1}`, 'by Efive Studio']
+          [projectName || projectTitle, title || label || `View ${images.length + 1}`, 'by Efive Studio']
             .filter(Boolean)
             .join(' — ')
       ).trim();
@@ -229,7 +289,7 @@ export function normalizeShowcaseList(items) {
     const coverEntry = images[0];
     const baseSlug =
       slugifyProjectText(project.slug) ||
-      slugifyProjectText(`${projectNumber}-${projectName !== projectNumber ? projectName : projectTitle}`) ||
+      slugifyProjectText(projectName || projectTitle) ||
       slugifyProjectText(project.id) ||
       `project-${normalized.length + 1}`;
     let slug = baseSlug;
@@ -246,11 +306,17 @@ export function normalizeShowcaseList(items) {
     const metaDescription = String(project.metaDescription || '').trim();
     const imageAlt = String(project.imageAlt || coverEntry.alt || '').trim();
     const nowIso = new Date().toISOString();
+    const createdAt = String(project.createdAt || legacyFallbackIso);
+    const updatedAt = String(project.updatedAt || nowIso);
+    const publishedAt =
+      status === 'published'
+        ? String(project.publishedAt || project.createdAt || legacyFallbackIso)
+        : String(project.publishedAt || '');
 
     normalized.push({
       id: sanitizeId(project.id || `sc-proj-${i + 1}`),
-      code: projectNumber,
-      projectNumber,
+      code: projectNumber || projectName,
+      projectNumber: projectNumber || projectName,
       projectName,
       projectTitle,
       subtitle: projectTitle,
@@ -267,14 +333,14 @@ export function normalizeShowcaseList(items) {
       metaDescription,
       imageAlt,
       status,
-      createdAt: String(project.createdAt || nowIso),
-      updatedAt: String(project.updatedAt || nowIso),
-      ...(status === 'published' ? { publishedAt: String(project.publishedAt || project.updatedAt || nowIso) } : {}),
+      createdAt,
+      updatedAt,
+      ...(publishedAt ? { publishedAt } : {}),
       images,
     });
   }
 
-  return normalized;
+  return applyDynamicShowcaseOrder(normalized);
 }
 
 export function normalizeServiceImagesMap(input) {
@@ -1003,9 +1069,9 @@ export async function syncProjectCollection({
       if (runtimeImages.length === 0) continue;
       const meta = {
         id: sanitizeId(proj.id || `sc-proj-${Date.now()}`),
-        code: String(proj.code || proj.projectNumber || 'Project').trim(),
-        projectNumber: String(proj.projectNumber || proj.code || 'Project').trim(),
-        projectName: String(proj.projectName || proj.code || 'Project').trim(),
+        code: String(proj.code || proj.projectNumber || '').trim(),
+        projectNumber: String(proj.projectNumber || proj.code || '').trim(),
+        projectName: String(proj.projectName || proj.projectTitle || proj.subtitle || '').trim(),
         projectTitle: String(proj.projectTitle || proj.subtitle || 'Architecture & Interior Design').trim(),
         subtitle: String(proj.subtitle || proj.projectTitle || 'Architecture & Interior Design').trim(),
         slug: String(proj.slug || '').trim(),
@@ -1205,12 +1271,12 @@ export async function handleCollectionRequest({
         kind === 'showcase' &&
         isTruthyQueryParam(req.url, 'includeDrafts') &&
         isAdminAuthorized(req, expectedPassword);
+      const rawProjects = Array.isArray(result.projects) ? result.projects : [];
+      const sortedProjects = kind === 'showcase' ? applyDynamicShowcaseOrder(rawProjects) : rawProjects;
       const projectsList =
         kind === 'showcase' && !includeDrafts
-          ? (Array.isArray(result.projects) ? result.projects : []).filter((p) => p?.status !== 'draft')
-          : Array.isArray(result.projects)
-            ? result.projects
-            : [];
+          ? sortedProjects.filter((p) => p?.status !== 'draft')
+          : sortedProjects;
       sendJson(res, 200, {
         ...result,
         projects: projectsList,

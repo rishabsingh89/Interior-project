@@ -11,6 +11,7 @@ import {
   handleRssRequest,
   handleSitemapRequest,
   isAdminAuthorized,
+  applyDynamicShowcaseOrder,
   normalizeBlogsPayload,
   normalizeProjectsList,
   normalizeServiceImagesMap,
@@ -92,15 +93,17 @@ function createLocalProjectSyncPlugin(env) {
               kind === 'showcase' &&
               req.url.includes('includeDrafts=1') &&
               isAdminAuthorized(req, adminPassword);
+            const ordered =
+              kind === 'showcase' ? applyDynamicShowcaseOrder(cloud.projects) : cloud.projects;
             const filtered =
               kind === 'showcase' && !includeDrafts
-                ? cloud.projects.filter((p) => p?.status !== 'draft')
-                : cloud.projects;
+                ? ordered.filter((p) => p?.status !== 'draft')
+                : ordered;
             sendJson(res, 200, {
               ...cloud,
               projects: filtered,
               githubConfigured: gh.configured,
-              deployHookConfigured,
+              deployHookConfigured: deployHookConfigured,
             });
             return;
           }
@@ -113,10 +116,12 @@ function createLocalProjectSyncPlugin(env) {
         kind === 'showcase' &&
         req.url.includes('includeDrafts=1') &&
         isAdminAuthorized(req, adminPassword);
+      const orderedDisk =
+        kind === 'showcase' ? applyDynamicShowcaseOrder(diskProjects) : diskProjects;
       const filteredDisk =
         kind === 'showcase' && !includeDrafts
-          ? diskProjects.filter((p) => p?.status !== 'draft')
-          : diskProjects;
+          ? orderedDisk.filter((p) => p?.status !== 'draft')
+          : orderedDisk;
       sendJson(res, 200, {
         projects: filteredDisk,
         initialized: diskProjects.length > 0,

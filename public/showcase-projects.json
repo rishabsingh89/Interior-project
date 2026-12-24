@@ -1,135 +1,281 @@
 [
   {
+    "id": "sc-proj-1798112319652",
+    "code": "Project 00",
+    "projectNumber": "Project 00",
+    "projectName": "Skyline Pavilion",
+    "projectTitle": "Cantilevered Limestone Home",
+    "subtitle": "Cantilevered Limestone Home",
+    "slug": "skyline-pavilion",
+    "description": "Skyline Pavilion architectural case study.",
+    "location": "South Delhi",
+    "size": "5,900 sqft",
+    "projectType": "Luxury Villa",
+    "category": "Residential",
+    "scope": "Design + Execution",
+    "coverImage": "/projects/sc-img-1798112319412-0-qdgl.png",
+    "coverImageId": "sc-img-1798112319412-0-qdgl",
+    "seoTitle": "",
+    "metaDescription": "",
+    "imageAlt": "Architecture & Interior Design — V2 Test 1",
+    "status": "published",
+    "createdAt": "2026-12-24T11:38:39.652Z",
+    "updatedAt": "2026-12-24T11:38:39.652Z",
+    "publishedAt": "2026-12-24T11:38:39.652Z",
+    "images": [
+      {
+        "id": "sc-img-1798112319412-0-qdgl",
+        "image": "/projects/sc-img-1798112319412-0-qdgl.png",
+        "label": "V2 Test 1",
+        "title": "V2 Test 1",
+        "caption": "Double-height travertine entrance pavilion",
+        "alt": "Architecture & Interior Design — V2 Test 1"
+      },
+      {
+        "id": "sc-img-1798112319415-1-x48f",
+        "image": "/projects/sc-img-1798112319415-1-x48f.webp",
+        "label": "V2 Test 2",
+        "title": "V2 Test 2",
+        "alt": "Architecture & Interior Design — V2 Test 2"
+      }
+    ],
+    "displayNumber": "00",
+    "displayCode": "Project 00",
+    "isLatest": true
+  },
+  {
     "id": "sc-proj-01",
     "code": "Project 01",
+    "projectNumber": "Project 01",
+    "projectName": "Courtyard Luxury Villa",
+    "projectTitle": "Architecture & Interior Design",
     "subtitle": "Architecture & Interior Design",
+    "slug": "project-01-architecture-interior-design",
+    "description": "Private 6,500 sqft residence featuring a double-height courtyard foyer, natural stone flooring, warm timber ceilings, and turnkey interiors crafted by Efive Studio.",
     "location": "Gurgaon, Delhi NCR",
     "size": "6,500 sqft",
     "projectType": "Luxury Villa",
     "category": "Residential",
     "scope": "Design + Execution",
+    "coverImage": "/projects/wide-01-main.webp",
+    "coverImageId": "sc-01-main",
+    "seoTitle": "",
+    "metaDescription": "",
+    "imageAlt": "Courtyard Luxury Villa — Main Elevation — by Efive Studio",
+    "status": "published",
+    "createdAt": "2026-12-04T12:00:00.000Z",
+    "updatedAt": "2026-12-04T12:00:00.000Z",
+    "publishedAt": "2026-12-04T12:00:00.000Z",
     "images": [
       {
         "id": "sc-01-main",
         "image": "/projects/wide-01-main.webp",
-        "label": "Main Elevation"
+        "label": "Main Elevation",
+        "title": "Main Elevation",
+        "alt": "Courtyard Luxury Villa — Main Elevation — by Efive Studio"
       },
       {
         "id": "sc-01-living",
         "image": "/projects/wide-01-living.webp",
-        "label": "Living Area"
+        "label": "Living Area",
+        "title": "Living Area",
+        "alt": "Courtyard Luxury Villa — Living Area — by Efive Studio"
       },
       {
         "id": "sc-01-bed1",
         "image": "/projects/wide-01-bed1.webp",
-        "label": "Master Bedroom"
+        "label": "Master Bedroom",
+        "title": "Master Bedroom",
+        "alt": "Courtyard Luxury Villa — Master Bedroom — by Efive Studio"
       },
       {
         "id": "sc-01-bed2",
         "image": "/projects/wide-01-bed2.webp",
-        "label": "Suite Interior"
+        "label": "Suite Interior",
+        "title": "Suite Interior",
+        "alt": "Courtyard Luxury Villa — Suite Interior — by Efive Studio"
       },
       {
         "id": "sc-01-porch",
         "image": "/projects/wide-01-porch.webp",
-        "label": "Entrance Porch"
+        "label": "Entrance Porch",
+        "title": "Entrance Porch",
+        "alt": "Courtyard Luxury Villa — Entrance Porch — by Efive Studio"
       },
       {
         "id": "sc-01-garden",
         "image": "/projects/wide-01-garden.webp",
-        "label": "Garden View"
+        "label": "Garden View",
+        "title": "Garden View",
+        "alt": "Courtyard Luxury Villa — Garden View — by Efive Studio"
       },
       {
         "id": "sc-01-courtyard",
         "image": "/projects/wide-01-courtyard.webp",
-        "label": "Courtyard Facade"
+        "label": "Courtyard Facade",
+        "title": "Courtyard Facade",
+        "alt": "Courtyard Luxury Villa — Courtyard Facade — by Efive Studio"
       }
-    ]
+    ],
+    "displayNumber": "01",
+    "displayCode": "Project 01",
+    "isLatest": false
   },
   {
     "id": "sc-proj-02",
     "code": "Project 02",
+    "projectNumber": "Project 02",
+    "projectName": "Louvered Timber Residence",
+    "projectTitle": "Louvered Timber Residence",
     "subtitle": "Louvered Timber Residence",
+    "slug": "project-02-louvered-timber-residence",
+    "description": "Contemporary multi-level residential facade articulated with rhythmic vertical timber louvers, recessed balconies, and climate-responsive solar shading.",
     "location": "Noida, Delhi NCR",
     "size": "4,800 sqft",
     "projectType": "Residence",
     "category": "Residential",
     "scope": "Architecture & Facade",
+    "coverImage": "/projects/wide-02-main.webp",
+    "coverImageId": "sc-02-main",
+    "seoTitle": "",
+    "metaDescription": "",
+    "imageAlt": "Louvered Timber Residence — Front Elevation — by Efive Studio",
+    "status": "published",
+    "createdAt": "2026-12-03T12:00:00.000Z",
+    "updatedAt": "2026-12-03T12:00:00.000Z",
+    "publishedAt": "2026-12-03T12:00:00.000Z",
     "images": [
       {
         "id": "sc-02-main",
         "image": "/projects/wide-02-main.webp",
-        "label": "Front Elevation"
+        "label": "Front Elevation",
+        "title": "Front Elevation",
+        "alt": "Louvered Timber Residence — Front Elevation — by Efive Studio"
       },
       {
         "id": "sc-02-human",
         "image": "/projects/wide-02-human.webp",
-        "label": "Human Eye View"
+        "label": "Human Eye View",
+        "title": "Human Eye View",
+        "alt": "Louvered Timber Residence — Human Eye View — by Efive Studio"
       },
       {
         "id": "sc-02-birds",
         "image": "/projects/wide-02-birds.webp",
-        "label": "Birds Eye View"
+        "label": "Birds Eye View",
+        "title": "Birds Eye View",
+        "alt": "Louvered Timber Residence — Birds Eye View — by Efive Studio"
       },
       {
         "id": "sc-02-worms",
         "image": "/projects/wide-02-worms.webp",
-        "label": "Worms Eye View"
+        "label": "Worms Eye View",
+        "title": "Worms Eye View",
+        "alt": "Louvered Timber Residence — Worms Eye View — by Efive Studio"
       },
       {
         "id": "sc-02-closer",
         "image": "/projects/wide-02-closer.webp",
-        "label": "Facade Detail"
+        "label": "Facade Detail",
+        "title": "Facade Detail",
+        "alt": "Louvered Timber Residence — Facade Detail — by Efive Studio"
       }
-    ]
+    ],
+    "displayNumber": "02",
+    "displayCode": "Project 02",
+    "isLatest": false
   },
   {
     "id": "sc-proj-03",
     "code": "Project 03",
+    "projectNumber": "Project 03",
+    "projectName": "Residence 06 · Dusk Facade",
+    "projectTitle": "Residence 06 · Dusk Facade",
     "subtitle": "Residence 06 · Dusk Facade",
+    "slug": "project-03-residence-06-dusk-facade",
+    "description": "5,200 sqft bungalow combining exposed brick masonry, warm architectural dusk lighting, timber screening, and integrated indoor-outdoor living terraces.",
     "location": "Greater Noida",
     "size": "5,200 sqft",
     "projectType": "Bungalow",
     "category": "Residential",
     "scope": "Architecture + Interiors",
+    "coverImage": "/projects/wide-03-main.webp",
+    "coverImageId": "sc-03-main",
+    "seoTitle": "",
+    "metaDescription": "",
+    "imageAlt": "Residence 06 · Dusk Facade — Dusk Elevation — by Efive Studio",
+    "status": "published",
+    "createdAt": "2026-12-02T12:00:00.000Z",
+    "updatedAt": "2026-12-02T12:00:00.000Z",
+    "publishedAt": "2026-12-02T12:00:00.000Z",
     "images": [
       {
         "id": "sc-03-main",
         "image": "/projects/wide-03-main.webp",
-        "label": "Dusk Elevation"
+        "label": "Dusk Elevation",
+        "title": "Dusk Elevation",
+        "alt": "Residence 06 · Dusk Facade — Dusk Elevation — by Efive Studio"
       },
       {
         "id": "sc-03-louver",
         "image": "/projects/wide-03-louver.webp",
-        "label": "Timber Louvers"
+        "label": "Timber Louvers",
+        "title": "Timber Louvers",
+        "alt": "Residence 06 · Dusk Facade — Timber Louvers — by Efive Studio"
       },
       {
         "id": "sc-03-detail",
         "image": "/projects/wide-03-detail.webp",
-        "label": "Brick & Cladding"
+        "label": "Brick & Cladding",
+        "title": "Brick & Cladding",
+        "alt": "Residence 06 · Dusk Facade — Brick & Cladding — by Efive Studio"
       }
-    ]
+    ],
+    "displayNumber": "03",
+    "displayCode": "Project 03",
+    "isLatest": false
   },
   {
     "id": "sc-proj-04",
     "code": "Project 04",
+    "projectNumber": "Project 04",
+    "projectName": "Brick Jali Concrete Villa",
+    "projectTitle": "Brick Jali Concrete Villa",
     "subtitle": "Brick Jali Concrete Villa",
+    "slug": "project-04-brick-jali-concrete-villa",
+    "description": "7,400 sqft concrete and perforated brick jali villa engineered for natural cross-ventilation, privacy filtering, and turnkey execution in New Delhi.",
     "location": "New Delhi",
     "size": "7,400 sqft",
     "projectType": "Villa",
     "category": "Residential",
     "scope": "Turnkey Execution",
+    "coverImage": "/projects/wide-04-main.webp",
+    "coverImageId": "sc-04-main",
+    "seoTitle": "",
+    "metaDescription": "",
+    "imageAlt": "Brick Jali Concrete Villa — Aerial Street View — by Efive Studio",
+    "status": "published",
+    "createdAt": "2026-12-01T12:00:00.000Z",
+    "updatedAt": "2026-12-01T12:00:00.000Z",
+    "publishedAt": "2026-12-01T12:00:00.000Z",
     "images": [
       {
         "id": "sc-04-main",
         "image": "/projects/wide-04-main.webp",
-        "label": "Aerial Street View"
+        "label": "Aerial Street View",
+        "title": "Aerial Street View",
+        "alt": "Brick Jali Concrete Villa — Aerial Street View — by Efive Studio"
       },
       {
         "id": "sc-04-front",
         "image": "/projects/wide-04-front.webp",
-        "label": "Jali Facade"
+        "label": "Jali Facade",
+        "title": "Jali Facade",
+        "alt": "Brick Jali Concrete Villa — Jali Facade — by Efive Studio"
       }
-    ]
+    ],
+    "displayNumber": "04",
+    "displayCode": "Project 04",
+    "isLatest": false
   }
 ]

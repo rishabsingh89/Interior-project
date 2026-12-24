@@ -8,8 +8,130 @@ import {
   uploadProjectFile,
 } from './latestProjectsStore.js';
 
-const SHOWCASE_CACHE_KEY = 'efive_showcase_projects_cache_v2';
+const SHOWCASE_SYNC_CHANNEL = 'efive_showcase_live_sync_v1';
+const SHOWCASE_SYNC_PING_KEY = 'efive_showcase_sync_ping_v1';
+const LEGACY_CHRONO_BASE_MS = Date.UTC(2026, 11, 1, 12, 0, 0);
 const localPreviewFallbackMap = new Map();
+
+function parseProjectTimestampMs(value) {
+  if (!value) return 0;
+  const ms = Date.parse(String(value));
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+/**
+ * Sorts published projects newest-first by original publication timestamp (`publishedAt`)
+ * and dynamically computes zero-indexed two-digit numbers (`Project 00`, `Project 01`, ...).
+ */
+export function getDynamicShowcaseProjects(list = []) {
+  if (!Array.isArray(list)) return [];
+  const indexed = list.map((proj, idx) => ({ proj, idx })).filter((item) => item.proj);
+
+  const published = indexed
+    .filter(
+      (item) =>
+        item.proj.status !== 'draft' &&
+        Array.isArray(item.proj.images) &&
+        item.proj.images.length > 0
+    )
+    .sort((a, b) => {
+      const bMs = parseProjectTimestampMs(b.proj.publishedAt || b.proj.createdAt);
+      const aMs = parseProjectTimestampMs(a.proj.publishedAt || a.proj.createdAt);
+      if (bMs !== aMs) return bMs - aMs;
+      return a.idx - b.idx;
+    })
+    .map((item, sortedIdx) => {
+      const displayNumber = String(sortedIdx).padStart(2, '0');
+      const displayCode = `Project ${displayNumber}`;
+      return {
+        ...item.proj,
+        displayNumber,
+        displayCode,
+        isLatest: sortedIdx === 0,
+        projectNumber: displayCode,
+        code: displayCode,
+      };
+    });
+
+  const drafts = indexed
+    .filter(
+      (item) =>
+        item.proj.status === 'draft' &&
+        Array.isArray(item.proj.images) &&
+        item.proj.images.length > 0
+    )
+    .sort((a, b) => {
+      const bMs = parseProjectTimestampMs(b.proj.updatedAt || b.proj.createdAt);
+      const aMs = parseProjectTimestampMs(a.proj.updatedAt || a.proj.createdAt);
+      if (bMs !== aMs) return bMs - aMs;
+      return a.idx - b.idx;
+    })
+    .map((item) => ({
+      ...item.proj,
+      displayNumber: '',
+      displayCode: item.proj.projectName || 'Draft',
+      isLatest: false,
+      projectNumber: item.proj.projectName || 'Draft',
+      code: item.proj.projectName || 'Draft',
+    }));
+
+  return [...published, ...drafts];
+}
+
+export function getDynamicPublishedProjects(list = []) {
+  return getDynamicShowcaseProjects(list).filter((proj) => proj.status !== 'draft');
+}
+
+export function notifyShowcaseProjectsUpdated() {
+  if (typeof window === 'undefined') return;
+  try {
+    if (typeof window.BroadcastChannel === 'function') {
+      const bc = new window.BroadcastChannel(SHOWCASE_SYNC_CHANNEL);
+      bc.postMessage({ type: 'showcase-updated', at: Date.now() });
+      bc.close();
+    }
+  } catch {
+    // ignore BroadcastChannel unavailability
+  }
+  try {
+    window.localStorage?.setItem(SHOWCASE_SYNC_PING_KEY, String(Date.now()));
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+export function subscribeShowcaseUpdates(onExternalUpdate) {
+  if (typeof window === 'undefined' || typeof onExternalUpdate !== 'function') {
+    return () => {};
+  }
+  let bc = null;
+  try {
+    if (typeof window.BroadcastChannel === 'function') {
+      bc = new window.BroadcastChannel(SHOWCASE_SYNC_CHANNEL);
+      bc.onmessage = (event) => {
+        if (event?.data?.type === 'showcase-updated') {
+          onExternalUpdate();
+        }
+      };
+    }
+  } catch {
+    bc = null;
+  }
+  const onStorage = (e) => {
+    if (e.key === SHOWCASE_SYNC_PING_KEY) {
+      onExternalUpdate();
+    }
+  };
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    try {
+      bc?.close();
+    } catch {
+      // ignore close errors
+    }
+  };
+}
 
 export const ALLOWED_PROJECT_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 export const ALLOWED_PROJECT_IMAGE_MIMES = new Set([
@@ -59,13 +181,14 @@ export function normalizeShowcaseProjectRecord(project, idx = 0) {
   const rawImages = Array.isArray(project.images) ? project.images : [];
   if (rawImages.length === 0) return null;
 
-  const projectNumber = String(
-    project.projectNumber || project.code || `Project ${String(idx + 1).padStart(2, '0')}`
-  ).trim();
+  const legacyFallbackIso = new Date(LEGACY_CHRONO_BASE_MS - idx * 60000).toISOString();
   const projectTitle = String(
     project.projectTitle || project.subtitle || 'Architecture & Interior Design'
   ).trim();
-  const projectName = String(project.projectName || projectNumber).trim();
+  const projectName = String(
+    project.projectName || projectTitle || project.code || 'Architectural Commission'
+  ).trim();
+  const projectNumber = String(project.projectNumber || project.code || '').trim();
 
   let images = rawImages
     .map((entry, j) => {
@@ -106,15 +229,24 @@ export function normalizeShowcaseProjectRecord(project, idx = 0) {
   const cover = images[0];
   const slug =
     slugifyProjectText(project.slug) ||
-    slugifyProjectText(`${projectNumber}-${projectName !== projectNumber ? projectName : projectTitle}`) ||
+    slugifyProjectText(projectName || projectTitle) ||
     slugifyProjectText(project.id) ||
     `project-${idx + 1}`;
   const status = String(project.status || '').toLowerCase() === 'draft' ? 'draft' : 'published';
+  const createdAt = String(project.createdAt || legacyFallbackIso);
+  const updatedAt = String(project.updatedAt || '');
+  const publishedAt =
+    status === 'published'
+      ? String(project.publishedAt || project.createdAt || legacyFallbackIso)
+      : String(project.publishedAt || '');
 
   return {
     id: String(project.id || `sc-proj-${idx + 1}`),
-    code: projectNumber,
-    projectNumber,
+    code: projectNumber || projectName,
+    projectNumber: projectNumber || projectName,
+    displayNumber: project.displayNumber || '',
+    displayCode: project.displayCode || projectNumber || projectName,
+    isLatest: Boolean(project.isLatest),
     projectName,
     projectTitle,
     subtitle: projectTitle,
@@ -131,9 +263,9 @@ export function normalizeShowcaseProjectRecord(project, idx = 0) {
     metaDescription: String(project.metaDescription || '').trim(),
     imageAlt: String(project.imageAlt || cover.alt || '').trim(),
     status,
-    createdAt: project.createdAt || '',
-    updatedAt: project.updatedAt || '',
-    publishedAt: project.publishedAt || '',
+    createdAt,
+    updatedAt,
+    publishedAt,
     images,
   };
 }
@@ -162,30 +294,7 @@ export const QUICK_ROOM_LABELS = [
   'Courtyard View',
 ];
 
-function readShowcaseCache() {
-  try {
-    const raw = window.localStorage.getItem(SHOWCASE_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeShowcaseCache(projects) {
-  try {
-    const light = Array.isArray(projects)
-      ? projects.map((p) => ({
-          ...p,
-          images: (p.images || []).filter((img) => img?.image && !img.image.startsWith('data:')),
-        }))
-      : [];
-    window.localStorage.setItem(SHOWCASE_CACHE_KEY, JSON.stringify(light));
-  } catch {
-    // ignore storage quota errors
-  }
-}
+// Dynamic showcase data relies directly on persistent backend endpoints (/api/showcase-projects & /showcase-projects.json)
 
 export function deriveRoomLabel(fileName, index) {
   const base = String(fileName || '')
@@ -261,8 +370,7 @@ export async function readImagesFromNavigatorClipboard() {
 }
 
 export function readShowcaseCacheSync() {
-  if (typeof window === 'undefined') return null;
-  return readShowcaseCache();
+  return null;
 }
 
 export async function fetchCloudShowcaseState(options = {}) {
@@ -338,10 +446,11 @@ export async function loadShowcaseProjects(arg = {}) {
   const { onFastReady, includeDrafts = false, password = '' } = opts;
 
   const staticPromise = fetchStaticShowcaseProjects().then((published) => {
-    if (published.length > 0 && typeof onFastReady === 'function') {
-      onFastReady(published);
+    const ordered = getDynamicPublishedProjects(published);
+    if (ordered.length > 0 && typeof onFastReady === 'function') {
+      onFastReady(ordered);
     }
-    return published;
+    return ordered;
   });
 
   const [cloud, published] = await Promise.all([
@@ -350,21 +459,14 @@ export async function loadShowcaseProjects(arg = {}) {
   ]);
 
   if (cloud.ok && cloud.initialized) {
-    const normalizedCloud = includeDrafts
-      ? cloud.projects
-      : cloud.projects.filter((p) => p?.status !== 'draft');
-    writeShowcaseCache(normalizedCloud.filter((p) => p?.status !== 'draft'));
-    return normalizedCloud;
+    const orderedCloud = getDynamicShowcaseProjects(cloud.projects);
+    return includeDrafts
+      ? orderedCloud
+      : orderedCloud.filter((p) => p?.status !== 'draft');
   }
 
   if (published.length > 0) {
-    writeShowcaseCache(published);
     return published;
-  }
-
-  const cached = readShowcaseCache();
-  if (cached && cached.length > 0) {
-    return cached.map((p, idx) => normalizeShowcaseProjectRecord(p, idx)).filter(Boolean);
   }
 
   return DEFAULT_SHOWCASE_PROJECTS;
@@ -454,15 +556,17 @@ export async function saveShowcaseProjects(projects, passwordOverride, options =
   }
 
   const data = await res.json();
-  const saved = (Array.isArray(data?.projects) ? data.projects : prepared)
-    .map((p, idx) => normalizeShowcaseProjectRecord(p, idx))
-    .filter(Boolean);
+  const saved = getDynamicShowcaseProjects(
+    (Array.isArray(data?.projects) ? data.projects : prepared)
+      .map((p, idx) => normalizeShowcaseProjectRecord(p, idx))
+      .filter(Boolean)
+  );
   if (data?.previewMap && typeof data.previewMap === 'object') {
     Object.entries(data.previewMap).forEach(([id, dataUrl]) => {
       rememberShowcasePreviewFallback(id, dataUrl);
     });
   }
-  writeShowcaseCache(saved.filter((p) => p?.status !== 'draft'));
+  notifyShowcaseProjectsUpdated();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('efive-showcase-updated', { detail: { projects: saved } }));
   }

@@ -1,5 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { getShowcasePreviewFallback } from '../data/showcaseProjectsStore';
+import {
+  getDynamicPublishedProjects,
+  getShowcasePreviewFallback,
+} from '../data/showcaseProjectsStore';
 
 const WHATSAPP_NUMBER = '918690020072';
 const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
@@ -12,13 +15,7 @@ export default function ProjectDetailPage({
   onBackHome,
   onStartProject,
 }) {
-  const publishedList = useMemo(
-    () =>
-      (Array.isArray(projects) ? projects : []).filter(
-        (p) => p && p.status !== 'draft' && Array.isArray(p.images) && p.images.length > 0
-      ),
-    [projects]
-  );
+  const publishedList = useMemo(() => getDynamicPublishedProjects(projects), [projects]);
 
   const project = useMemo(() => {
     if (previewProject) return previewProject;
@@ -100,7 +97,7 @@ export default function ProjectDetailPage({
     );
   }
 
-  const displayCode = project.projectNumber || project.code || 'Project';
+  const displayCode = project.displayCode || project.projectNumber || project.code || 'Project 00';
   const displayName =
     project.projectName && project.projectName !== displayCode ? project.projectName : '';
   const displaySubtitle = project.projectTitle || project.subtitle || 'Architecture & Interior Design';

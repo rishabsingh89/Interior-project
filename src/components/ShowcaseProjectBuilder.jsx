@@ -10,6 +10,7 @@ import {
   deriveRoomLabel,
   extractImagesFromClipboardData,
   fetchCloudShowcaseState,
+  getDynamicShowcaseProjects,
   getShowcasePreviewFallback,
   isSupportedProjectImageFile,
   normalizeShowcaseProjectRecord,
@@ -64,18 +65,6 @@ const SCOPE_SUGGESTIONS = [
   'Interior Design + BOQ',
 ];
 
-function getNextProjectNumber(list = []) {
-  let maxNum = Array.isArray(list) ? list.length : 0;
-  for (const proj of list || []) {
-    const match = String(proj?.projectNumber || proj?.code || '').match(/(\d+)/);
-    if (match) {
-      const n = Number(match[1]);
-      if (Number.isFinite(n) && n > maxNum) maxNum = n;
-    }
-  }
-  return `Project ${String(maxNum + 1).padStart(2, '0')}`;
-}
-
 async function optimizeUploadImage(file) {
   if (!file || !String(file.type || '').startsWith('image/') || file.size <= 220 * 1024) {
     return file;
@@ -112,11 +101,10 @@ async function optimizeUploadImage(file) {
   return file;
 }
 
-function createBlankDraft(list = []) {
-  const nextNumber = getNextProjectNumber(list);
+function createBlankDraft() {
   return {
     id: null,
-    projectNumber: nextNumber,
+    displayCode: 'Project 00',
     projectName: '',
     projectTitle: 'Architecture & Interior Design',
     description: '',
@@ -125,28 +113,26 @@ function createBlankDraft(list = []) {
     projectType: 'Luxury Villa',
     category: 'Residential',
     scope: 'Design + Execution',
-    slug: slugifyProjectText(nextNumber),
+    slug: '',
     slugManuallyEdited: false,
     seoTitle: '',
     metaDescription: '',
     imageAlt: '',
-    bringToFirst: true,
     images: [],
   };
 }
 
 function projectToModalDraft(proj) {
-  const num = proj.projectNumber || proj.code || 'Project';
-  const name = proj.projectName || num;
+  const name = proj.projectName || '';
   const title = proj.projectTitle || proj.subtitle || 'Architecture & Interior Design';
   const seededLegacyDesc =
     proj.description ||
     (proj.status !== 'draft'
-      ? `${num} — ${title} crafted by Efive Studio in ${proj.location || 'Delhi NCR'}.`
+      ? `${title} crafted by Efive Studio in ${proj.location || 'Delhi NCR'}.`
       : '');
   return {
     id: proj.id,
-    projectNumber: num,
+    displayCode: proj.displayCode || proj.code || 'Project',
     projectName: name,
     projectTitle: title,
     description: seededLegacyDesc,
@@ -155,12 +141,11 @@ function projectToModalDraft(proj) {
     projectType: proj.projectType || '',
     category: proj.category || '',
     scope: proj.scope || '',
-    slug: proj.slug || slugifyProjectText(`${num}-${name || title}`),
+    slug: proj.slug || slugifyProjectText(name || title),
     slugManuallyEdited: Boolean(proj.slug),
     seoTitle: proj.seoTitle || '',
     metaDescription: proj.metaDescription || '',
     imageAlt: proj.imageAlt || '',
-    bringToFirst: false,
     images: (proj.images || []).map((img, idx) => ({
       id: img.id || `sc-img-${Date.now()}-${idx}`,
       image: img.image,
@@ -181,23 +166,25 @@ export default function ShowcaseProjectBuilder({
   onViewProjectDetail,
   onAuthError,
 }) {
-  const normalizedList = useMemo(
+  const orderedList = useMemo(
     () =>
-      (Array.isArray(showcaseProjects) ? showcaseProjects : [])
-        .map((p, i) => normalizeShowcaseProjectRecord(p, i))
-        .filter(Boolean),
+      getDynamicShowcaseProjects(
+        (Array.isArray(showcaseProjects) ? showcaseProjects : [])
+          .map((p, i) => normalizeShowcaseProjectRecord(p, i))
+          .filter(Boolean)
+      ),
     [showcaseProjects]
   );
 
   const publishedProjects = useMemo(
-    () => normalizedList.filter((p) => p.status !== 'draft'),
-    [normalizedList]
+    () => orderedList.filter((p) => p.status !== 'draft'),
+    [orderedList]
   );
-  const draftProjectsCount = normalizedList.length - publishedProjects.length;
+  const draftProjectsCount = orderedList.length - publishedProjects.length;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalFocusSection, setModalFocusSection] = useState('all'); // 'all' | 'photos' | 'details'
-  const [draft, setDraft] = useState(() => createBlankDraft(normalizedList));
+  const [draft, setDraft] = useState(() => createBlankDraft());
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewTab, setPreviewTab] = useState('detail'); // 'detail' | 'card'
   const [formErrors, setFormErrors] = useState([]);
@@ -224,7 +211,6 @@ export default function ShowcaseProjectBuilder({
   // Inline quick-edit state for saved portfolio cards
   const [inlineEditId, setInlineEditId] = useState(null);
   const [inlineDraft, setInlineDraft] = useState({
-    code: '',
     projectName: '',
     subtitle: '',
     description: '',
@@ -303,7 +289,7 @@ export default function ShowcaseProjectBuilder({
 
   const handleOpenAddModal = () => {
     setInlineEditId(null);
-    setDraft(createBlankDraft(normalizedList));
+    setDraft(createBlankDraft());
     setFormErrors([]);
     setPreviewOpen(false);
     setShowLibraryPicker(false);
@@ -329,13 +315,9 @@ export default function ShowcaseProjectBuilder({
         next.slugManuallyEdited = true;
       } else if (
         !prev.slugManuallyEdited &&
-        (field === 'projectNumber' || field === 'projectName' || field === 'projectTitle')
+        (field === 'projectName' || field === 'projectTitle')
       ) {
-        const autoSource = `${next.projectNumber}-${
-          next.projectName && next.projectName !== next.projectNumber
-            ? next.projectName
-            : next.projectTitle || 'portfolio'
-        }`;
+        const autoSource = next.projectName || next.projectTitle || 'project-case-study';
         next.slug = slugifyProjectText(autoSource);
       }
       return next;
@@ -379,7 +361,7 @@ export default function ShowcaseProjectBuilder({
             label: roomLabel,
             title: roomLabel,
             caption: '',
-            alt: `${draft.projectName || draft.projectNumber || 'Efive Studio Project'} — ${roomLabel}`,
+            alt: `${draft.projectName || draft.projectTitle || 'Efive Studio Project'} — ${roomLabel}`,
           });
         }
 
@@ -401,11 +383,13 @@ export default function ShowcaseProjectBuilder({
         if (skippedDupes > 0) notes.push(`Skipped ${skippedDupes} duplicate(s).`);
         if (rejectedCount > 0) notes.push(`Ignored ${rejectedCount} unsupported file(s) (JPG/JPEG/PNG/WEBP only).`);
         setBannerStatus({ type: 'success', text: notes.join(' ') });
-      } catch {
-        setFormErrors(['Could not read one or more selected image files. Please try again.']);
+      } catch (err) {
+        setFormErrors([
+          err?.message || 'Could not read one or more selected image files. Please try again.',
+        ]);
       }
     },
-    [draft.images, draft.projectName, draft.projectNumber]
+    [draft.images, draft.projectName, draft.projectTitle]
   );
 
   useEffect(() => {
@@ -459,7 +443,7 @@ export default function ShowcaseProjectBuilder({
           label: nextTitle,
           title: nextTitle,
           caption: '',
-          alt: `${prev.projectName || prev.projectNumber} — ${nextTitle}`,
+          alt: `${prev.projectName || prev.projectTitle || 'Efive Studio Project'} — ${nextTitle}`,
         },
       ],
     }));
@@ -545,9 +529,6 @@ export default function ShowcaseProjectBuilder({
 
   const validateForAction = (targetStatus) => {
     const errors = [];
-    if (!String(draft.projectNumber || '').trim()) {
-      errors.push('Project Number is required (e.g. Project 05).');
-    }
     if (!Array.isArray(draft.images) || draft.images.length === 0) {
       errors.push('Upload at least 1 project image (JPG, JPEG, PNG, or WEBP).');
     }
@@ -585,19 +566,25 @@ export default function ShowcaseProjectBuilder({
 
   const buildPayloadFromDraft = (targetStatus) => {
     const projectId = draft.id || `sc-proj-${Date.now()}`;
-    const num = String(draft.projectNumber || getNextProjectNumber(normalizedList)).trim();
-    const name = String(draft.projectName || num).trim();
+    const existingRecord = orderedList.find((p) => p.id === projectId);
+    const name = String(draft.projectName || draft.projectTitle || 'Architectural Project').trim();
     const title = String(draft.projectTitle || 'Architecture & Interior Design').trim();
     const desiredSlug =
-      draft.slug || slugifyProjectText(`${num}-${name !== num ? name : title}`);
-    const uniqueSlug = buildUniqueProjectSlug(desiredSlug, normalizedList, draft.id || '');
+      draft.slug || existingRecord?.slug || slugifyProjectText(name || title);
+    const uniqueSlug = buildUniqueProjectSlug(desiredSlug, orderedList, draft.id || '');
     const coverImg = draft.images[0] || {};
     const nowIso = new Date().toISOString();
+    // Preserve original publishedAt on edits or unpublish/republish; only stamp new publishedAt when published for the first time
+    const preservedPublishedAt = existingRecord?.publishedAt || '';
+    const resolvedPublishedAt =
+      targetStatus === 'published'
+        ? preservedPublishedAt || nowIso
+        : preservedPublishedAt;
 
     return {
       id: projectId,
-      code: num,
-      projectNumber: num,
+      code: existingRecord?.code || name,
+      projectNumber: existingRecord?.projectNumber || name,
       projectName: name,
       projectTitle: title,
       subtitle: title,
@@ -614,10 +601,9 @@ export default function ShowcaseProjectBuilder({
       metaDescription: String(draft.metaDescription || '').trim(),
       imageAlt: String(draft.imageAlt || coverImg.alt || `${name} architectural view by Efive Studio`).trim(),
       status: targetStatus,
-      createdAt:
-        normalizedList.find((p) => p.id === projectId)?.createdAt || nowIso,
+      createdAt: existingRecord?.createdAt || nowIso,
       updatedAt: nowIso,
-      ...(targetStatus === 'published' ? { publishedAt: nowIso } : {}),
+      ...(resolvedPublishedAt ? { publishedAt: resolvedPublishedAt } : {}),
       images: draft.images.map((img, i) => ({
         id: img.id,
         image: img.image,
@@ -637,15 +623,10 @@ export default function ShowcaseProjectBuilder({
     const projectPayload = buildPayloadFromDraft(targetStatus);
     const activePassword = getStoredAdminPassword() || passwordFallback;
 
-    let nextList;
-    if (draft.id) {
-      const others = normalizedList.filter((p) => p.id !== draft.id);
-      nextList = draft.bringToFirst
-        ? [projectPayload, ...others]
-        : normalizedList.map((p) => (p.id === draft.id ? projectPayload : p));
-    } else {
-      nextList = [projectPayload, ...normalizedList];
-    }
+    const existsInList = orderedList.some((p) => p.id === projectPayload.id);
+    const nextList = existsInList
+      ? orderedList.map((p) => (p.id === projectPayload.id ? projectPayload : p))
+      : [projectPayload, ...orderedList];
 
     setIsSaving(true);
     setUploadProgress({ current: 0, total: projectPayload.images.length, label: 'Uploading project media...' });
@@ -658,9 +639,10 @@ export default function ShowcaseProjectBuilder({
       });
       recordPipelineResult(saveResult);
 
+      const savedList = Array.isArray(saveResult?.projects) ? saveResult.projects : nextList;
       const savedProj =
-        (saveResult?.projects || []).find((p) => p.id === projectPayload.id) || projectPayload;
-      const publishedAfterSave = (saveResult?.projects || nextList).filter(
+        savedList.find((p) => p.id === projectPayload.id) || projectPayload;
+      const publishedAfterSave = savedList.filter(
         (p) => p?.status !== 'draft'
       ).length;
 
@@ -670,7 +652,7 @@ export default function ShowcaseProjectBuilder({
       if (targetStatus === 'draft') {
         setBannerStatus({
           type: 'info',
-          text: `"${savedProj.code}${savedProj.projectName && savedProj.projectName !== savedProj.code ? ` — ${savedProj.projectName}` : ''}" saved as Draft (hidden from public website, persisted safely in backend storage).`,
+          text: `"${savedProj.projectName || savedProj.projectTitle}" saved as Draft (hidden from public website, persisted safely in backend storage).`,
         });
       } else {
         const ghNote = saveResult?.githubSynced && saveResult?.githubCommitSha
@@ -678,7 +660,7 @@ export default function ShowcaseProjectBuilder({
           : '';
         setBannerStatus({
           type: 'success',
-          text: `"${savedProj.code}${savedProj.projectName && savedProj.projectName !== savedProj.code ? ` — ${savedProj.projectName}` : ''}" is now LIVE! Published portfolios updated to ${publishedAfterSave}.${ghNote}`,
+          text: `"${savedProj.displayCode || 'Project 00'} — ${savedProj.projectName || savedProj.projectTitle}" is now LIVE! (${publishedAfterSave} published portfolios).${ghNote}`,
           slug: savedProj.slug,
         });
       }
@@ -696,30 +678,34 @@ export default function ShowcaseProjectBuilder({
 
   const handleTogglePublishStatus = async (project) => {
     const nextStatus = project.status === 'draft' ? 'published' : 'draft';
-    const nextList = normalizedList.map((p) =>
-      p.id === project.id
-        ? {
-            ...p,
-            status: nextStatus,
-            updatedAt: new Date().toISOString(),
-            ...(nextStatus === 'published' ? { publishedAt: new Date().toISOString() } : {}),
-          }
-        : p
-    );
+    const nowIso = new Date().toISOString();
+    const nextList = orderedList.map((p) => {
+      if (p.id !== project.id) return p;
+      const resolvedPublishedAt =
+        nextStatus === 'published' ? p.publishedAt || nowIso : p.publishedAt || '';
+      return {
+        ...p,
+        status: nextStatus,
+        updatedAt: nowIso,
+        ...(resolvedPublishedAt ? { publishedAt: resolvedPublishedAt } : {}),
+      };
+    });
     try {
       const saveResult = await onSaveShowcaseProjects(
         nextList,
         getStoredAdminPassword() || passwordFallback
       );
       recordPipelineResult(saveResult);
-      const countNow = (saveResult?.projects || nextList).filter((p) => p?.status !== 'draft').length;
+      const savedList = Array.isArray(saveResult?.projects) ? saveResult.projects : nextList;
+      const updatedItem = savedList.find((p) => p.id === project.id) || project;
+      const countNow = savedList.filter((p) => p?.status !== 'draft').length;
       setBannerStatus({
         type: 'success',
         text:
           nextStatus === 'published'
-            ? `"${project.code}" is now Published Live (${countNow} total published portfolios).`
-            : `"${project.code}" has been Unpublished (saved as Draft — ${countNow} published portfolios visible publicly).`,
-        slug: nextStatus === 'published' ? project.slug : '',
+            ? `"${updatedItem.displayCode || project.projectName}" is now Published Live (${countNow} total published portfolios).`
+            : `"${project.projectName || project.code}" has been Unpublished (saved as Draft — remaining ${countNow} published projects renumbered automatically).`,
+        slug: nextStatus === 'published' ? updatedItem.slug : '',
       });
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') {
@@ -735,7 +721,7 @@ export default function ShowcaseProjectBuilder({
     const copyImages = [...project.images];
     const [picked] = copyImages.splice(imgIdx, 1);
     const reorderedImages = [picked, ...copyImages];
-    const nextList = normalizedList.map((p) =>
+    const nextList = orderedList.map((p) =>
       p.id === project.id
         ? {
             ...p,
@@ -754,7 +740,7 @@ export default function ShowcaseProjectBuilder({
       recordPipelineResult(saveResult);
       setBannerStatus({
         type: 'success',
-        text: `Updated Main Cover Image for "${project.code}" live.`,
+        text: `Updated Main Cover Image for "${project.displayCode || project.projectName}" without altering publication order.`,
         slug: project.status !== 'draft' ? project.slug : '',
       });
     } catch (err) {
@@ -763,48 +749,8 @@ export default function ShowcaseProjectBuilder({
     }
   };
 
-  const handleMakeFirstSaved = async (index) => {
-    if (index <= 0 || index >= normalizedList.length) return;
-    const copy = [...normalizedList];
-    const [picked] = copy.splice(index, 1);
-    const reordered = [picked, ...copy];
-    try {
-      const saveResult = await onSaveShowcaseProjects(
-        reordered,
-        getStoredAdminPassword() || passwordFallback
-      );
-      recordPipelineResult(saveResult);
-      setBannerStatus({
-        type: 'success',
-        text: `Moved "${picked.code}" to Position #1 — it now appears first on the website.`,
-      });
-    } catch (err) {
-      if (err?.message === 'ADMIN_UNAUTHORIZED') onAuthError();
-      else setBannerStatus({ type: 'error', text: err?.message || 'Could not move project to #1.' });
-    }
-  };
-
-  const handleReorderSaved = async (index, delta) => {
-    const target = index + delta;
-    if (target < 0 || target >= normalizedList.length) return;
-    const copy = [...normalizedList];
-    const [moved] = copy.splice(index, 1);
-    copy.splice(target, 0, moved);
-    try {
-      const saveResult = await onSaveShowcaseProjects(
-        copy,
-        getStoredAdminPassword() || passwordFallback
-      );
-      recordPipelineResult(saveResult);
-      setBannerStatus({ type: 'success', text: 'Updated project portfolio display order live.' });
-    } catch (err) {
-      if (err?.message === 'ADMIN_UNAUTHORIZED') onAuthError();
-      else setBannerStatus({ type: 'error', text: err?.message || 'Could not reorder projects.' });
-    }
-  };
-
-  const handleDeleteSaved = async (id, code) => {
-    const next = normalizedList.filter((p) => p.id !== id);
+  const handleDeleteSaved = async (id, label) => {
+    const next = orderedList.filter((p) => p.id !== id);
     try {
       const saveResult = await onSaveShowcaseProjects(
         next,
@@ -815,7 +761,7 @@ export default function ShowcaseProjectBuilder({
       if (inlineEditId === id) setInlineEditId(null);
       setBannerStatus({
         type: 'info',
-        text: `Removed "${code}" permanently from backend portfolios.`,
+        text: `Removed "${label}" permanently — remaining published projects recalculated sequentially.`,
       });
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') onAuthError();
@@ -826,7 +772,6 @@ export default function ShowcaseProjectBuilder({
   const startInlineEdit = (project) => {
     setInlineEditId(project.id);
     setInlineDraft({
-      code: project.projectNumber || project.code || '',
       projectName: project.projectName || '',
       subtitle: project.projectTitle || project.subtitle || '',
       description: project.description || '',
@@ -842,13 +787,11 @@ export default function ShowcaseProjectBuilder({
     e.preventDefault();
     setIsSavingInline(true);
     try {
-      const nextList = normalizedList.map((proj) =>
+      const nextList = orderedList.map((proj) =>
         proj.id === projectId
           ? {
               ...proj,
-              code: String(inlineDraft.code || proj.code).trim(),
-              projectNumber: String(inlineDraft.code || proj.code).trim(),
-              projectName: String(inlineDraft.projectName || inlineDraft.code || proj.code).trim(),
+              projectName: String(inlineDraft.projectName || proj.projectName).trim(),
               projectTitle: String(inlineDraft.subtitle || proj.subtitle).trim(),
               subtitle: String(inlineDraft.subtitle || proj.subtitle).trim(),
               description: String(inlineDraft.description || '').trim(),
@@ -869,7 +812,7 @@ export default function ShowcaseProjectBuilder({
       setInlineEditId(null);
       setBannerStatus({
         type: 'success',
-        text: `Saved updated details for "${inlineDraft.code || 'Project'}" live.`,
+        text: `Saved updated details for "${inlineDraft.projectName || 'Project'}" (publication order preserved).`,
       });
     } catch (err) {
       if (err?.message === 'ADMIN_UNAUTHORIZED') onAuthError();
@@ -982,7 +925,7 @@ export default function ShowcaseProjectBuilder({
       </div>
 
       {/* Existing & Newly Created Project Portfolios List */}
-      {normalizedList.length === 0 ? (
+      {orderedList.length === 0 ? (
         <div className="lp-empty-state">
           <i className="fa fa-layer-group" />
           <h3>No Project Portfolios Created Yet</h3>
@@ -998,11 +941,11 @@ export default function ShowcaseProjectBuilder({
         </div>
       ) : (
         <div className="admin-saved-projects-list">
-          {normalizedList.map((proj, idx) => {
+          {orderedList.map((proj) => {
             const isInlineEditing = inlineEditId === proj.id;
             const isDraft = proj.status === 'draft';
-            const displayName =
-              proj.projectName && proj.projectName !== proj.code ? ` — ${proj.projectName}` : '';
+            const displayLabel = isDraft ? 'Draft Project' : proj.displayCode;
+            const titleText = proj.projectName || proj.projectTitle || displayLabel;
 
             return (
               <div
@@ -1011,17 +954,16 @@ export default function ShowcaseProjectBuilder({
               >
                 <div className="admin-saved-project-top">
                   <div className="admin-saved-card-heading">
-                    <span className={`admin-pos-badge ${idx === 0 && !isDraft ? 'is-first' : ''}`}>
-                      {idx === 0 && !isDraft ? '#1 · Shown First on Website' : `#${idx + 1} in Queue`}
-                    </span>
+                    {!isDraft && (
+                      <span className={`admin-pos-badge ${proj.isLatest ? 'is-first' : ''}`}>
+                        {proj.isLatest ? `${proj.displayCode} · Latest on Website` : proj.displayCode}
+                      </span>
+                    )}
                     <span className={`admin-pub-status-badge ${isDraft ? 'is-draft' : 'is-live'}`}>
                       <i className={`fa ${isDraft ? 'fa-eye-slash' : 'fa-check-circle'}`} />{' '}
                       {isDraft ? 'Draft (Hidden)' : 'Published Live'}
                     </span>
-                    <strong>
-                      {proj.projectNumber || proj.code}
-                      {displayName}
-                    </strong>
+                    <strong>{titleText}</strong>
                     <span>
                       {proj.projectTitle || proj.subtitle} · {proj.images?.length || 0} photos
                     </span>
@@ -1048,16 +990,6 @@ export default function ShowcaseProjectBuilder({
                       {isDraft ? 'Publish Live' : 'Unpublish'}
                     </button>
 
-                    {idx > 0 && (
-                      <button
-                        type="button"
-                        className="admin-make-first-btn"
-                        onClick={() => handleMakeFirstSaved(idx)}
-                        title="Bring to Position #1 (first on screen)"
-                      >
-                        Make #1 ★
-                      </button>
-                    )}
                     <button type="button" onClick={() => handleOpenEditModal(proj, 'photos')}>
                       <i className="fa fa-images" /> Edit Photos
                     </button>
@@ -1075,29 +1007,13 @@ export default function ShowcaseProjectBuilder({
                     >
                       <i className="fa fa-expand-alt" /> Full Editor
                     </button>
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => handleReorderSaved(idx, -1)}
-                      title="Move Up"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === normalizedList.length - 1}
-                      onClick={() => handleReorderSaved(idx, 1)}
-                      title="Move Down"
-                    >
-                      ↓
-                    </button>
 
                     {confirmDeleteId === proj.id ? (
                       <div className="admin-delete-confirm">
                         <button
                           type="button"
                           className="danger"
-                          onClick={() => handleDeleteSaved(proj.id, proj.code)}
+                          onClick={() => handleDeleteSaved(proj.id, titleText)}
                         >
                           Confirm Delete
                         </button>
@@ -1187,21 +1103,13 @@ export default function ShowcaseProjectBuilder({
                   >
                     <div className="admin-saved-details-fields">
                       <div className="admin-builder-field">
-                        <label>Project Number</label>
-                        <input
-                          type="text"
-                          value={inlineDraft.code}
-                          onChange={(e) => setInlineDraft((d) => ({ ...d, code: e.target.value }))}
-                          required
-                        />
-                      </div>
-                      <div className="admin-builder-field">
                         <label>Project Name</label>
                         <input
                           type="text"
                           value={inlineDraft.projectName}
                           onChange={(e) => setInlineDraft((d) => ({ ...d, projectName: e.target.value }))}
                           placeholder="e.g. Orchard House"
+                          required
                         />
                       </div>
                       <div className="admin-builder-field">
@@ -1330,19 +1238,21 @@ export default function ShowcaseProjectBuilder({
           className="admin-proj-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={draft.id ? `Edit ${draft.projectNumber}` : 'Add New Project'}
+          aria-label={draft.id ? `Edit ${draft.projectName || draft.displayCode}` : 'Add New Project'}
           onClick={() => !isSaving && setModalOpen(false)}
         >
           <div className="admin-proj-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="admin-proj-modal-header">
               <div>
                 <span className="admin-proj-modal-kicker">
-                  {draft.id ? 'Edit Portfolio' : 'Create New Portfolio'} · {draft.projectNumber}
+                  {draft.id
+                    ? `Edit Portfolio · ${draft.displayCode} (Order Preserved Automatically)`
+                    : 'Create New Portfolio · Auto-Publishes as Project 00 (Latest)'}
                 </span>
                 <h3>
                   {draft.id
-                    ? `Editing ${draft.projectNumber}${draft.projectName && draft.projectName !== draft.projectNumber ? ` — ${draft.projectName}` : ''}`
-                    : `Create ${draft.projectNumber}`}
+                    ? `Editing ${draft.projectName || draft.displayCode}`
+                    : 'Add New Latest Project'}
                 </h3>
               </div>
               <button
@@ -1371,25 +1281,14 @@ export default function ShowcaseProjectBuilder({
                 </div>
               )}
 
-              {/* Section 1: Editable Project Details (14 Fields) */}
+              {/* Section 1: Editable Project Details */}
               <div ref={detailsSectionRef} className="admin-modal-section">
                 <div className="admin-modal-section-head">
                   <h4>1. Project Details &amp; Specifications</h4>
-                  <span>Route Slug: <code>/projects/{draft.slug || 'project'}</code></span>
+                  <span>Route Slug: <code>/projects/{draft.slug || 'project-case-study'}</code></span>
                 </div>
 
                 <div className="admin-builder-meta admin-builder-meta--details">
-                  <div className="admin-builder-field">
-                    <label htmlFor="mProjNumber">Project Number *</label>
-                    <input
-                      id="mProjNumber"
-                      type="text"
-                      value={draft.projectNumber}
-                      onChange={(e) => updateDraftField('projectNumber', e.target.value)}
-                      placeholder="e.g. Project 05"
-                      required
-                    />
-                  </div>
                   <div className="admin-builder-field">
                     <label htmlFor="mProjName">Project Name *</label>
                     <input
@@ -1504,7 +1403,7 @@ export default function ShowcaseProjectBuilder({
                       type="text"
                       value={draft.seoTitle}
                       onChange={(e) => updateDraftField('seoTitle', e.target.value)}
-                      placeholder={`${draft.projectNumber} — ${draft.projectName || draft.projectTitle} | Efive Studio`}
+                      placeholder={`${draft.projectName || draft.projectTitle} | Efive Studio`}
                     />
                   </div>
                   <div className="admin-builder-field">
@@ -1546,9 +1445,11 @@ export default function ShowcaseProjectBuilder({
                   multiple
                   className="team-file-input"
                   aria-label="Select multiple photos"
-                  onChange={(e) => {
-                    void addCandidateFiles(e.target.files);
-                    e.target.value = '';
+                  onChange={async (e) => {
+                    const inputEl = e.currentTarget;
+                    const pickedFiles = Array.from(inputEl.files || []);
+                    await addCandidateFiles(pickedFiles);
+                    inputEl.value = '';
                   }}
                 />
 
@@ -1561,9 +1462,11 @@ export default function ShowcaseProjectBuilder({
                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/jpg,image/png,image/webp"
                   className="team-file-input"
                   aria-label="Select project folder"
-                  onChange={(e) => {
-                    void addCandidateFiles(e.target.files);
-                    e.target.value = '';
+                  onChange={async (e) => {
+                    const inputEl = e.currentTarget;
+                    const pickedFiles = Array.from(inputEl.files || []);
+                    await addCandidateFiles(pickedFiles);
+                    inputEl.value = '';
                   }}
                 />
 
@@ -1649,7 +1552,7 @@ export default function ShowcaseProjectBuilder({
                     <div className="admin-draft-header">
                       <div>
                         <h4>Existing Studio Media Pool</h4>
-                        <p>Click any existing photo to add it into {draft.projectNumber}.</p>
+                        <p>Click any existing photo to add it into {draft.projectName || 'this project'}.</p>
                       </div>
                     </div>
                     <div className="admin-saved-project-thumbs">
@@ -1854,16 +1757,12 @@ export default function ShowcaseProjectBuilder({
                     </div>
                   </div>
                 ) : (
-                  draft.id && (
-                    <label className="admin-first-toggle">
-                      <input
-                        type="checkbox"
-                        checked={draft.bringToFirst}
-                        onChange={(e) => updateDraftField('bringToFirst', e.target.checked)}
-                      />
-                      <span>Move to #1 (First on homepage)</span>
-                    </label>
-                  )
+                  <span className="admin-auto-order-note">
+                    <i className="fa fa-sort-amount-down" />{' '}
+                    {draft.id
+                      ? 'Original publication order is preserved automatically when saving edits.'
+                      : 'Publishing assigns Project 00 (Latest) & shifts existing portfolios automatically.'}
+                  </span>
                 )}
               </div>
 

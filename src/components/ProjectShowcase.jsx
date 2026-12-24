@@ -1,20 +1,19 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { getShowcasePreviewFallback } from '../data/showcaseProjectsStore';
+import {
+  getDynamicPublishedProjects,
+  getShowcasePreviewFallback,
+} from '../data/showcaseProjectsStore';
 
 const WHATSAPP_NUMBER = '918690020072';
 const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
 
 export default function ProjectShowcase({ projects = [], previewMode = false, onOpenProjectDetail }) {
-  const validProjects = useMemo(
-    () =>
-      Array.isArray(projects)
-        ? projects.filter((p) => p && p.status !== 'draft' && Array.isArray(p.images) && p.images.length > 0)
-        : [],
-    [projects]
-  );
+  const orderedProjects = useMemo(() => getDynamicPublishedProjects(projects), [projects]);
 
-  const [activeProjectIdx, setActiveProjectIdx] = useState(0);
+  const [selectedProjectId, setSelectedProjectId] = useState('');
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [focusedDropdownIdx, setFocusedDropdownIdx] = useState(0);
   const [slideTransition, setSlideTransition] = useState({
     prevIdx: null,
     dir: 'next',
@@ -23,39 +22,128 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
 
+  const dropdownWrapRef = useRef(null);
+  const dropdownBtnRef = useRef(null);
+  const optionRefs = useRef([]);
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
   const touchStartX = useRef(0);
 
-  const projectCount = validProjects.length;
-  const safeProjectIdx = projectCount > 0 ? activeProjectIdx % projectCount : 0;
-  const currentProject = projectCount > 0 ? validProjects[safeProjectIdx] : null;
+  const projectCount = orderedProjects.length;
+  const activeProjectIdx = useMemo(() => {
+    if (projectCount === 0) return 0;
+    const foundIdx = orderedProjects.findIndex((p) => p.id === selectedProjectId);
+    return foundIdx >= 0 ? foundIdx : 0;
+  }, [orderedProjects, selectedProjectId, projectCount]);
+
+  const currentProject = projectCount > 0 ? orderedProjects[activeProjectIdx] : null;
   const images = currentProject?.images || [];
   const imageCount = images.length;
   const safePhotoIdx = imageCount > 0 ? activePhotoIdx % imageCount : 0;
   const currentHero = imageCount > 0 ? images[safePhotoIdx] : null;
 
-  const firstProjectId = validProjects[0]?.id || '';
+  const firstProjectId = orderedProjects[0]?.id || '';
 
+  // Automatically default to Project 00 whenever initially loaded or a newer Project 00 is published
   useEffect(() => {
-    setActiveProjectIdx(0);
+    if (firstProjectId) {
+      setSelectedProjectId(firstProjectId);
+      setActivePhotoIdx(0);
+      setSlideTransition({ prevIdx: null, dir: 'next', seq: 0 });
+      setContactOpen(false);
+    }
+  }, [firstProjectId]);
+
+  const selectProjectById = useCallback((projectId) => {
+    setSelectedProjectId(projectId);
     setActivePhotoIdx(0);
     setSlideTransition({ prevIdx: null, dir: 'next', seq: 0 });
     setContactOpen(false);
-  }, [firstProjectId]);
+    setDropdownOpen(false);
+  }, []);
+
+  // Outside click and Escape key close dropdown cleanly without shifting page layout
+  useEffect(() => {
+    if (!dropdownOpen) return undefined;
+    setFocusedDropdownIdx(activeProjectIdx);
+
+    const onPointerDown = (e) => {
+      if (dropdownWrapRef.current && !dropdownWrapRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setDropdownOpen(false);
+        dropdownBtnRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [dropdownOpen, activeProjectIdx]);
 
   useEffect(() => {
-    if (safeProjectIdx !== activeProjectIdx) {
-      setActiveProjectIdx(safeProjectIdx);
-    }
-  }, [safeProjectIdx, activeProjectIdx]);
+    if (!dropdownOpen) return;
+    const targetOption = optionRefs.current[focusedDropdownIdx];
+    targetOption?.scrollIntoView({ block: 'nearest' });
+  }, [dropdownOpen, focusedDropdownIdx]);
 
-  const switchProject = useCallback((pIdx) => {
-    setActiveProjectIdx(pIdx);
-    setActivePhotoIdx(0);
-    setSlideTransition((prev) => ({ prevIdx: null, dir: 'next', seq: prev.seq + 1 }));
-    setContactOpen(false);
-  }, []);
+  const handleDropdownTriggerKeyDown = (e) => {
+    if (projectCount === 0) return;
+    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+      if (!dropdownOpen) {
+        e.preventDefault();
+        setDropdownOpen(true);
+        setFocusedDropdownIdx(activeProjectIdx);
+        requestAnimationFrame(() => optionRefs.current[activeProjectIdx]?.focus());
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setDropdownOpen(true);
+      const lastIdx = projectCount - 1;
+      setFocusedDropdownIdx(lastIdx);
+      requestAnimationFrame(() => optionRefs.current[lastIdx]?.focus());
+    }
+  };
+
+  const handleDropdownOptionKeyDown = (e) => {
+    if (projectCount === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = (focusedDropdownIdx + 1) % projectCount;
+      setFocusedDropdownIdx(next);
+      optionRefs.current[next]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prev = (focusedDropdownIdx - 1 + projectCount) % projectCount;
+      setFocusedDropdownIdx(prev);
+      optionRefs.current[prev]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setFocusedDropdownIdx(0);
+      optionRefs.current[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      const last = projectCount - 1;
+      setFocusedDropdownIdx(last);
+      optionRefs.current[last]?.focus();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const chosen = orderedProjects[focusedDropdownIdx];
+      if (chosen) {
+        selectProjectById(chosen.id);
+        dropdownBtnRef.current?.focus();
+      }
+    } else if (e.key === 'Tab') {
+      setDropdownOpen(false);
+    }
+  };
 
   const goToPhoto = useCallback(
     (targetIdx, explicitDir) => {
@@ -108,7 +196,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
       left: Math.max(0, targetLeft),
       behavior: 'smooth',
     });
-  }, [safePhotoIdx, safeProjectIdx, imageCount]);
+  }, [safePhotoIdx, activeProjectIdx, imageCount]);
 
   useEffect(() => {
     if (!lightboxOpen || imageCount === 0) return undefined;
@@ -141,7 +229,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
           <div className="lp-empty-state">
             <i className="fa fa-layer-group" />
             <h3>No Projects Published Yet</h3>
-            <p>Upload photos inside Admin Dashboard to display Project 01 here.</p>
+            <p>Upload photos inside Admin Dashboard to display Project 00 here.</p>
           </div>
         </div>
       </section>
@@ -155,7 +243,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
       ? images[slideTransition.prevIdx]
       : null;
 
-  const projectTitle = currentProject.projectNumber || currentProject.code || 'Project';
+  const projectTitle = currentProject.displayCode || currentProject.code || 'Project 00';
   const projectDisplayName =
     currentProject.projectName && currentProject.projectName !== projectTitle
       ? `${projectTitle} — ${currentProject.projectName}`
@@ -226,37 +314,93 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
               </h2>
             </div>
 
-            <div className="ps-project-tabs" role="tablist" aria-label="Select featured project">
-              {validProjects.map((proj, idx) => (
-                <button
-                  key={proj.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={idx === safeProjectIdx}
-                  className={`ps-project-tab ${idx === safeProjectIdx ? 'active' : ''}`}
-                  onClick={() => switchProject(idx)}
-                >
-                  <span>{proj.code}</span>
-                  <small>{proj.images.length} views</small>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {previewMode && projectCount > 1 && (
-          <div className="ps-project-tabs ps-project-tabs--compact">
-            {validProjects.map((proj, idx) => (
+            <div ref={dropdownWrapRef} className="ps-projects-dropdown-wrap">
               <button
-                key={proj.id}
+                ref={dropdownBtnRef}
                 type="button"
-                className={`ps-project-tab ${idx === safeProjectIdx ? 'active' : ''}`}
-                onClick={() => switchProject(idx)}
+                className={`ps-projects-dropdown-btn ${dropdownOpen ? 'is-open' : ''}`}
+                aria-haspopup="listbox"
+                aria-expanded={dropdownOpen}
+                aria-controls="ps-projects-listbox"
+                onClick={() => setDropdownOpen((o) => !o)}
+                onKeyDown={handleDropdownTriggerKeyDown}
               >
-                <span>{proj.code}</span>
-                <small>{proj.images.length} views</small>
+                <span>Projects</span>
+                <svg
+                  className="ps-dropdown-chevron"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 7.5L10 12.5L15 7.5"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </button>
-            ))}
+
+              <div
+                id="ps-projects-listbox"
+                role="listbox"
+                aria-label="Select featured project"
+                aria-hidden={!dropdownOpen}
+                className={`ps-projects-popover ${dropdownOpen ? 'is-open' : ''}`}
+              >
+                <div className="ps-projects-popover-scroll">
+                  {orderedProjects.map((proj, idx) => {
+                    const isActive = proj.id === currentProject.id;
+                    return (
+                      <button
+                        key={proj.id}
+                        ref={(el) => {
+                          optionRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        tabIndex={dropdownOpen ? 0 : -1}
+                        title={`${proj.displayCode}${
+                          proj.projectName && proj.projectName !== proj.displayCode
+                            ? ` — ${proj.projectName}`
+                            : ''
+                        }`}
+                        className={`ps-dropdown-item ${isActive ? 'is-active' : ''}`}
+                        onMouseEnter={() => setFocusedDropdownIdx(idx)}
+                        onKeyDown={handleDropdownOptionKeyDown}
+                        onClick={() => {
+                          selectProjectById(proj.id);
+                          dropdownBtnRef.current?.focus();
+                        }}
+                      >
+                        <span className="ps-dropdown-item-left">{proj.displayCode}</span>
+                        <span className="ps-dropdown-item-right">
+                          {proj.isLatest && <span className="ps-dropdown-latest-badge">Latest</span>}
+                          {isActive && (
+                            <svg
+                              className="ps-dropdown-check"
+                              viewBox="0 0 16 16"
+                              fill="none"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                                stroke="currentColor"
+                                strokeWidth="1.9"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
@@ -326,6 +470,12 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
                   </>
                 )}
               </div>
+
+              {currentHero?.caption && (
+                <p className="ps-stage-caption" aria-live="polite">
+                  {currentHero.caption}
+                </p>
+              )}
 
               <div className="ps-thumbs-bar">
                 <div ref={thumbsViewportRef} className="ps-thumbs-viewport">
