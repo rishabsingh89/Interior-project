@@ -67,13 +67,13 @@ const SCOPE_SUGGESTIONS = [
 ];
 
 async function optimizeUploadImage(file) {
-  if (!file || !String(file.type || '').startsWith('image/') || file.size <= 220 * 1024) {
+  if (!file || !String(file.type || '').startsWith('image/') || file.size <= 350 * 1024) {
     return file;
   }
   try {
     const bitmap = await createImageBitmap(file);
-    const maxW = 1280;
-    const maxH = 1480;
+    const maxW = 1600;
+    const maxH = 1600;
     const ratio = Math.min(maxW / bitmap.width, maxH / bitmap.height, 1);
     const targetW = Math.max(1, Math.round(bitmap.width * ratio));
     const targetH = Math.max(1, Math.round(bitmap.height * ratio));

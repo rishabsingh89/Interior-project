@@ -6978,13 +6978,15 @@ button {
 .admin-item-media {
   position: relative;
   aspect-ratio: 4 / 3;
-  background: #141414;
+  background: #151619;
   overflow: hidden;
 }
 .admin-item-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  transform: none;
 }
 .admin-item-order {
   position: absolute;
@@ -7578,7 +7580,7 @@ button {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  max-height: 760px;
+  max-height: none;
   border-radius: 14px;
   background: #151619;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -8269,15 +8271,17 @@ button {
 
 .admin-draft-media {
   position: relative;
-  aspect-ratio: 16 / 10;
-  background: #121413;
+  aspect-ratio: 4 / 3;
+  background: #151619;
   overflow: hidden;
 }
 
 .admin-draft-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  transform: none;
   display: block;
 }
 
@@ -8443,9 +8447,11 @@ button {
 .admin-saved-thumb-item img,
 .admin-saved-project-thumbs > button img {
   width: 88px;
-  height: 58px;
+  height: 66px;
   border-radius: 7px;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  background: #151619;
   border: 1px solid rgba(200, 169, 110, 0.45);
   display: block;
 }

@@ -4,7 +4,7 @@ import {
   getDynamicPublishedProjects,
   getShowcasePreviewFallback,
 } from '../data/showcaseProjectsStore';
-import AdaptiveProjectImage from './AdaptiveProjectImage';
+import AdaptiveProjectImage, { getAdaptiveStageStyle } from './AdaptiveProjectImage';
 
 const WHATSAPP_NUMBER = '918690020072';
 const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
@@ -31,12 +31,12 @@ export default function ProjectDetailPage({
 
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [stageAspectRatio, setStageAspectRatio] = useState('4 / 3');
+  const [stageNaturalRatio, setStageNaturalRatio] = useState(4 / 3);
 
   useEffect(() => {
     setActivePhotoIdx(0);
     setLightboxOpen(false);
-    setStageAspectRatio('4 / 3');
+    setStageNaturalRatio(4 / 3);
   }, [project?.id, project?.slug]);
 
   const images = project?.images || [];
@@ -198,7 +198,7 @@ export default function ProjectDetailPage({
               {activePhoto && (
                 <div
                   className="ps-hero-stage project-detail-stage"
-                  style={{ aspectRatio: stageAspectRatio }}
+                  style={getAdaptiveStageStyle(stageNaturalRatio)}
                 >
                   <button
                     type="button"
@@ -216,10 +216,8 @@ export default function ProjectDetailPage({
                       className="ps-frame-img"
                       variant="stage"
                       onNaturalAspect={(ratio) => {
-                        if (ratio >= 1.2 && ratio <= 2.15) {
-                          setStageAspectRatio(String(Number(ratio.toFixed(4))));
-                        } else {
-                          setStageAspectRatio('4 / 3');
+                        if (ratio > 0 && Number.isFinite(ratio)) {
+                          setStageNaturalRatio(ratio);
                         }
                       }}
                       onError={handleFallback(activePhoto.id)}
