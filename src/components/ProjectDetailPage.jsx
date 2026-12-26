@@ -31,10 +31,12 @@ export default function ProjectDetailPage({
 
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [stageAspectRatio, setStageAspectRatio] = useState('4 / 3');
 
   useEffect(() => {
     setActivePhotoIdx(0);
     setLightboxOpen(false);
+    setStageAspectRatio('4 / 3');
   }, [project?.id, project?.slug]);
 
   const images = project?.images || [];
@@ -194,7 +196,10 @@ export default function ProjectDetailPage({
           <div className="ps-video-grid project-detail-grid">
             <div className="ps-gallery-col">
               {activePhoto && (
-                <div className="ps-hero-stage project-detail-stage">
+                <div
+                  className="ps-hero-stage project-detail-stage"
+                  style={{ aspectRatio: stageAspectRatio }}
+                >
                   <button
                     type="button"
                     className="ps-stage-trigger"
@@ -210,6 +215,13 @@ export default function ProjectDetailPage({
                       }
                       className="ps-frame-img"
                       variant="stage"
+                      onNaturalAspect={(ratio) => {
+                        if (ratio >= 1.2 && ratio <= 2.15) {
+                          setStageAspectRatio(String(Number(ratio.toFixed(4))));
+                        } else {
+                          setStageAspectRatio('4 / 3');
+                        }
+                      }}
                       onError={handleFallback(activePhoto.id)}
                     />
                   </button>

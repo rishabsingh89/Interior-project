@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { analyzeArchitecturalFocalPoint } from '../utils/adaptiveProjectMedia';
 
 /**
- * Full-bleed Architectural Project Image Renderer
+ * Uncropped Architectural Project Image Renderer
  *
- * Fills 100% of the gallery/thumbnail container edge-to-edge (`object-fit: cover`)
- * with zero left/right blur and zero empty bars, automatically biasing vertical
- * `object-position` onto the primary architectural facade and signage for portrait photos.
+ * Displays the entire uploaded photograph cleanly (`object-fit: contain`)
+ * with zero cropping, zero distortion, and zero side blur, reporting its
+ * natural aspect ratio so the showcase container adapts smoothly to fill
+ * landscape images (4:3, 3:2, 16:9) edge-to-edge without black bars.
  */
 export default function AdaptiveProjectImage({
   src,
@@ -14,32 +14,21 @@ export default function AdaptiveProjectImage({
   className = '',
   decoding = 'async',
   loading,
+  onNaturalAspect,
   onError,
 }) {
   const [resolvedSrc, setResolvedSrc] = useState(src || '');
-  const [focalY, setFocalY] = useState(32);
 
   useEffect(() => {
     setResolvedSrc(src || '');
   }, [src]);
 
-  useEffect(() => {
-    let cancelled = false;
-    if (!resolvedSrc) {
-      setFocalY(50);
-      return undefined;
+  const handleImgLoad = (e) => {
+    const img = e.currentTarget;
+    if (typeof onNaturalAspect === 'function' && img.naturalWidth && img.naturalHeight) {
+      onNaturalAspect(img.naturalWidth / img.naturalHeight);
     }
-
-    analyzeArchitecturalFocalPoint(resolvedSrc).then((info) => {
-      if (!cancelled && typeof info?.focalY === 'number') {
-        setFocalY(info.focalY);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [resolvedSrc]);
+  };
 
   const handleImgError = (e) => {
     if (typeof onError === 'function') {
@@ -54,10 +43,10 @@ export default function AdaptiveProjectImage({
     <img
       src={resolvedSrc}
       alt={alt}
-      className={`ps-fullbleed-img ${className}`.trim()}
-      style={{ objectPosition: `center ${focalY}%` }}
+      className={`ps-uncropped-img ${className}`.trim()}
       decoding={decoding}
       loading={loading}
+      onLoad={handleImgLoad}
       onError={handleImgError}
     />
   );

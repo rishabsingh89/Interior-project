@@ -23,6 +23,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
   });
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [stageAspectRatio, setStageAspectRatio] = useState('4 / 3');
 
   const dropdownWrapRef = useRef(null);
   const dropdownBtnRef = useRef(null);
@@ -292,6 +293,17 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
           className="ps-frame-img"
           variant="stage"
           decoding="async"
+          onNaturalAspect={
+            layerType === 'active'
+              ? (ratio) => {
+                  if (ratio >= 1.2 && ratio <= 2.15) {
+                    setStageAspectRatio(String(Number(ratio.toFixed(4))));
+                  } else {
+                    setStageAspectRatio('4 / 3');
+                  }
+                }
+              : undefined
+          }
           onError={(e) => {
             const fb = getShowcasePreviewFallback(photo.id);
             if (fb && e.currentTarget.src !== fb) {
@@ -427,6 +439,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
             <div className="ps-gallery-col">
               <div
                 className="ps-hero-stage"
+                style={{ aspectRatio: stageAspectRatio }}
                 onTouchStart={(e) => {
                   touchStartX.current = e.touches[0].clientX;
                 }}
