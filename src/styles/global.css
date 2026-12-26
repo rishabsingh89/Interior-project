@@ -7577,8 +7577,8 @@ button {
 .ps-hero-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 580px;
+  aspect-ratio: 4 / 3;
+  max-height: 620px;
   border-radius: 14px;
   background: #151619;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -7655,121 +7655,21 @@ button {
   }
 }
 
-/* Adaptive 16:9 Architectural Presentation (Horizon-Matched Side Extensions) */
-.adaptive-media {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: #151619;
-}
-
-.adaptive-media-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-drag: none;
-  z-index: 1;
-}
-
-.adaptive-media-bg--extended {
-  transform: none;
-}
-
-.adaptive-media-bg--fallback {
-  filter: blur(18px) saturate(0.95) brightness(0.86);
-  transform: scale(1.1);
-  opacity: 0.72;
-}
-
-.adaptive-media-fg {
-  position: relative;
-  z-index: 2;
-  display: block;
-  transform: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.adaptive-media.is-mode-landscape-fit .adaptive-media-fg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-.adaptive-media.is-mode-portrait .adaptive-media-fg,
-.adaptive-media.is-mode-square .adaptive-media-fg,
-.adaptive-media.is-mode-pending .adaptive-media-fg,
-.adaptive-media.is-mode-css-fallback .adaptive-media-fg {
-  width: auto;
-  height: 100%;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: center;
-}
-
-/* Soft 4% seam melt into matching progressive horizon field (keeps center 92% crystal sharp) */
-.adaptive-media--stage.is-mode-portrait .adaptive-media-fg,
-.adaptive-media--stage.is-mode-square .adaptive-media-fg {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.72) 2%,
-    #000 4.5%,
-    #000 95.5%,
-    rgba(0, 0, 0, 0.72) 98%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(0, 0, 0, 0.72) 2%,
-    #000 4.5%,
-    #000 95.5%,
-    rgba(0, 0, 0, 0.72) 98%,
-    transparent 100%
-  );
-}
-
-.adaptive-media.is-mode-ultrawide .adaptive-media-fg {
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: center;
-}
-
-.adaptive-media--stage.is-mode-ultrawide .adaptive-media-fg {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 4%,
-    #000 96%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    #000 4%,
-    #000 96%,
-    transparent 100%
-  );
-}
-
+/* Full-Bleed Architectural Image Fit (Zero Side Blur, Zero Empty Bars) */
+.ps-fullbleed-img,
 .ps-frame-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
   transform: none;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .ps-stage-arrow {
@@ -7862,16 +7762,19 @@ button {
 .ps-thumb-media {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   background: #151619;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
 }
 
-.ps-thumb-media .adaptive-media-fg {
+.ps-thumb-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
   transform: none;
+  display: block;
 }
 
 .ps-thumb-label {
@@ -8648,7 +8551,7 @@ button {
     grid-template-columns: 1fr;
   }
   .ps-hero-stage {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
     max-height: none;
   }
   .ps-thumb-card {
@@ -8681,7 +8584,7 @@ button {
     width: min(260px, calc(100vw - 2rem));
   }
   .ps-hero-stage {
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
     border-radius: 12px;
   }
   .ps-stage-arrow {
@@ -8702,12 +8605,12 @@ button {
     gap: 0.45rem;
   }
   .ps-thumb-card {
-    flex: 0 0 96px;
-    max-width: 104px;
+    flex: 0 0 88px;
+    max-width: 96px;
   }
   .ps-thumb-media {
     height: auto;
-    aspect-ratio: 16 / 9;
+    aspect-ratio: 4 / 3;
   }
   .ps-thumb-label {
     font-size: 0.62rem;
@@ -11380,9 +11283,16 @@ button {
 
 .project-detail-more-media {
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   background: #151619;
+}
+
+.project-detail-more-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .project-detail-more-meta {
