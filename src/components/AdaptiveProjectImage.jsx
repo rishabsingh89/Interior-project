@@ -16,11 +16,12 @@ export function getAdaptiveStageStyle(natRatio) {
       width: '100%',
     };
   }
-  // Portrait & Square: scale width dynamically from comfortable max height so
-  // the container hugs all 4 edges cleanly with 0px black bars and 0px crop.
+  // Portrait & Square: maximize container size comfortably within the viewport while
+  // keeping 100% of the image visible with 0px black sidebars, 0px crop, and 0px blur.
+  const heightLimit = clamped >= 0.88 ? 'min(820px, 86vh)' : 'min(740px, 80vh)';
   return {
     aspectRatio: String(Number(clamped.toFixed(4))),
-    width: `min(100%, calc(min(640px, 68vh) * ${clamped.toFixed(4)}))`,
+    width: `min(100%, calc(${heightLimit} * ${clamped.toFixed(4)}))`,
     marginInline: 'auto',
   };
 }
