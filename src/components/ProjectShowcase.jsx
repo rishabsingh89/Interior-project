@@ -15,9 +15,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
 
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [dropdownPage, setDropdownPage] = useState(0);
-  const [focusedDropdownIdx, setFocusedDropdownIdx] = useState(0);
+  const [tabPage, setTabPage] = useState(0);
   const [slideTransition, setSlideTransition] = useState({
     prevIdx: null,
     dir: 'next',
@@ -27,9 +25,6 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
   const [contactOpen, setContactOpen] = useState(false);
   const [stageNaturalRatio, setStageNaturalRatio] = useState(4 / 3);
 
-  const dropdownWrapRef = useRef(null);
-  const dropdownBtnRef = useRef(null);
-  const optionRefs = useRef([]);
   const thumbsViewportRef = useRef(null);
   const thumbButtonRefs = useRef([]);
   const touchStartX = useRef(0);
@@ -41,11 +36,11 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
     return foundIdx >= 0 ? foundIdx : 0;
   }, [orderedProjects, selectedProjectId, projectCount]);
 
-  const totalDropdownPages = Math.max(1, Math.ceil(projectCount / PROJECTS_PER_PAGE));
-  const safeDropdownPage = Math.min(dropdownPage, totalDropdownPages - 1);
-  const pageStart = safeDropdownPage * PROJECTS_PER_PAGE;
+  const totalTabPages = Math.max(1, Math.ceil(projectCount / PROJECTS_PER_PAGE));
+  const safeTabPage = Math.min(tabPage, totalTabPages - 1);
+  const pageStart = safeTabPage * PROJECTS_PER_PAGE;
   const pageEnd = pageStart + PROJECTS_PER_PAGE;
-  const visibleDropdownProjects = orderedProjects.slice(pageStart, pageEnd);
+  const visibleTabProjects = orderedProjects.slice(pageStart, pageEnd);
 
   const currentProject = projectCount > 0 ? orderedProjects[activeProjectIdx] : null;
   const images = currentProject?.images || [];
@@ -60,7 +55,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
     if (firstProjectId) {
       setSelectedProjectId(firstProjectId);
       setActivePhotoIdx(0);
-      setDropdownPage(0);
+      setTabPage(0);
       setSlideTransition({ prevIdx: null, dir: 'next', seq: 0 });
       setContactOpen(false);
     }
@@ -71,109 +66,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
     setActivePhotoIdx(0);
     setSlideTransition({ prevIdx: null, dir: 'next', seq: 0 });
     setContactOpen(false);
-    setDropdownOpen(false);
   }, []);
-
-  const toggleDropdown = useCallback(() => {
-    setDropdownOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        setDropdownPage(Math.floor(activeProjectIdx / PROJECTS_PER_PAGE));
-        setFocusedDropdownIdx(activeProjectIdx);
-      }
-      return next;
-    });
-  }, [activeProjectIdx]);
-
-  // Outside click and Escape key close dropdown cleanly without shifting page layout
-  useEffect(() => {
-    if (!dropdownOpen) return undefined;
-    setFocusedDropdownIdx(activeProjectIdx);
-    setDropdownPage(Math.floor(activeProjectIdx / PROJECTS_PER_PAGE));
-
-    const onPointerDown = (e) => {
-      if (dropdownWrapRef.current && !dropdownWrapRef.current.contains(e.target)) {
-        setDropdownOpen(false);
-      }
-    };
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setDropdownOpen(false);
-        dropdownBtnRef.current?.focus();
-      }
-    };
-
-    document.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [dropdownOpen, activeProjectIdx]);
-
-  useEffect(() => {
-    if (!dropdownOpen) return;
-    const targetOption = optionRefs.current[focusedDropdownIdx];
-    targetOption?.scrollIntoView({ block: 'nearest' });
-  }, [dropdownOpen, focusedDropdownIdx, safeDropdownPage]);
-
-  const handleDropdownTriggerKeyDown = (e) => {
-    if (projectCount === 0) return;
-    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-      if (!dropdownOpen) {
-        e.preventDefault();
-        setDropdownPage(Math.floor(activeProjectIdx / PROJECTS_PER_PAGE));
-        setDropdownOpen(true);
-        setFocusedDropdownIdx(activeProjectIdx);
-        requestAnimationFrame(() => optionRefs.current[activeProjectIdx]?.focus());
-      }
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const lastIdx = projectCount - 1;
-      setDropdownPage(Math.floor(lastIdx / PROJECTS_PER_PAGE));
-      setDropdownOpen(true);
-      setFocusedDropdownIdx(lastIdx);
-      requestAnimationFrame(() => optionRefs.current[lastIdx]?.focus());
-    }
-  };
-
-  const handleDropdownOptionKeyDown = (e) => {
-    if (projectCount === 0) return;
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const next = (focusedDropdownIdx + 1) % projectCount;
-      setDropdownPage(Math.floor(next / PROJECTS_PER_PAGE));
-      setFocusedDropdownIdx(next);
-      requestAnimationFrame(() => optionRefs.current[next]?.focus());
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const prev = (focusedDropdownIdx - 1 + projectCount) % projectCount;
-      setDropdownPage(Math.floor(prev / PROJECTS_PER_PAGE));
-      setFocusedDropdownIdx(prev);
-      requestAnimationFrame(() => optionRefs.current[prev]?.focus());
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      setDropdownPage(0);
-      setFocusedDropdownIdx(0);
-      requestAnimationFrame(() => optionRefs.current[0]?.focus());
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      const last = projectCount - 1;
-      setDropdownPage(Math.floor(last / PROJECTS_PER_PAGE));
-      setFocusedDropdownIdx(last);
-      requestAnimationFrame(() => optionRefs.current[last]?.focus());
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      const chosen = orderedProjects[focusedDropdownIdx];
-      if (chosen) {
-        selectProjectById(chosen.id);
-        dropdownBtnRef.current?.focus();
-      }
-    } else if (e.key === 'Tab') {
-      setDropdownOpen(false);
-    }
-  };
 
   const goToPhoto = useCallback(
     (targetIdx, explicitDir) => {
@@ -355,147 +248,79 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
               </h2>
             </div>
 
-            <div ref={dropdownWrapRef} className="ps-projects-dropdown-wrap">
-              <button
-                ref={dropdownBtnRef}
-                type="button"
-                className={`ps-projects-dropdown-btn ${dropdownOpen ? 'is-open' : ''}`}
-                aria-haspopup="listbox"
-                aria-expanded={dropdownOpen}
-                aria-controls="ps-projects-listbox"
-                onClick={toggleDropdown}
-                onKeyDown={handleDropdownTriggerKeyDown}
-              >
-                <span>Projects</span>
-                <svg
-                  className="ps-dropdown-chevron"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M5 7.5L10 12.5L15 7.5"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-
+            <div className="ps-tabs-nav">
               <div
-                id="ps-projects-listbox"
-                role="listbox"
+                className="ps-tabs-group"
+                role="tablist"
                 aria-label="Select featured project"
-                aria-hidden={!dropdownOpen}
-                className={`ps-projects-popover ${dropdownOpen ? 'is-open' : ''}`}
               >
-                <div className="ps-projects-popover-scroll">
-                  {visibleDropdownProjects.map((proj, localIdx) => {
-                    const idx = pageStart + localIdx;
-                    const isActive = proj.id === currentProject.id;
-                    return (
-                      <button
-                        key={proj.id}
-                        ref={(el) => {
-                          optionRefs.current[idx] = el;
-                        }}
-                        type="button"
-                        role="option"
-                        aria-selected={isActive}
-                        tabIndex={dropdownOpen ? 0 : -1}
-                        title={`${proj.displayCode}${
-                          proj.projectName && proj.projectName !== proj.displayCode
-                            ? ` — ${proj.projectName}`
-                            : ''
-                        }`}
-                        className={`ps-dropdown-item ${isActive ? 'is-active' : ''}`}
-                        onMouseEnter={() => setFocusedDropdownIdx(idx)}
-                        onKeyDown={handleDropdownOptionKeyDown}
-                        onClick={() => {
-                          selectProjectById(proj.id);
-                          dropdownBtnRef.current?.focus();
-                        }}
-                      >
-                        <span className="ps-dropdown-item-left">{proj.displayCode}</span>
-                        <span className="ps-dropdown-item-right">
-                          {proj.isLatest && <span className="ps-dropdown-latest-badge">Latest</span>}
-                          {isActive && (
-                            <svg
-                              className="ps-dropdown-check"
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              aria-hidden="true"
-                            >
-                              <path
-                                d="M3.5 8.5L6.5 11.5L12.5 4.5"
-                                stroke="currentColor"
-                                strokeWidth="1.9"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {projectCount > PROJECTS_PER_PAGE && (
-                  <div className="ps-dropdown-pager">
-                    <span className="ps-dropdown-pager-info">
-                      {pageStart + 1}–{Math.min(pageEnd, projectCount)} of {projectCount}
-                    </span>
-                    <div className="ps-dropdown-pager-actions">
-                      <button
-                        type="button"
-                        className="ps-dropdown-page-btn"
-                        aria-label="Previous 5 projects"
-                        title="Previous 5 projects"
-                        tabIndex={dropdownOpen ? 0 : -1}
-                        disabled={safeDropdownPage === 0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDropdownPage((p) => Math.max(0, p - 1));
-                        }}
-                      >
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path
-                            d="M4 10L8 6L12 10"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        className="ps-dropdown-page-btn is-next"
-                        aria-label="Next 5 projects"
-                        title="Next 5 projects"
-                        tabIndex={dropdownOpen ? 0 : -1}
-                        disabled={safeDropdownPage >= totalDropdownPages - 1}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDropdownPage((p) => Math.min(totalDropdownPages - 1, p + 1));
-                        }}
-                      >
-                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                          <path
-                            d="M4 6L8 10L12 6"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                )}
+                {visibleTabProjects.map((proj) => {
+                  const isActive = proj.id === currentProject.id;
+                  const distName =
+                    proj.projectName && proj.projectName !== proj.displayCode
+                      ? ` — ${proj.projectName}`
+                      : '';
+                  return (
+                    <button
+                      key={proj.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      title={`${proj.displayCode}${distName}${proj.isLatest ? ' (Latest)' : ''}`}
+                      className={`ps-tab-box ${isActive ? 'is-active' : ''}`}
+                      onClick={() => selectProjectById(proj.id)}
+                    >
+                      <span>{proj.displayCode}</span>
+                    </button>
+                  );
+                })}
               </div>
+
+              {totalTabPages > 1 && (
+                <div className="ps-tab-arrows">
+                  {safeTabPage > 0 && (
+                    <button
+                      type="button"
+                      className="ps-tab-arrow-btn is-prev"
+                      aria-label="Previous 5 projects"
+                      title="Previous 5 projects"
+                      onClick={() => setTabPage((p) => Math.max(0, p - 1))}
+                    >
+                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path
+                          d="M4 10L8 6L12 10"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="ps-tab-arrow-btn is-next"
+                    aria-label="Next 5 projects"
+                    title={
+                      safeTabPage < totalTabPages - 1
+                        ? 'Next 5 projects'
+                        : 'End of projects list'
+                    }
+                    disabled={safeTabPage >= totalTabPages - 1}
+                    onClick={() => setTabPage((p) => Math.min(totalTabPages - 1, p + 1))}
+                  >
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M4 6L8 10L12 6"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
