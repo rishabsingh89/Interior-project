@@ -21,7 +21,7 @@ function parseProjectTimestampMs(value) {
 
 /**
  * Sorts published projects newest-first by original publication timestamp (`publishedAt`)
- * and dynamically computes zero-indexed two-digit numbers (`Project 00`, `Project 01`, ...).
+ * and dynamically computes 1-based two-digit numbers (`Project 01`, `Project 02`, ...).
  */
 export function getDynamicShowcaseProjects(list = []) {
   if (!Array.isArray(list)) return [];
@@ -41,7 +41,7 @@ export function getDynamicShowcaseProjects(list = []) {
       return a.idx - b.idx;
     })
     .map((item, sortedIdx) => {
-      const displayNumber = String(sortedIdx).padStart(2, '0');
+      const displayNumber = String(sortedIdx + 1).padStart(2, '0');
       const displayCode = `Project ${displayNumber}`;
       return {
         ...item.proj,

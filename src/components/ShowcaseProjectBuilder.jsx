@@ -105,7 +105,7 @@ async function optimizeUploadImage(file) {
 function createBlankDraft() {
   return {
     id: null,
-    displayCode: 'Project 00',
+    displayCode: 'Project 01',
     projectName: '',
     projectTitle: 'Architecture & Interior Design',
     description: '',
@@ -662,7 +662,7 @@ export default function ShowcaseProjectBuilder({
           : '';
         setBannerStatus({
           type: 'success',
-          text: `"${savedProj.displayCode || 'Project 00'} — ${savedProj.projectName || savedProj.projectTitle}" is now LIVE! (${publishedAfterSave} published portfolios).${ghNote}`,
+          text: `"${savedProj.displayCode || 'Project 01'} — ${savedProj.projectName || savedProj.projectTitle}" is now LIVE! (${publishedAfterSave} published portfolios).${ghNote}`,
           slug: savedProj.slug,
         });
       }
@@ -1249,7 +1249,7 @@ export default function ShowcaseProjectBuilder({
                 <span className="admin-proj-modal-kicker">
                   {draft.id
                     ? `Edit Portfolio · ${draft.displayCode} (Order Preserved Automatically)`
-                    : 'Create New Portfolio · Auto-Publishes as Project 00 (Latest)'}
+                    : 'Create New Portfolio · Auto-Publishes as Project 01 (Latest)'}
                 </span>
                 <h3>
                   {draft.id
@@ -1763,7 +1763,7 @@ export default function ShowcaseProjectBuilder({
                     <i className="fa fa-sort-amount-down" />{' '}
                     {draft.id
                       ? 'Original publication order is preserved automatically when saving edits.'
-                      : 'Publishing assigns Project 00 (Latest) & shifts existing portfolios automatically.'}
+                      : 'Publishing assigns Project 01 (Latest) & shifts existing portfolios automatically.'}
                   </span>
                 )}
               </div>

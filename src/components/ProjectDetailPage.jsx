@@ -101,7 +101,7 @@ export default function ProjectDetailPage({
     );
   }
 
-  const displayCode = project.displayCode || project.projectNumber || project.code || 'Project 00';
+  const displayCode = project.displayCode || project.projectNumber || project.code || 'Project 01';
   const displayName = getDistinctProjectName(project);
   const displaySubtitle = project.projectTitle || project.subtitle || 'Architecture & Interior Design';
   const displayDesc =

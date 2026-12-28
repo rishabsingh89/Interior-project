@@ -8,6 +8,7 @@ import AdaptiveProjectImage, { getAdaptiveStageStyle } from './AdaptiveProjectIm
 
 const WHATSAPP_NUMBER = '918690020072';
 const STUDIO_EMAIL = 'abhimanyu@efivestudio.in';
+const PROJECTS_PER_PAGE = 5;
 
 export default function ProjectShowcase({ projects = [], previewMode = false, onOpenProjectDetail }) {
   const orderedProjects = useMemo(() => getDynamicPublishedProjects(projects), [projects]);
@@ -15,6 +16,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [dropdownPage, setDropdownPage] = useState(0);
   const [focusedDropdownIdx, setFocusedDropdownIdx] = useState(0);
   const [slideTransition, setSlideTransition] = useState({
     prevIdx: null,
@@ -39,6 +41,12 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
     return foundIdx >= 0 ? foundIdx : 0;
   }, [orderedProjects, selectedProjectId, projectCount]);
 
+  const totalDropdownPages = Math.max(1, Math.ceil(projectCount / PROJECTS_PER_PAGE));
+  const safeDropdownPage = Math.min(dropdownPage, totalDropdownPages - 1);
+  const pageStart = safeDropdownPage * PROJECTS_PER_PAGE;
+  const pageEnd = pageStart + PROJECTS_PER_PAGE;
+  const visibleDropdownProjects = orderedProjects.slice(pageStart, pageEnd);
+
   const currentProject = projectCount > 0 ? orderedProjects[activeProjectIdx] : null;
   const images = currentProject?.images || [];
   const imageCount = images.length;
@@ -47,11 +55,12 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
 
   const firstProjectId = orderedProjects[0]?.id || '';
 
-  // Automatically default to Project 00 whenever initially loaded or a newer Project 00 is published
+  // Automatically default to Project 01 (Latest) whenever initially loaded or a newer Project 01 is published
   useEffect(() => {
     if (firstProjectId) {
       setSelectedProjectId(firstProjectId);
       setActivePhotoIdx(0);
+      setDropdownPage(0);
       setSlideTransition({ prevIdx: null, dir: 'next', seq: 0 });
       setContactOpen(false);
     }
@@ -65,10 +74,22 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
     setDropdownOpen(false);
   }, []);
 
+  const toggleDropdown = useCallback(() => {
+    setDropdownOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setDropdownPage(Math.floor(activeProjectIdx / PROJECTS_PER_PAGE));
+        setFocusedDropdownIdx(activeProjectIdx);
+      }
+      return next;
+    });
+  }, [activeProjectIdx]);
+
   // Outside click and Escape key close dropdown cleanly without shifting page layout
   useEffect(() => {
     if (!dropdownOpen) return undefined;
     setFocusedDropdownIdx(activeProjectIdx);
+    setDropdownPage(Math.floor(activeProjectIdx / PROJECTS_PER_PAGE));
 
     const onPointerDown = (e) => {
       if (dropdownWrapRef.current && !dropdownWrapRef.current.contains(e.target)) {
@@ -95,21 +116,23 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
     if (!dropdownOpen) return;
     const targetOption = optionRefs.current[focusedDropdownIdx];
     targetOption?.scrollIntoView({ block: 'nearest' });
-  }, [dropdownOpen, focusedDropdownIdx]);
+  }, [dropdownOpen, focusedDropdownIdx, safeDropdownPage]);
 
   const handleDropdownTriggerKeyDown = (e) => {
     if (projectCount === 0) return;
     if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
       if (!dropdownOpen) {
         e.preventDefault();
+        setDropdownPage(Math.floor(activeProjectIdx / PROJECTS_PER_PAGE));
         setDropdownOpen(true);
         setFocusedDropdownIdx(activeProjectIdx);
         requestAnimationFrame(() => optionRefs.current[activeProjectIdx]?.focus());
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setDropdownOpen(true);
       const lastIdx = projectCount - 1;
+      setDropdownPage(Math.floor(lastIdx / PROJECTS_PER_PAGE));
+      setDropdownOpen(true);
       setFocusedDropdownIdx(lastIdx);
       requestAnimationFrame(() => optionRefs.current[lastIdx]?.focus());
     }
@@ -120,22 +143,26 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       const next = (focusedDropdownIdx + 1) % projectCount;
+      setDropdownPage(Math.floor(next / PROJECTS_PER_PAGE));
       setFocusedDropdownIdx(next);
-      optionRefs.current[next]?.focus();
+      requestAnimationFrame(() => optionRefs.current[next]?.focus());
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       const prev = (focusedDropdownIdx - 1 + projectCount) % projectCount;
+      setDropdownPage(Math.floor(prev / PROJECTS_PER_PAGE));
       setFocusedDropdownIdx(prev);
-      optionRefs.current[prev]?.focus();
+      requestAnimationFrame(() => optionRefs.current[prev]?.focus());
     } else if (e.key === 'Home') {
       e.preventDefault();
+      setDropdownPage(0);
       setFocusedDropdownIdx(0);
-      optionRefs.current[0]?.focus();
+      requestAnimationFrame(() => optionRefs.current[0]?.focus());
     } else if (e.key === 'End') {
       e.preventDefault();
       const last = projectCount - 1;
+      setDropdownPage(Math.floor(last / PROJECTS_PER_PAGE));
       setFocusedDropdownIdx(last);
-      optionRefs.current[last]?.focus();
+      requestAnimationFrame(() => optionRefs.current[last]?.focus());
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       const chosen = orderedProjects[focusedDropdownIdx];
@@ -232,7 +259,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
           <div className="lp-empty-state">
             <i className="fa fa-layer-group" />
             <h3>No Projects Published Yet</h3>
-            <p>Upload photos inside Admin Dashboard to display Project 00 here.</p>
+            <p>Upload photos inside Admin Dashboard to display Project 01 here.</p>
           </div>
         </div>
       </section>
@@ -246,7 +273,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
       ? images[slideTransition.prevIdx]
       : null;
 
-  const projectTitle = currentProject.displayCode || currentProject.code || 'Project 00';
+  const projectTitle = currentProject.displayCode || currentProject.code || 'Project 01';
   const distinctName = getDistinctProjectName(currentProject);
   const projectDisplayName =
     distinctName && distinctName !== projectTitle
@@ -336,7 +363,7 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
                 aria-haspopup="listbox"
                 aria-expanded={dropdownOpen}
                 aria-controls="ps-projects-listbox"
-                onClick={() => setDropdownOpen((o) => !o)}
+                onClick={toggleDropdown}
                 onKeyDown={handleDropdownTriggerKeyDown}
               >
                 <span>Projects</span>
@@ -364,7 +391,8 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
                 className={`ps-projects-popover ${dropdownOpen ? 'is-open' : ''}`}
               >
                 <div className="ps-projects-popover-scroll">
-                  {orderedProjects.map((proj, idx) => {
+                  {visibleDropdownProjects.map((proj, localIdx) => {
+                    const idx = pageStart + localIdx;
                     const isActive = proj.id === currentProject.id;
                     return (
                       <button
@@ -413,6 +441,60 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
                     );
                   })}
                 </div>
+
+                {projectCount > PROJECTS_PER_PAGE && (
+                  <div className="ps-dropdown-pager">
+                    <span className="ps-dropdown-pager-info">
+                      {pageStart + 1}–{Math.min(pageEnd, projectCount)} of {projectCount}
+                    </span>
+                    <div className="ps-dropdown-pager-actions">
+                      <button
+                        type="button"
+                        className="ps-dropdown-page-btn"
+                        aria-label="Previous 5 projects"
+                        title="Previous 5 projects"
+                        tabIndex={dropdownOpen ? 0 : -1}
+                        disabled={safeDropdownPage === 0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDropdownPage((p) => Math.max(0, p - 1));
+                        }}
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path
+                            d="M4 10L8 6L12 10"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="ps-dropdown-page-btn is-next"
+                        aria-label="Next 5 projects"
+                        title="Next 5 projects"
+                        tabIndex={dropdownOpen ? 0 : -1}
+                        disabled={safeDropdownPage >= totalDropdownPages - 1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDropdownPage((p) => Math.min(totalDropdownPages - 1, p + 1));
+                        }}
+                      >
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path
+                            d="M4 6L8 10L12 6"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -176,7 +176,7 @@ const LEGACY_CHRONO_BASE_MS = Date.UTC(2026, 11, 1, 12, 0, 0);
 
 /**
  * Sorts published projects newest-first by original `publishedAt` and dynamically computes
- * 2-digit display numbers (`Project 00`, `Project 01`, ...), leaving drafts unnumbered cleanly.
+ * 1-based 2-digit display numbers (`Project 01`, `Project 02`, ...), leaving drafts unnumbered cleanly.
  */
 export function applyDynamicShowcaseOrder(items = []) {
   if (!Array.isArray(items)) return [];
@@ -190,7 +190,7 @@ export function applyDynamicShowcaseOrder(items = []) {
       return a.idx - b.idx;
     })
     .map((x, sortedIdx) => {
-      const displayNumber = String(sortedIdx).padStart(2, '0');
+      const displayNumber = String(sortedIdx + 1).padStart(2, '0');
       const displayCode = `Project ${displayNumber}`;
       return {
         ...x.proj,
