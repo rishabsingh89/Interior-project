@@ -161,6 +161,7 @@ export default function Services({
                       <img
                         src={imgSrc}
                         alt={`${service.title} — Efive Studio`}
+                        loading="lazy"
                         decoding="async"
                       />
                       <div className="service-media-vignette" aria-hidden="true" />

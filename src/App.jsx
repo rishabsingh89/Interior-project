@@ -1,12 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { LEGAL_DOCS } from './data/studioData';
 import {
-  DEFAULT_LATEST_PROJECTS,
-  isAdminSessionActive,
-  loadLatestProjects,
-  saveCloudProjects,
-} from './data/latestProjectsStore';
-import {
   DEFAULT_SHOWCASE_PROJECTS,
   getDynamicPublishedProjects,
   loadShowcaseProjects,
@@ -19,13 +13,6 @@ import {
   loadServiceImages,
   saveServiceImages,
 } from './data/serviceImagesStore';
-import {
-  DEFAULT_BLOG_CATEGORIES,
-  DEFAULT_BLOG_POSTS,
-  readBlogsCacheSync,
-  loadBlogsState,
-  saveCloudBlogs,
-} from './data/blogsStore';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ProjectShowcase from './components/ProjectShowcase';
@@ -38,6 +25,21 @@ import Footer from './components/Footer';
 import WhatsAppFloat from './components/WhatsAppFloat';
 import { trackPageView } from './utils/analytics';
 import { applyRouteSeo, getRoutePath } from './utils/seo';
+
+const ADMIN_SESSION_FLAG_KEY = 'efive_admin_verified_v3';
+const ADMIN_PASS_FLAG_KEY = 'efive_admin_token_v3';
+const EMPTY_BLOG_STATE = { categories: [], posts: [] };
+
+function checkAdminSessionFast() {
+  try {
+    return (
+      window.sessionStorage.getItem(ADMIN_SESSION_FLAG_KEY) === 'true' &&
+      Boolean(window.sessionStorage.getItem(ADMIN_PASS_FLAG_KEY))
+    );
+  } catch {
+    return false;
+  }
+}
 
 const DetailModal = lazy(() => import('./components/DetailModal'));
 const ConstructionCalculator = lazy(() => import('./components/ConstructionCalculator'));
@@ -99,22 +101,16 @@ export default function App() {
   const [selectedPackage, setSelectedPackage] = useState('');
   const [enquiryPrefill, setEnquiryPrefill] = useState(null);
   const [modal, setModal] = useState(null);
-  const [latestProjects, setLatestProjects] = useState(DEFAULT_LATEST_PROJECTS);
+  const [latestProjects, setLatestProjects] = useState([]);
   const [showcaseProjects, setShowcaseProjects] = useState(DEFAULT_SHOWCASE_PROJECTS);
   const [serviceImages, setServiceImages] = useState(
     () => readServiceImagesCacheSync() || DEFAULT_SERVICE_IMAGES
   );
-  const [blogState, setBlogState] = useState(
-    () =>
-      readBlogsCacheSync() || {
-        categories: DEFAULT_BLOG_CATEGORIES,
-        posts: DEFAULT_BLOG_POSTS,
-      }
-  );
+  const [blogState, setBlogState] = useState(EMPTY_BLOG_STATE);
 
   useEffect(() => {
     let mounted = true;
-    const includeDrafts = activePage === 'admin' && isAdminSessionActive();
+    const includeDrafts = activePage === 'admin' && checkAdminSessionFast();
     loadShowcaseProjects({
       includeDrafts,
       onFastReady: (fastList) => {
@@ -142,19 +138,6 @@ export default function App() {
         );
       }
     });
-    loadBlogsState((fastBlogs) => {
-      if (mounted && fastBlogs?.posts) {
-        setBlogState((prev) =>
-          JSON.stringify(prev) === JSON.stringify(fastBlogs) ? prev : fastBlogs
-        );
-      }
-    }).then((storedBlogs) => {
-      if (mounted && storedBlogs?.posts) {
-        setBlogState((prev) =>
-          JSON.stringify(prev) === JSON.stringify(storedBlogs) ? prev : storedBlogs
-        );
-      }
-    });
     const onSynced = (e) => {
       const synced = e?.detail?.projects;
       if (mounted && Array.isArray(synced)) {
@@ -177,8 +160,8 @@ export default function App() {
   }, []);
 
   const refreshShowcaseProjects = useCallback(
-    async ({ includeDrafts = activePage === 'admin' && isAdminSessionActive(), password = '' } = {}) => {
-      const refreshed = await loadShowcaseProjects({ includeDrafts, password });
+    async ({ includeDrafts = activePage === 'admin' && checkAdminSessionFast(), password = '', force = false } = {}) => {
+      const refreshed = await loadShowcaseProjects({ includeDrafts, password, force });
       if (Array.isArray(refreshed)) {
         setShowcaseProjects((prev) =>
           JSON.stringify(prev) === JSON.stringify(refreshed) ? prev : refreshed
@@ -189,44 +172,74 @@ export default function App() {
     [activePage]
   );
 
-  // Real-time cross-tab BroadcastChannel + visibility/focus revalidation for live updates
+  // Instant BroadcastChannel sync across tabs + cooldown-gated visibility refresh (avoids redundant polling traffic)
   useEffect(() => {
+    let lastRevalidateAt = Date.now();
     const revalidate = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastRevalidateAt < 45000) return;
+      lastRevalidateAt = now;
       void refreshShowcaseProjects();
     };
     const unsubscribeBroadcast = subscribeShowcaseUpdates(() => {
-      void refreshShowcaseProjects();
+      lastRevalidateAt = Date.now();
+      void refreshShowcaseProjects({ force: true });
     });
     window.addEventListener('focus', revalidate);
     document.addEventListener('visibilitychange', revalidate);
-    const pollId =
-      activePage !== 'admin' ? window.setInterval(revalidate, 25000) : 0;
 
     return () => {
       unsubscribeBroadcast();
       window.removeEventListener('focus', revalidate);
       document.removeEventListener('visibilitychange', revalidate);
-      if (pollId) window.clearInterval(pollId);
     };
-  }, [activePage, refreshShowcaseProjects]);
+  }, [refreshShowcaseProjects]);
 
   useEffect(() => {
     let mounted = true;
-    const includeDrafts = activePage === 'admin' && isAdminSessionActive();
-    loadShowcaseProjects({ includeDrafts }).then((stored) => {
-      if (mounted && Array.isArray(stored)) {
-        setShowcaseProjects((prev) =>
-          JSON.stringify(prev) === JSON.stringify(stored) ? prev : stored
-        );
-      }
-    });
-    if (activePage !== 'admin') return () => { mounted = false; };
-    loadLatestProjects().then((stored) => {
-      if (mounted && Array.isArray(stored)) {
-        setLatestProjects(stored);
-      }
-    });
+    const includeDrafts = activePage === 'admin' && checkAdminSessionFast();
+
+    // Only load Blogs / legacy Admin project list on demand when visiting those views
+    if (activePage === 'blogs' || activePage === 'admin') {
+      import('./data/blogsStore').then(({ readBlogsCacheSync, loadBlogsState }) => {
+        if (!mounted) return;
+        const cached = readBlogsCacheSync();
+        if (cached?.posts) setBlogState(cached);
+        loadBlogsState((fastBlogs) => {
+          if (mounted && fastBlogs?.posts) {
+            setBlogState((prev) =>
+              JSON.stringify(prev) === JSON.stringify(fastBlogs) ? prev : fastBlogs
+            );
+          }
+        }).then((storedBlogs) => {
+          if (mounted && storedBlogs?.posts) {
+            setBlogState((prev) =>
+              JSON.stringify(prev) === JSON.stringify(storedBlogs) ? prev : storedBlogs
+            );
+          }
+        });
+      });
+    }
+
+    if (activePage === 'admin') {
+      loadShowcaseProjects({ includeDrafts, force: true }).then((stored) => {
+        if (mounted && Array.isArray(stored)) {
+          setShowcaseProjects((prev) =>
+            JSON.stringify(prev) === JSON.stringify(stored) ? prev : stored
+          );
+        }
+      });
+      import('./data/latestProjectsStore').then(({ loadLatestProjects }) => {
+        if (!mounted) return;
+        loadLatestProjects().then((stored) => {
+          if (mounted && Array.isArray(stored)) {
+            setLatestProjects(stored);
+          }
+        });
+      });
+    }
+
     return () => {
       mounted = false;
     };
@@ -234,6 +247,7 @@ export default function App() {
 
   const handleUpdateLatestProjects = useCallback(async (nextList, passwordOverride) => {
     setLatestProjects(nextList);
+    const { saveCloudProjects } = await import('./data/latestProjectsStore');
     const saved = await saveCloudProjects(nextList, passwordOverride);
     if (Array.isArray(saved?.projects)) {
       setLatestProjects(saved.projects);
@@ -264,6 +278,7 @@ export default function App() {
   }, []);
 
   const handleUpdateBlogs = useCallback(async (nextPayload, passwordOverride) => {
+    const { DEFAULT_BLOG_CATEGORIES, saveCloudBlogs } = await import('./data/blogsStore');
     if (nextPayload?.posts) {
       setBlogState({
         categories: nextPayload.categories || DEFAULT_BLOG_CATEGORIES,
@@ -363,36 +378,9 @@ export default function App() {
     );
     revealTargets.forEach((el) => revealObs.observe(el));
 
-    // Pre-warm below-the-fold images cleanly during idle time
-    let idleTimer = 0;
-    let idleId = 0;
-    const warmBelowFold = () => {
-      const imgs = [
-        serviceImages?.architecture || '/services/architecture-design.webp',
-        serviceImages?.interiors || '/services/interior-design.webp',
-        serviceImages?.vastu || '/services/vastu-design.webp',
-        '/why-us/villa-showcase.jpg',
-      ];
-      imgs.forEach((src) => {
-        const im = new Image();
-        im.decoding = 'async';
-        im.src = src;
-      });
-    };
-
-    if (typeof window.requestIdleCallback === 'function') {
-      idleId = window.requestIdleCallback(warmBelowFold, { timeout: 1100 });
-    } else {
-      idleTimer = window.setTimeout(warmBelowFold, 650);
-    }
-
     return () => {
       obs.disconnect();
       revealObs.disconnect();
-      if (idleId && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleId);
-      }
-      if (idleTimer) window.clearTimeout(idleTimer);
     };
   }, [activePage]);
 

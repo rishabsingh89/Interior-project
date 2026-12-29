@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 
 const LuxuryVilla3D = lazy(() => import('./LuxuryVilla3D'));
 
@@ -9,8 +9,35 @@ const EXPERIENCE_PILLARS = [
 ];
 
 export default function WhyChooseUs() {
+  const sectionRef = useRef(null);
+  const [shouldLoad3D, setShouldLoad3D] = useState(
+    () => typeof window !== 'undefined' && window.location.hash.toLowerCase() === '#why-us'
+  );
+
+  // Defer downloading Three.js & compiling WebGL shaders until the visitor scrolls near #why-us
+  useEffect(() => {
+    if (shouldLoad3D) return undefined;
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShouldLoad3D(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad3D(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '700px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoad3D]);
+
   return (
-    <section id="why-us" className="why-us-section">
+    <section id="why-us" ref={sectionRef} className="why-us-section">
       <div className="container why-us-split">
         <div className="why-us-content">
           <div className="why-us-eyebrow-row">
@@ -59,9 +86,11 @@ export default function WhyChooseUs() {
         </div>
 
         <div className="why-us-canvas-wrap">
-          <Suspense fallback={null}>
-            <LuxuryVilla3D />
-          </Suspense>
+          {shouldLoad3D && (
+            <Suspense fallback={null}>
+              <LuxuryVilla3D />
+            </Suspense>
+          )}
         </div>
       </div>
     </section>

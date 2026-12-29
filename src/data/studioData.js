@@ -41,13 +41,6 @@ export const HERO_SLIDES = [
   },
 ];
 
-export const STATS = [
-  { target: 12, unit: '+', label: 'Years of Practice' },
-  { target: 140, unit: '+', label: 'Delivered Spaces' },
-  { target: 96, unit: '%', label: 'On-Time Handover' },
-  { target: 18, unit: '+', label: 'Cities Across India' },
-];
-
 export const SERVICES = [
   {
     id: 'architecture',
@@ -376,29 +369,6 @@ export const PROCESS_STEPS = [
   },
 ];
 
-export const TESTIMONIALS = [
-  {
-    text: '"Efive Studio transformed our villa with remarkable discipline. Every finish matched the approved 3D renders, and their weekly site reports meant we never had to chase contractors."',
-    author: 'Rohan Mehta',
-    meta: 'The Cliffside Villa · 4,200 sq ft Turnkey',
-  },
-  {
-    text: '"We engaged Efive Studio for our 22,000 sq ft workspace. Locking the BOQ and 3D layouts upfront prevented mid-project cost overruns, and they handed over right on schedule in 16 weeks."',
-    author: 'Priya Sharma',
-    meta: 'Corporate Workspace · 22,000 sq ft',
-  },
-  {
-    text: '"Our eco-retreat needed local stone, timber, and low-maintenance finishes that still felt elevated. Efive Studio understood hospitality operations from day one."',
-    author: 'Arjun Nair',
-    meta: 'Green Valley Eco Retreat · 14 Cottages',
-  },
-  {
-    text: '"Renovating an older bungalow is tricky, especially around plumbing and structural walls. Efive Studio preserved its character while bringing in modern lighting and clean joinery."',
-    author: 'Kavita Joshi',
-    meta: 'Heritage Bungalow · 6,500 sq ft',
-  },
-];
-
 export const LEGAL_DOCS = {
   privacy: {
     tag: 'Legal · Efive Studio',
@@ -434,7 +404,7 @@ export const LEGAL_DOCS = {
       { label: 'Core Services', href: '#services' },
       { label: 'Featured Projects & Case Studies', href: '#projects' },
       { label: '5-Step Process', href: '#process' },
-      { label: 'Client Reviews', href: '#testimonials' },
+      { label: 'The Efive Experience', href: '#why-us' },
       { label: 'Start a Project / Enquiry', href: '#contact' },
     ],
   },

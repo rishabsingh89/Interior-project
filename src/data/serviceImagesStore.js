@@ -6,6 +6,9 @@
 import { getStoredAdminPassword, uploadProjectFile } from './latestProjectsStore.js';
 
 const SERVICE_IMAGES_CACHE_KEY = 'efive_service_images_cache_v1';
+let inflightServicePromise = null;
+let cachedServiceResult = null;
+let cachedServiceAt = 0;
 
 export const DEFAULT_SERVICE_IMAGES = {
   architecture: '/services/architecture-design.webp',
@@ -46,25 +49,42 @@ export async function loadServiceImages(onFastReady) {
     return DEFAULT_SERVICE_IMAGES;
   }
 
-  const staticPromise = fetch('/service-images.json')
-    .then((r) => (r.ok ? r.json() : null))
-    .then((staticData) => {
-      if (!staticData) return null;
-      const merged = mergeServiceImages(staticData);
-      if (typeof onFastReady === 'function') onFastReady(merged);
-      return merged;
-    })
-    .catch(() => null);
+  if (cachedServiceResult && Date.now() - cachedServiceAt < 30000) {
+    if (typeof onFastReady === 'function') onFastReady(cachedServiceResult);
+    return cachedServiceResult;
+  }
 
-  const cloudPromise = fetch('/api/service-images', { cache: 'no-store' })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((data) => (data?.initialized && data?.images ? mergeServiceImages(data.images) : null))
-    .catch(() => null);
+  if (inflightServicePromise) {
+    return inflightServicePromise;
+  }
 
-  const [cloud, published] = await Promise.all([cloudPromise, staticPromise]);
-  const chosen = cloud || published || readServiceImagesCacheSync() || DEFAULT_SERVICE_IMAGES;
-  writeServiceImagesCache(chosen);
-  return chosen;
+  inflightServicePromise = (async () => {
+    const staticPromise = fetch('/service-images.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((staticData) => {
+        if (!staticData) return null;
+        const merged = mergeServiceImages(staticData);
+        if (typeof onFastReady === 'function') onFastReady(merged);
+        return merged;
+      })
+      .catch(() => null);
+
+    const cloudPromise = fetch('/api/service-images')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => (data?.initialized && data?.images ? mergeServiceImages(data.images) : null))
+      .catch(() => null);
+
+    const [cloud, published] = await Promise.all([cloudPromise, staticPromise]);
+    const chosen = cloud || published || readServiceImagesCacheSync() || DEFAULT_SERVICE_IMAGES;
+    writeServiceImagesCache(chosen);
+    cachedServiceResult = chosen;
+    cachedServiceAt = Date.now();
+    return chosen;
+  })().finally(() => {
+    inflightServicePromise = null;
+  });
+
+  return inflightServicePromise;
 }
 
 export async function saveServiceImages(imagesMap, passwordOverride) {

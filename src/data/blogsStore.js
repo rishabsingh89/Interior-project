@@ -7,6 +7,7 @@ import { BLOG_CATEGORIES, BLOG_POSTS } from './blogData.js';
 import { getStoredAdminPassword, uploadProjectFile } from './latestProjectsStore.js';
 
 const BLOGS_CACHE_KEY = 'efive_studio_blogs_cache_v2';
+let inflightBlogsPromise = null;
 
 export const DEFAULT_BLOG_CATEGORIES = BLOG_CATEGORIES.filter((cat) => cat !== 'All');
 export const DEFAULT_BLOG_POSTS = BLOG_POSTS;
@@ -66,7 +67,7 @@ function writeBlogsCache(state) {
   }
 }
 
-export async function loadBlogsState(onFastReady) {
+export async function loadBlogsState(onFastReady, { force = false } = {}) {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') {
     return { categories: DEFAULT_BLOG_CATEGORIES, posts: DEFAULT_BLOG_POSTS };
   }
@@ -76,43 +77,60 @@ export async function loadBlogsState(onFastReady) {
     onFastReady(cached);
   }
 
-  try {
-    const res = await fetch(`/api/blogs?t=${Date.now()}`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data?.initialized && Array.isArray(data?.posts) && data.posts.length > 0) {
-        const synced = normalizeBlogState({
-          categories: data.categories,
-          posts: data.posts,
-        });
-        writeBlogsCache(synced);
-        return synced;
-      }
-    }
-  } catch {
-    // fallback cleanly to static json, cache, or default blogs
+  if (!force && inflightBlogsPromise) {
+    return inflightBlogsPromise;
   }
 
-  try {
-    const staticRes = await fetch('/blogs.json', { cache: 'no-store' });
-    if (staticRes.ok) {
-      const staticData = await staticRes.json();
-      if (Array.isArray(staticData?.posts) && staticData.posts.length > 0) {
-        const normalizedStatic = normalizeBlogState(staticData);
-        writeBlogsCache(normalizedStatic);
-        return normalizedStatic;
+  const runLoad = async () => {
+    try {
+      const res = await fetch(force ? `/api/blogs?t=${Date.now()}` : '/api/blogs', {
+        cache: force ? 'no-store' : 'default',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.initialized && Array.isArray(data?.posts) && data.posts.length > 0) {
+          const synced = normalizeBlogState({
+            categories: data.categories,
+            posts: data.posts,
+          });
+          writeBlogsCache(synced);
+          return synced;
+        }
       }
+    } catch {
+      // fallback cleanly to static json, cache, or default blogs
     }
-  } catch {
-    // ignore static fallback errors
-  }
 
-  const fallback = cached || {
-    categories: DEFAULT_BLOG_CATEGORIES,
-    posts: DEFAULT_BLOG_POSTS,
+    try {
+      const staticRes = await fetch('/blogs.json', { cache: force ? 'no-store' : 'default' });
+      if (staticRes.ok) {
+        const staticData = await staticRes.json();
+        if (Array.isArray(staticData?.posts) && staticData.posts.length > 0) {
+          const normalizedStatic = normalizeBlogState(staticData);
+          writeBlogsCache(normalizedStatic);
+          return normalizedStatic;
+        }
+      }
+    } catch {
+      // ignore static fallback errors
+    }
+
+    const fallback = cached || {
+      categories: DEFAULT_BLOG_CATEGORIES,
+      posts: DEFAULT_BLOG_POSTS,
+    };
+    writeBlogsCache(fallback);
+    return fallback;
   };
-  writeBlogsCache(fallback);
-  return fallback;
+
+  if (!force) {
+    inflightBlogsPromise = runLoad().finally(() => {
+      inflightBlogsPromise = null;
+    });
+    return inflightBlogsPromise;
+  }
+
+  return runLoad();
 }
 
 export async function saveCloudBlogs({ categories, posts, imageFilesMap = {} }, passwordOverride) {

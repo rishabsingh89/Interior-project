@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     req,
     res,
     kind: 'showcase',
-    readFn: () => readCloudShowcaseProjects(),
+    readFn: (bypassCache) => readCloudShowcaseProjects(undefined, { bypassCache }),
     writeFn: (projects, tokenOverride) => writeCloudShowcaseProjects(projects, tokenOverride),
   });
 }

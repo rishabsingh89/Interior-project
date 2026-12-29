@@ -13,6 +13,30 @@ export const SERVICE_IMAGES_BLOB_PATH = 'service-images.json';
 export const BLOGS_BLOB_PATH = 'studio-blogs.json';
 export const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AbhimanyuE5';
 
+const PUBLIC_EDGE_CACHE_HEADER = 'public, max-age=15, s-maxage=60, stale-while-revalidate=3600';
+const NO_STORE_CACHE_HEADER = 'no-store, no-cache, must-revalidate';
+const PUBLIC_CLOUD_MEMORY_TTL_MS = 5000;
+const cloudMemoryCache = new Map();
+
+function readMemoryCache(key) {
+  const entry = cloudMemoryCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > PUBLIC_CLOUD_MEMORY_TTL_MS) {
+    cloudMemoryCache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeMemoryCache(key, value) {
+  cloudMemoryCache.set(key, { at: Date.now(), value });
+}
+
+function clearMemoryCache(key) {
+  if (key) cloudMemoryCache.delete(key);
+  else cloudMemoryCache.clear();
+}
+
 const DEFAULT_BLOG_CATEGORIES_SERVER = [
   'Architecture',
   'Interior Design',
@@ -352,16 +376,22 @@ export function normalizeServiceImagesMap(input) {
   };
 }
 
-export async function readCloudJson(blobPath, normalizer, tokenOverride) {
+export async function readCloudJson(blobPath, normalizer, tokenOverride, options = {}) {
+  const { bypassCache = false } = options || {};
   const token = getBlobToken(tokenOverride);
   if (!token) {
     return { projects: [], initialized: false, cloudConfigured: false };
   }
 
+  if (!bypassCache) {
+    const cached = readMemoryCache(blobPath);
+    if (cached) return cached;
+  }
+
   try {
     const result = await get(blobPath, {
       access: 'public',
-      useCache: false,
+      useCache: !bypassCache,
       token,
     });
 
@@ -371,11 +401,13 @@ export async function readCloudJson(blobPath, normalizer, tokenOverride) {
 
     const rawText = await new Response(result.stream).text();
     const parsed = JSON.parse(rawText);
-    return {
+    const payload = {
       projects: normalizer(parsed),
       initialized: true,
       cloudConfigured: true,
     };
+    if (!bypassCache) writeMemoryCache(blobPath, payload);
+    return payload;
   } catch (err) {
     if (err?.name === 'BlobNotFoundError') {
       return { projects: [], initialized: false, cloudConfigured: true };
@@ -395,38 +427,45 @@ export async function writeCloudJson(blobPath, items, normalizer, tokenOverride)
     allowOverwrite: true,
     addRandomSuffix: false,
     contentType: 'application/json',
-    cacheControlMaxAge: 0,
+    cacheControlMaxAge: 15,
     token,
   });
+  clearMemoryCache(blobPath);
   return { projects: normalized, blob };
 }
 
-export function readCloudProjects(tokenOverride) {
-  return readCloudJson(INDEX_BLOB_PATH, normalizeProjectsList, tokenOverride);
+export function readCloudProjects(tokenOverride, options) {
+  return readCloudJson(INDEX_BLOB_PATH, normalizeProjectsList, tokenOverride, options);
 }
 
 export function writeCloudProjects(projects, tokenOverride) {
   return writeCloudJson(INDEX_BLOB_PATH, projects, normalizeProjectsList, tokenOverride);
 }
 
-export function readCloudShowcaseProjects(tokenOverride) {
-  return readCloudJson(SHOWCASE_BLOB_PATH, normalizeShowcaseList, tokenOverride);
+export function readCloudShowcaseProjects(tokenOverride, options) {
+  return readCloudJson(SHOWCASE_BLOB_PATH, normalizeShowcaseList, tokenOverride, options);
 }
 
 export function writeCloudShowcaseProjects(projects, tokenOverride) {
   return writeCloudJson(SHOWCASE_BLOB_PATH, projects, normalizeShowcaseList, tokenOverride);
 }
 
-export async function readCloudServiceImages(tokenOverride) {
+export async function readCloudServiceImages(tokenOverride, options = {}) {
+  const { bypassCache = false } = options || {};
   const token = getBlobToken(tokenOverride);
   if (!token) {
     return { images: null, initialized: false, cloudConfigured: false };
   }
 
+  if (!bypassCache) {
+    const cached = readMemoryCache(SERVICE_IMAGES_BLOB_PATH);
+    if (cached) return cached;
+  }
+
   try {
     const result = await get(SERVICE_IMAGES_BLOB_PATH, {
       access: 'public',
-      useCache: false,
+      useCache: !bypassCache,
       token,
     });
 
@@ -437,11 +476,13 @@ export async function readCloudServiceImages(tokenOverride) {
     const rawText = await new Response(result.stream).text();
     const parsed = normalizeServiceImagesMap(JSON.parse(rawText));
     const hasAny = Boolean(parsed.architecture || parsed.interiors || parsed.vastu);
-    return {
+    const payload = {
       images: parsed,
       initialized: hasAny,
       cloudConfigured: true,
     };
+    if (!bypassCache) writeMemoryCache(SERVICE_IMAGES_BLOB_PATH, payload);
+    return payload;
   } catch (err) {
     if (err?.name === 'BlobNotFoundError') {
       return { images: null, initialized: false, cloudConfigured: true };
@@ -464,6 +505,7 @@ export async function writeCloudServiceImages(imagesMap, tokenOverride) {
     cacheControlMaxAge: 60,
     token,
   });
+  clearMemoryCache(SERVICE_IMAGES_BLOB_PATH);
   return { images: normalized, blob };
 }
 
@@ -476,13 +518,16 @@ export async function handleServiceImagesRequest({ req, res, expectedPassword })
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
-      const result = await readCloudServiceImages();
+      const isAdmin = isAdminAuthorized(req, expectedPassword);
+      const result = await readCloudServiceImages(undefined, { bypassCache: isAdmin });
+      const cacheHeader = isAdmin ? NO_STORE_CACHE_HEADER : PUBLIC_EDGE_CACHE_HEADER;
       if (req.method === 'HEAD') {
         res.statusCode = 200;
+        res.setHeader('Cache-Control', cacheHeader);
         res.end();
         return;
       }
-      sendJson(res, 200, result);
+      sendJson(res, 200, result, cacheHeader);
       return;
     }
 
@@ -580,16 +625,22 @@ export function normalizeBlogsPayload(input) {
   };
 }
 
-export async function readCloudBlogs(tokenOverride) {
+export async function readCloudBlogs(tokenOverride, options = {}) {
+  const { bypassCache = false } = options || {};
   const token = getBlobToken(tokenOverride);
   if (!token) {
     return { categories: DEFAULT_BLOG_CATEGORIES_SERVER, posts: [], initialized: false, cloudConfigured: false };
   }
 
+  if (!bypassCache) {
+    const cached = readMemoryCache(BLOGS_BLOB_PATH);
+    if (cached) return cached;
+  }
+
   try {
     const result = await get(BLOGS_BLOB_PATH, {
       access: 'public',
-      useCache: false,
+      useCache: !bypassCache,
       token,
     });
 
@@ -599,11 +650,13 @@ export async function readCloudBlogs(tokenOverride) {
 
     const rawText = await new Response(result.stream).text();
     const parsed = normalizeBlogsPayload(JSON.parse(rawText));
-    return {
+    const payload = {
       ...parsed,
       initialized: true,
       cloudConfigured: true,
     };
+    if (!bypassCache) writeMemoryCache(BLOGS_BLOB_PATH, payload);
+    return payload;
   } catch (err) {
     if (err?.name === 'BlobNotFoundError') {
       return { categories: DEFAULT_BLOG_CATEGORIES_SERVER, posts: [], initialized: false, cloudConfigured: true };
@@ -626,6 +679,7 @@ export async function writeCloudBlogs(payload, tokenOverride) {
     cacheControlMaxAge: 60,
     token,
   });
+  clearMemoryCache(BLOGS_BLOB_PATH);
   return { ...normalized, blob };
 }
 
@@ -919,16 +973,19 @@ export async function handleBlogsRequest({ req, res, expectedPassword }) {
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
-      const result = await readCloudBlogs();
+      const isAdmin = isAdminAuthorized(req, expectedPassword);
+      const result = await readCloudBlogs(undefined, { bypassCache: isAdmin });
+      const cacheHeader = isAdmin ? NO_STORE_CACHE_HEADER : PUBLIC_EDGE_CACHE_HEADER;
       if (req.method === 'HEAD') {
         res.statusCode = 200;
+        res.setHeader('Cache-Control', cacheHeader);
         res.end();
         return;
       }
       sendJson(res, 200, {
         ...result,
         githubConfigured: getGitHubConfig().configured,
-      });
+      }, cacheHeader);
       return;
     }
 
@@ -1261,16 +1318,19 @@ export async function handleCollectionRequest({
     }
 
     if (req.method === 'GET' || req.method === 'HEAD') {
-      const result = await readFn();
-      if (req.method === 'HEAD') {
-        res.statusCode = 200;
-        res.end();
-        return;
-      }
+      const isAdmin = isAdminAuthorized(req, expectedPassword);
       const includeDrafts =
         kind === 'showcase' &&
         isTruthyQueryParam(req.url, 'includeDrafts') &&
-        isAdminAuthorized(req, expectedPassword);
+        isAdmin;
+      const result = await readFn(includeDrafts || isAdmin);
+      const cacheHeader = includeDrafts || isAdmin ? NO_STORE_CACHE_HEADER : PUBLIC_EDGE_CACHE_HEADER;
+      if (req.method === 'HEAD') {
+        res.statusCode = 200;
+        res.setHeader('Cache-Control', cacheHeader);
+        res.end();
+        return;
+      }
       const rawProjects = Array.isArray(result.projects) ? result.projects : [];
       const sortedProjects = kind === 'showcase' ? applyDynamicShowcaseOrder(rawProjects) : rawProjects;
       const projectsList =
@@ -1282,7 +1342,7 @@ export async function handleCollectionRequest({
         projects: projectsList,
         githubConfigured: getGitHubConfig().configured,
         deployHookConfigured: getDeployHookUrls().length > 0,
-      });
+      }, cacheHeader);
       return;
     }
 
@@ -1446,10 +1506,13 @@ export async function readRequestJson(req) {
   return JSON.parse(buf.toString('utf8'));
 }
 
-export function sendJson(res, statusCode, payload) {
+export function sendJson(res, statusCode, payload, cacheControl = NO_STORE_CACHE_HEADER) {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Cache-Control', cacheControl);
+  if (cacheControl !== NO_STORE_CACHE_HEADER) {
+    res.setHeader('CDN-Cache-Control', PUBLIC_EDGE_CACHE_HEADER);
+  }
   res.end(JSON.stringify(payload));
 }
 

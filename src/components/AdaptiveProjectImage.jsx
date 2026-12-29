@@ -38,6 +38,7 @@ export default function AdaptiveProjectImage({
   className = '',
   decoding = 'async',
   loading,
+  fetchPriority,
   onNaturalAspect,
   onError,
 }) {
@@ -85,6 +86,7 @@ export default function AdaptiveProjectImage({
       className={`ps-uncropped-img ${className}`.trim()}
       decoding={decoding}
       loading={loading}
+      fetchPriority={fetchPriority}
       onLoad={handleImgLoad}
       onError={handleImgError}
     />

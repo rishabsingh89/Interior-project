@@ -8,12 +8,12 @@ import * as THREE from 'three';
  */
 function createLimestoneTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
   ctx.fillStyle = '#f3ede3';
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 256, 256);
 
   let seed = 4129;
   const nextRand = () => {
@@ -21,11 +21,11 @@ function createLimestoneTexture() {
     return (seed - 1) / 2147483646;
   };
 
-  for (let i = 0; i < 6500; i += 1) {
-    const x = nextRand() * 512;
-    const y = nextRand() * 512;
-    const w = 1 + nextRand() * 4;
-    const h = 1 + nextRand() * 2;
+  for (let i = 0; i < 1800; i += 1) {
+    const x = nextRand() * 256;
+    const y = nextRand() * 256;
+    const w = 1 + nextRand() * 2.5;
+    const h = 1 + nextRand() * 1.5;
     const shade = nextRand() > 0.5 ? 'rgba(255,252,246,0.16)' : 'rgba(182,167,145,0.10)';
     ctx.fillStyle = shade;
     ctx.fillRect(x, y, w, h);
@@ -34,15 +34,15 @@ function createLimestoneTexture() {
   // Subtle horizontal & staggered vertical architectural limestone seams
   ctx.strokeStyle = 'rgba(150, 134, 112, 0.14)';
   ctx.lineWidth = 1;
-  const rowHeight = 64;
-  for (let y = rowHeight; y < 512; y += rowHeight) {
+  const rowHeight = 32;
+  for (let y = rowHeight; y < 256; y += rowHeight) {
     ctx.beginPath();
     ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(512, y + 0.5);
+    ctx.lineTo(256, y + 0.5);
     ctx.stroke();
 
-    const offset = ((y / rowHeight) % 2) * 128;
-    for (let x = offset; x < 512; x += 256) {
+    const offset = ((y / rowHeight) % 2) * 64;
+    for (let x = offset; x < 256; x += 128) {
       ctx.beginPath();
       ctx.moveTo(x + 0.5, y - rowHeight);
       ctx.lineTo(x + 0.5, y);
@@ -64,12 +64,12 @@ function createLimestoneTexture() {
  */
 function createTravertineTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 256;
+  canvas.height = 256;
   const ctx = canvas.getContext('2d');
 
   ctx.fillStyle = '#e4dac9';
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 256, 256);
 
   let seed = 8317;
   const nextRand = () => {
@@ -77,23 +77,23 @@ function createTravertineTexture() {
     return (seed - 1) / 2147483646;
   };
 
-  for (let y = 0; y < 512; y += 2) {
+  for (let y = 0; y < 256; y += 2) {
     const alpha = 0.04 + nextRand() * 0.07;
     ctx.fillStyle = nextRand() > 0.45 ? `rgba(255, 250, 240, ${alpha})` : `rgba(156, 140, 118, ${alpha})`;
-    ctx.fillRect(0, y, 512, 1 + nextRand() * 2);
+    ctx.fillRect(0, y, 256, 1 + nextRand() * 2);
   }
 
   ctx.strokeStyle = 'rgba(130, 115, 95, 0.16)';
-  ctx.lineWidth = 1.2;
-  for (let pos = 128; pos < 512; pos += 128) {
+  ctx.lineWidth = 1.1;
+  for (let pos = 64; pos < 256; pos += 64) {
     ctx.beginPath();
     ctx.moveTo(0, pos + 0.5);
-    ctx.lineTo(512, pos + 0.5);
+    ctx.lineTo(256, pos + 0.5);
     ctx.stroke();
 
     ctx.beginPath();
     ctx.moveTo(pos + 0.5, 0);
-    ctx.lineTo(pos + 0.5, 512);
+    ctx.lineTo(pos + 0.5, 256);
     ctx.stroke();
   }
 
@@ -931,7 +931,7 @@ export default function LuxuryVilla3D() {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 1.75));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -957,7 +957,7 @@ export default function LuxuryVilla3D() {
     const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.0);
     keyLight.position.set(6.5, 11.5, 10.0);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 2;
     keyLight.shadow.camera.far = 30;
     keyLight.shadow.camera.left = -5.8;
@@ -1048,12 +1048,17 @@ export default function LuxuryVilla3D() {
       camera.updateProjectionMatrix();
     };
 
+    let isInViewport = true;
+    let animFrameId = 0;
+    let introElapsed = 0;
+    let prevNow = performance.now();
+
     const updateSize = () => {
       const width = Math.max(container.clientWidth, 1);
       const height = Math.max(container.clientHeight, 1);
       const aspect = width / height;
 
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 1.75));
       renderer.setSize(width, height, false);
       camera.aspect = aspect;
 
@@ -1068,7 +1073,69 @@ export default function LuxuryVilla3D() {
       baseCamDistance = Math.max(13.6, distForWidth, distForHeight);
 
       applyCameraOrbit();
+      wakeLoop();
     };
+
+    const stepCamera = (dt) => {
+      if (prefersReducedMotion) {
+        cameraState.currentAz = DEFAULT_AZIMUTH;
+        cameraState.currentEl = DEFAULT_ELEVATION;
+        cameraState.currentDistMult = 1.0;
+        applyCameraOrbit();
+        return false;
+      }
+
+      if (!cameraState.hasInteracted && introElapsed < INTRO_DURATION) {
+        introElapsed = Math.min(introElapsed + dt, INTRO_DURATION);
+        const t = introElapsed / INTRO_DURATION;
+        const ease = 1 - Math.pow(1 - t, 3);
+        cameraState.currentAz = THREE.MathUtils.lerp(INTRO_START_AZIMUTH, DEFAULT_AZIMUTH, ease);
+        cameraState.currentEl = THREE.MathUtils.lerp(INTRO_START_ELEVATION, DEFAULT_ELEVATION, ease);
+        cameraState.currentDistMult = THREE.MathUtils.lerp(INTRO_START_DIST_MULT, 1.0, ease);
+        applyCameraOrbit();
+        return true;
+      }
+
+      const dampingRate = cameraState.active ? 10.5 : 3.8;
+      const damping = 1 - Math.exp(-dampingRate * dt);
+      const dAz = cameraState.targetAz - cameraState.currentAz;
+      const dEl = cameraState.targetEl - cameraState.currentEl;
+      const dDist = 1.0 - cameraState.currentDistMult;
+
+      cameraState.currentAz += dAz * damping;
+      cameraState.currentEl += dEl * damping;
+      cameraState.currentDistMult += dDist * damping;
+      applyCameraOrbit();
+
+      return (
+        cameraState.active ||
+        cameraState.dragging ||
+        Math.abs(dAz) > 0.0002 ||
+        Math.abs(dEl) > 0.0002 ||
+        Math.abs(dDist) > 0.0004
+      );
+    };
+
+    const tick = (now) => {
+      animFrameId = 0;
+      const dt = Math.min((now - prevNow) / 1000, 0.25);
+      prevNow = now;
+
+      if (!isInViewport || document.hidden) return;
+
+      const keepAnimating = stepCamera(dt);
+      renderer.render(scene, camera);
+      if (keepAnimating) {
+        animFrameId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    function wakeLoop() {
+      if (!animFrameId && isInViewport && !document.hidden) {
+        prevNow = performance.now();
+        animFrameId = window.requestAnimationFrame(tick);
+      }
+    }
 
     updateSize();
 
@@ -1099,6 +1166,7 @@ export default function LuxuryVilla3D() {
       // Unmistakable up/down vertical orbit: cursor up -> +74 deg top view; cursor down -> -14 deg upward view
       const elOffset = ny < 0 ? -ny * THREE.MathUtils.degToRad(52.5) : -ny * THREE.MathUtils.degToRad(35.5);
       cameraState.targetEl = THREE.MathUtils.clamp(DEFAULT_ELEVATION + elOffset, MIN_ELEVATION, MAX_ELEVATION);
+      wakeLoop();
     };
 
     const resetToDefaultPose = () => {
@@ -1112,6 +1180,7 @@ export default function LuxuryVilla3D() {
       cameraState.currentAz = DEFAULT_AZIMUTH + delta;
       cameraState.targetAz = DEFAULT_AZIMUTH;
       cameraState.targetEl = DEFAULT_ELEVATION;
+      wakeLoop();
     };
 
     const handlePointerEnter = (e) => {
@@ -1135,6 +1204,7 @@ export default function LuxuryVilla3D() {
       try {
         container.setPointerCapture(e.pointerId);
       } catch {}
+      wakeLoop();
     };
 
     const handlePointerMove = (e) => {
@@ -1155,6 +1225,7 @@ export default function LuxuryVilla3D() {
           MIN_ELEVATION,
           MAX_ELEVATION
         );
+        wakeLoop();
         return;
       }
 
@@ -1177,6 +1248,7 @@ export default function LuxuryVilla3D() {
         window.clearTimeout(touchHoldTimer);
         touchHoldTimer = window.setTimeout(resetToDefaultPose, 1200);
       }
+      wakeLoop();
     };
 
     const handlePointerLeave = () => {
@@ -1205,64 +1277,21 @@ export default function LuxuryVilla3D() {
     container.addEventListener('pointercancel', handlePointerCancel, { passive: true });
     container.addEventListener('pointerleave', handlePointerLeave, { passive: true });
 
-    let isInViewport = true;
     let intersectionObserver = null;
     if (typeof IntersectionObserver !== 'undefined') {
       intersectionObserver = new IntersectionObserver(
         (entries) => {
           isInViewport = entries.some((entry) => entry.isIntersecting);
+          if (isInViewport) wakeLoop();
         },
         { threshold: 0.04 }
       );
       intersectionObserver.observe(container);
     }
 
-    let animFrameId = 0;
-    let introElapsed = 0;
-    let prevNow = performance.now();
-
-    const stepCamera = (dt) => {
-      if (prefersReducedMotion) {
-        cameraState.currentAz = DEFAULT_AZIMUTH;
-        cameraState.currentEl = DEFAULT_ELEVATION;
-        cameraState.currentDistMult = 1.0;
-        applyCameraOrbit();
-        return;
-      }
-
-      if (!cameraState.hasInteracted && introElapsed < INTRO_DURATION) {
-        introElapsed = Math.min(introElapsed + dt, INTRO_DURATION);
-        const t = introElapsed / INTRO_DURATION;
-        const ease = 1 - Math.pow(1 - t, 3);
-        cameraState.currentAz = THREE.MathUtils.lerp(INTRO_START_AZIMUTH, DEFAULT_AZIMUTH, ease);
-        cameraState.currentEl = THREE.MathUtils.lerp(INTRO_START_ELEVATION, DEFAULT_ELEVATION, ease);
-        cameraState.currentDistMult = THREE.MathUtils.lerp(INTRO_START_DIST_MULT, 1.0, ease);
-      } else {
-        const dampingRate = cameraState.active ? 10.5 : 3.8;
-        const damping = 1 - Math.exp(-dampingRate * dt);
-        cameraState.currentAz += (cameraState.targetAz - cameraState.currentAz) * damping;
-        cameraState.currentEl += (cameraState.targetEl - cameraState.currentEl) * damping;
-        cameraState.currentDistMult += (1.0 - cameraState.currentDistMult) * damping;
-      }
-
-      applyCameraOrbit();
-    };
-
     stepCamera(0);
     renderer.render(scene, camera);
-
-    const tick = (now) => {
-      animFrameId = window.requestAnimationFrame(tick);
-      const dt = Math.min((now - prevNow) / 1000, 0.25);
-      prevNow = now;
-
-      if (!isInViewport || document.hidden) return;
-
-      stepCamera(dt);
-      renderer.render(scene, camera);
-    };
-
-    animFrameId = window.requestAnimationFrame(tick);
+    wakeLoop();
 
     const handleMotionChange = (e) => {
       prefersReducedMotion = e.matches;

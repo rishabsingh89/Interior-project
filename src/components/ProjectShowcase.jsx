@@ -94,17 +94,19 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
     goToPhoto(safePhotoIdx - 1, 'prev');
   }, [imageCount, safePhotoIdx, goToPhoto]);
 
-  // Preload immediate adjacent photos of the active project for zero-lag manual switching
+  // Preload immediate adjacent photos cleanly during idle time without competing with initial Hero LCP
   useEffect(() => {
     if (imageCount <= 1) return undefined;
-    const nextUrl = images[(safePhotoIdx + 1) % imageCount]?.image;
-    const prevUrl = images[(safePhotoIdx - 1 + imageCount) % imageCount]?.image;
-    [nextUrl, prevUrl].filter(Boolean).forEach((url) => {
-      const preloader = new Image();
-      preloader.decoding = 'async';
-      preloader.src = url;
-    });
-    return undefined;
+    const warm = () => {
+      const nextUrl = images[(safePhotoIdx + 1) % imageCount]?.image;
+      if (nextUrl) {
+        const preloader = new Image();
+        preloader.decoding = 'async';
+        preloader.src = nextUrl;
+      }
+    };
+    const timer = window.setTimeout(warm, 750);
+    return () => window.clearTimeout(timer);
   }, [imageCount, safePhotoIdx, images]);
 
   useEffect(() => {
@@ -212,6 +214,8 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
           alt={photo.alt || currentProject.imageAlt || `${projectDisplayName} — ${photo.label || detailScope}`}
           className="ps-frame-img"
           variant="stage"
+          loading={layerType === 'active' ? 'eager' : 'lazy'}
+          fetchPriority="low"
           decoding="async"
           onNaturalAspect={
             layerType === 'active'
@@ -418,6 +422,8 @@ export default function ProjectShowcase({ projects = [], previewMode = false, on
                             src={item.image}
                             alt={item.alt || item.label || `${projectDisplayName} view ${idx + 1}`}
                             variant="thumb"
+                            loading="lazy"
+                            fetchPriority="low"
                             decoding="async"
                             onError={(e) => {
                               const fb = getShowcasePreviewFallback(item.id);

@@ -12,6 +12,10 @@ const SHOWCASE_SYNC_CHANNEL = 'efive_showcase_live_sync_v1';
 const SHOWCASE_SYNC_PING_KEY = 'efive_showcase_sync_ping_v1';
 const LEGACY_CHRONO_BASE_MS = Date.UTC(2026, 11, 1, 12, 0, 0);
 const localPreviewFallbackMap = new Map();
+let inflightPublicShowcasePromise = null;
+let cachedPublicShowcase = null;
+let cachedPublicShowcaseAt = 0;
+const PUBLIC_SHOWCASE_TTL_MS = 10000;
 
 function parseProjectTimestampMs(value) {
   if (!value) return 0;
@@ -390,12 +394,18 @@ export async function fetchCloudShowcaseState(options = {}) {
       deployHookConfigured: false,
     };
   }
-  const { includeDrafts = false, password = '' } = options || {};
+  const { includeDrafts = false, password = '', force = false } = options || {};
   const adminPassword = includeDrafts ? password || getStoredAdminPassword() : '';
-  const query = includeDrafts && adminPassword ? `includeDrafts=1&t=${Date.now()}` : `t=${Date.now()}`;
+  const bypassCache = Boolean((includeDrafts && adminPassword) || force);
+  const url = bypassCache
+    ? `/api/showcase-projects?${includeDrafts && adminPassword ? 'includeDrafts=1&' : ''}t=${Date.now()}`
+    : '/api/showcase-projects';
   const headers = adminPassword ? { 'x-admin-password': adminPassword } : undefined;
   try {
-    const res = await fetch(`/api/showcase-projects?${query}`, { cache: 'no-store', headers });
+    const res = await fetch(url, {
+      cache: bypassCache ? 'no-store' : 'default',
+      headers,
+    });
     if (!res.ok) {
       return {
         ok: false,
@@ -430,12 +440,15 @@ export async function fetchCloudShowcaseState(options = {}) {
   }
 }
 
-export async function fetchStaticShowcaseProjects() {
+export async function fetchStaticShowcaseProjects({ force = false } = {}) {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') {
     return DEFAULT_SHOWCASE_PROJECTS;
   }
   try {
-    const res = await fetch(`/showcase-projects.json?t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(
+      force ? `/showcase-projects.json?t=${Date.now()}` : '/showcase-projects.json',
+      { cache: force ? 'no-store' : 'default' }
+    );
     if (!res.ok) return DEFAULT_SHOWCASE_PROJECTS;
     const data = await res.json();
     if (!Array.isArray(data)) return DEFAULT_SHOWCASE_PROJECTS;
@@ -449,33 +462,61 @@ export async function fetchStaticShowcaseProjects() {
 
 export async function loadShowcaseProjects(arg = {}) {
   const opts = typeof arg === 'function' ? { onFastReady: arg } : arg || {};
-  const { onFastReady, includeDrafts = false, password = '' } = opts;
+  const { onFastReady, includeDrafts = false, password = '', force = false } = opts;
 
-  const staticPromise = fetchStaticShowcaseProjects().then((published) => {
-    const ordered = getDynamicPublishedProjects(published);
-    if (ordered.length > 0 && typeof onFastReady === 'function') {
-      onFastReady(ordered);
+  if (!includeDrafts && !force) {
+    if (cachedPublicShowcase && Date.now() - cachedPublicShowcaseAt < PUBLIC_SHOWCASE_TTL_MS) {
+      if (typeof onFastReady === 'function') onFastReady(cachedPublicShowcase);
+      return cachedPublicShowcase;
     }
-    return ordered;
-  });
-
-  const [cloud, published] = await Promise.all([
-    fetchCloudShowcaseState({ includeDrafts, password }),
-    staticPromise,
-  ]);
-
-  if (cloud.ok && cloud.initialized) {
-    const orderedCloud = getDynamicShowcaseProjects(cloud.projects);
-    return includeDrafts
-      ? orderedCloud
-      : orderedCloud.filter((p) => p?.status !== 'draft');
+    if (inflightPublicShowcasePromise) {
+      const shared = await inflightPublicShowcasePromise;
+      if (typeof onFastReady === 'function' && Array.isArray(shared) && shared.length > 0) {
+        onFastReady(shared);
+      }
+      return shared;
+    }
   }
 
-  if (published.length > 0) {
-    return published;
+  const runLoad = async () => {
+    const staticPromise = fetchStaticShowcaseProjects({ force: includeDrafts || force }).then((published) => {
+      const ordered = getDynamicPublishedProjects(published);
+      if (ordered.length > 0 && typeof onFastReady === 'function') {
+        onFastReady(ordered);
+      }
+      return ordered;
+    });
+
+    const [cloud, published] = await Promise.all([
+      fetchCloudShowcaseState({ includeDrafts, password, force }),
+      staticPromise,
+    ]);
+
+    let result = DEFAULT_SHOWCASE_PROJECTS;
+    if (cloud.ok && cloud.initialized) {
+      const orderedCloud = getDynamicShowcaseProjects(cloud.projects);
+      result = includeDrafts
+        ? orderedCloud
+        : orderedCloud.filter((p) => p?.status !== 'draft');
+    } else if (published.length > 0) {
+      result = published;
+    }
+
+    if (!includeDrafts) {
+      cachedPublicShowcase = result;
+      cachedPublicShowcaseAt = Date.now();
+    }
+    return result;
+  };
+
+  if (!includeDrafts && !force) {
+    inflightPublicShowcasePromise = runLoad().finally(() => {
+      inflightPublicShowcasePromise = null;
+    });
+    return inflightPublicShowcasePromise;
   }
 
-  return DEFAULT_SHOWCASE_PROJECTS;
+  return runLoad();
 }
 
 export async function saveShowcaseProjects(projects, passwordOverride, options = {}) {

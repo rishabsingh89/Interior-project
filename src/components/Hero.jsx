@@ -5,26 +5,36 @@ const HERO_SLIDE_INTERVAL_MS = 3500;
 
 export default function Hero({ onOpenPage }) {
   const [current, setCurrent] = useState(0);
-  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0, 1]));
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0]));
   const heroRef = useRef(null);
   const touchStartX = useRef(0);
   const isHeroVisibleRef = useRef(true);
   const autoTimerRef = useRef(null);
 
-  // Warm remaining hero slides smoothly right after mount so transitions never flash
+  // Defer preloading Slide 1 until page idle after Hero LCP so first paint is never congested
   useEffect(() => {
-    const warmAll = () => {
-      setLoadedSlides(new Set(HERO_SLIDES.map((_, idx) => idx)));
-      const useWide = typeof window !== 'undefined' && window.innerWidth >= 769;
-      HERO_SLIDES.slice(1).forEach((s) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = (useWide && s.desktopUrl) ? s.desktopUrl : s.url;
+    const warmNextOnly = () => {
+      setLoadedSlides((prevSet) => {
+        if (prevSet.has(1)) return prevSet;
+        const nextSet = new Set(prevSet);
+        nextSet.add(1);
+        return nextSet;
       });
     };
-    const warmTimer = setTimeout(warmAll, 140);
-    return () => clearTimeout(warmTimer);
+    const timer = setTimeout(warmNextOnly, 1200);
+    return () => clearTimeout(timer);
   }, []);
+
+  // Pre-warm the next slide shortly before transition without flooding initial load
+  useEffect(() => {
+    const upcoming = (current + 1) % HERO_SLIDES.length;
+    setLoadedSlides((prevSet) => {
+      if (prevSet.has(upcoming)) return prevSet;
+      const nextSet = new Set(prevSet);
+      nextSet.add(upcoming);
+      return nextSet;
+    });
+  }, [current]);
 
   // Pause hero slide timer when scrolled out of view so scrolling stays silky-smooth
   useEffect(() => {

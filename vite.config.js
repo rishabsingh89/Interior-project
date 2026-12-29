@@ -493,5 +493,31 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react(), createLocalProjectSyncPlugin(env)],
+    build: {
+      cssCodeSplit: true,
+      chunkSizeWarningLimit: 600,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('node_modules/three') || id.includes('node_modules\\three')) {
+              return 'vendor-three';
+            }
+            if (id.includes('node_modules/@vercel/blob') || id.includes('node_modules\\@vercel\\blob')) {
+              return 'vendor-blob';
+            }
+            if (
+              id.includes('node_modules/react') ||
+              id.includes('node_modules\\react') ||
+              id.includes('node_modules/react-dom') ||
+              id.includes('node_modules\\react-dom')
+            ) {
+              return 'vendor-react';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
   };
 });

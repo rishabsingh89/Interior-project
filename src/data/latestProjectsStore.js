@@ -3,8 +3,6 @@
 // Cloud Blob Persistence, Local Disk Sync, IndexedDB Cache & Deduplication
 // =====================================================
 
-import { put as putClientBlob } from '@vercel/blob/client';
-
 export const ADMIN_EMAIL = 'abhimanyu@efivestudio.in';
 export const ADMIN_PASSWORD = 'AbhimanyuE5';
 export const ADMIN_SESSION_KEY = 'efive_admin_verified_v3';
@@ -422,6 +420,7 @@ export async function uploadProjectFile({
 
   if (tokenRes.ok) {
     const { clientToken, pathname, contentType: resolvedType } = await tokenRes.json();
+    const { put: putClientBlob } = await import('@vercel/blob/client');
     const uploaded = await putClientBlob(pathname, blob, {
       access: 'public',
       token: clientToken,
