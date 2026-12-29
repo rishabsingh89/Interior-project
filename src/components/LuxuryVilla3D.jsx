@@ -949,7 +949,7 @@ export default function LuxuryVilla3D() {
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(34, 1.2, 0.1, 100);
-    const lookTarget = new THREE.Vector3(0, 0.16, 0);
+    const lookTarget = new THREE.Vector3(0, 0.08, 0);
 
     const hemiLight = new THREE.HemisphereLight(0xfff9ee, 0x3b352c, 1.12);
     scene.add(hemiLight);
@@ -960,10 +960,10 @@ export default function LuxuryVilla3D() {
     keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 2;
     keyLight.shadow.camera.far = 30;
-    keyLight.shadow.camera.left = -5.6;
-    keyLight.shadow.camera.right = 5.6;
-    keyLight.shadow.camera.top = 4.6;
-    keyLight.shadow.camera.bottom = -4.2;
+    keyLight.shadow.camera.left = -5.8;
+    keyLight.shadow.camera.right = 5.8;
+    keyLight.shadow.camera.top = 5.0;
+    keyLight.shadow.camera.bottom = -4.6;
     keyLight.shadow.bias = -0.0005;
     keyLight.shadow.normalBias = 0.028;
     scene.add(keyLight);
@@ -993,6 +993,46 @@ export default function LuxuryVilla3D() {
     const villaGroup = buildLuxuryVilla(disposables);
     scene.add(villaGroup);
 
+    // Elevated three-quarter architectural default camera framing
+    const DEFAULT_AZIMUTH = THREE.MathUtils.degToRad(-18);
+    const DEFAULT_ELEVATION = THREE.MathUtils.degToRad(21.5);
+    const MIN_ELEVATION = THREE.MathUtils.degToRad(8.0);
+    const MAX_ELEVATION = THREE.MathUtils.degToRad(36.0);
+
+    // Intro cinematic sweep start pose (higher aerial 3/4 gliding into default view)
+    const INTRO_DURATION = 1.85;
+    const INTRO_START_AZIMUTH = THREE.MathUtils.degToRad(-40);
+    const INTRO_START_ELEVATION = THREE.MathUtils.degToRad(34.0);
+    const INTRO_START_DIST_MULT = 1.16;
+
+    let baseCamDistance = 13.4;
+
+    const cameraState = {
+      currentAz: prefersReducedMotion ? DEFAULT_AZIMUTH : INTRO_START_AZIMUTH,
+      currentEl: prefersReducedMotion ? DEFAULT_ELEVATION : INTRO_START_ELEVATION,
+      currentDistMult: prefersReducedMotion ? 1.0 : INTRO_START_DIST_MULT,
+      targetAz: DEFAULT_AZIMUTH,
+      targetEl: DEFAULT_ELEVATION,
+      active: false,
+      hasInteracted: false,
+    };
+
+    let touchHoldTimer = 0;
+
+    const applyCameraOrbit = () => {
+      const el = THREE.MathUtils.clamp(cameraState.currentEl, MIN_ELEVATION, MAX_ELEVATION);
+      const radius = baseCamDistance * cameraState.currentDistMult;
+      const cosEl = Math.cos(el);
+
+      camera.position.set(
+        lookTarget.x + radius * cosEl * Math.sin(cameraState.currentAz),
+        lookTarget.y + radius * Math.sin(el),
+        lookTarget.z + radius * cosEl * Math.cos(cameraState.currentAz)
+      );
+      camera.lookAt(lookTarget);
+      camera.updateProjectionMatrix();
+    };
+
     const updateSize = () => {
       const width = Math.max(container.clientWidth, 1);
       const height = Math.max(container.clientHeight, 1);
@@ -1005,15 +1045,14 @@ export default function LuxuryVilla3D() {
       const fovRad = THREE.MathUtils.degToRad(camera.fov);
       const tanHalfFov = Math.tan(fovRad / 2);
 
-      const halfSpanW = 4.82;
-      const halfSpanH = 2.38;
+      // Reserve clean margin across full azimuth/elevation orbit range without clipping
+      const halfSpanW = 5.05;
+      const halfSpanH = 2.65;
       const distForWidth = halfSpanW / (tanHalfFov * aspect);
       const distForHeight = halfSpanH / tanHalfFov;
-      const camDistance = Math.max(12.6, distForWidth, distForHeight);
+      baseCamDistance = Math.max(13.4, distForWidth, distForHeight);
 
-      camera.position.set(0, 2.08, camDistance);
-      camera.lookAt(lookTarget);
-      camera.updateProjectionMatrix();
+      applyCameraOrbit();
     };
 
     updateSize();
@@ -1026,24 +1065,70 @@ export default function LuxuryVilla3D() {
       window.addEventListener('resize', updateSize);
     }
 
-    const pointer = { targetX: 0, targetY: 0, currentX: 0, currentY: 0 };
-
-    const handlePointerMove = (e) => {
+    // Map cursor position strictly inside the 3D container to bounded spherical orbit targets
+    const updateTargetFromPointer = (clientX, clientY) => {
       if (prefersReducedMotion) return;
       const rect = container.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      pointer.targetX = THREE.MathUtils.clamp(nx, -1, 1);
-      pointer.targetY = THREE.MathUtils.clamp(ny, -1, 1);
+
+      const nx = THREE.MathUtils.clamp(((clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
+      const ny = THREE.MathUtils.clamp(((clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
+
+      cameraState.hasInteracted = true;
+      cameraState.active = true;
+
+      // Left cursor rotates camera left (-46 deg), right cursor rotates right (+38 deg)
+      cameraState.targetAz =
+        nx < 0
+          ? DEFAULT_AZIMUTH + nx * THREE.MathUtils.degToRad(28)
+          : DEFAULT_AZIMUTH + nx * THREE.MathUtils.degToRad(56);
+
+      // Up cursor elevates camera higher over roof (36 deg), down cursor lowers toward eye level (8 deg)
+      const elOffset = ny < 0 ? -ny * THREE.MathUtils.degToRad(14.5) : -ny * THREE.MathUtils.degToRad(13.5);
+      cameraState.targetEl = THREE.MathUtils.clamp(DEFAULT_ELEVATION + elOffset, MIN_ELEVATION, MAX_ELEVATION);
+    };
+
+    const resetToDefaultPose = () => {
+      cameraState.active = false;
+      cameraState.targetAz = DEFAULT_AZIMUTH;
+      cameraState.targetEl = DEFAULT_ELEVATION;
+    };
+
+    const handlePointerEnter = (e) => {
+      window.clearTimeout(touchHoldTimer);
+      updateTargetFromPointer(e.clientX, e.clientY);
+    };
+
+    const handlePointerMove = (e) => {
+      window.clearTimeout(touchHoldTimer);
+      updateTargetFromPointer(e.clientX, e.clientY);
+    };
+
+    const handlePointerDown = (e) => {
+      window.clearTimeout(touchHoldTimer);
+      if (e.pointerType !== 'mouse') {
+        updateTargetFromPointer(e.clientX, e.clientY);
+      }
+    };
+
+    const handlePointerUp = (e) => {
+      if (e.pointerType !== 'mouse') {
+        window.clearTimeout(touchHoldTimer);
+        touchHoldTimer = window.setTimeout(resetToDefaultPose, 900);
+      }
     };
 
     const handlePointerLeave = () => {
-      pointer.targetX = 0;
-      pointer.targetY = 0;
+      window.clearTimeout(touchHoldTimer);
+      resetToDefaultPose();
     };
 
+    // Attach pointer tracking ONLY to the 3D design container (never window, body, or Hero)
+    container.addEventListener('pointerenter', handlePointerEnter, { passive: true });
     container.addEventListener('pointermove', handlePointerMove, { passive: true });
+    container.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    container.addEventListener('pointerup', handlePointerUp, { passive: true });
+    container.addEventListener('pointercancel', handlePointerLeave, { passive: true });
     container.addEventListener('pointerleave', handlePointerLeave, { passive: true });
 
     let isInViewport = true;
@@ -1059,34 +1144,37 @@ export default function LuxuryVilla3D() {
     }
 
     let animFrameId = 0;
-    let elapsed = 0;
+    let introElapsed = 0;
     let prevNow = performance.now();
 
-    const CYCLE_SECONDS = 13.0;
-    const YAW_AMPLITUDE = THREE.MathUtils.degToRad(34);
-    const BASE_PITCH = THREE.MathUtils.degToRad(3.2);
-
-    const applyVillaPose = (timeSec, dt) => {
+    const stepCamera = (dt) => {
       if (prefersReducedMotion) {
-        villaGroup.rotation.y = THREE.MathUtils.degToRad(-20);
-        villaGroup.rotation.x = BASE_PITCH;
+        cameraState.currentAz = DEFAULT_AZIMUTH;
+        cameraState.currentEl = DEFAULT_ELEVATION;
+        cameraState.currentDistMult = 1.0;
+        applyCameraOrbit();
         return;
       }
 
-      const damping = 1 - Math.exp(-5.0 * dt);
-      pointer.currentX += (pointer.targetX - pointer.currentX) * damping;
-      pointer.currentY += (pointer.targetY - pointer.currentY) * damping;
+      if (!cameraState.hasInteracted && introElapsed < INTRO_DURATION) {
+        introElapsed = Math.min(introElapsed + dt, INTRO_DURATION);
+        const t = introElapsed / INTRO_DURATION;
+        const ease = 1 - Math.pow(1 - t, 3);
+        cameraState.currentAz = THREE.MathUtils.lerp(INTRO_START_AZIMUTH, DEFAULT_AZIMUTH, ease);
+        cameraState.currentEl = THREE.MathUtils.lerp(INTRO_START_ELEVATION, DEFAULT_ELEVATION, ease);
+        cameraState.currentDistMult = THREE.MathUtils.lerp(INTRO_START_DIST_MULT, 1.0, ease);
+      } else {
+        const dampingRate = cameraState.active ? 6.5 : 3.6;
+        const damping = 1 - Math.exp(-dampingRate * dt);
+        cameraState.currentAz += (cameraState.targetAz - cameraState.currentAz) * damping;
+        cameraState.currentEl += (cameraState.targetEl - cameraState.currentEl) * damping;
+        cameraState.currentDistMult += (1.0 - cameraState.currentDistMult) * damping;
+      }
 
-      const phase = (timeSec * Math.PI * 2) / CYCLE_SECONDS;
-      const autoYaw = Math.sin(phase) * YAW_AMPLITUDE;
-      const pointerYaw = pointer.currentX * THREE.MathUtils.degToRad(8.5);
-      const pointerPitch = pointer.currentY * THREE.MathUtils.degToRad(3.0);
-
-      villaGroup.rotation.y = autoYaw + pointerYaw;
-      villaGroup.rotation.x = BASE_PITCH + pointerPitch;
+      applyCameraOrbit();
     };
 
-    applyVillaPose(0, 0.016);
+    stepCamera(0);
     renderer.render(scene, camera);
 
     const tick = (now) => {
@@ -1096,11 +1184,7 @@ export default function LuxuryVilla3D() {
 
       if (!isInViewport || document.hidden) return;
 
-      if (!prefersReducedMotion) {
-        elapsed += dt;
-      }
-
-      applyVillaPose(elapsed, dt);
+      stepCamera(dt);
       renderer.render(scene, camera);
     };
 
@@ -1108,7 +1192,12 @@ export default function LuxuryVilla3D() {
 
     const handleMotionChange = (e) => {
       prefersReducedMotion = e.matches;
-      applyVillaPose(elapsed, 0.016);
+      if (prefersReducedMotion) {
+        cameraState.currentAz = DEFAULT_AZIMUTH;
+        cameraState.currentEl = DEFAULT_ELEVATION;
+        cameraState.currentDistMult = 1.0;
+      }
+      applyCameraOrbit();
       renderer.render(scene, camera);
     };
 
@@ -1120,7 +1209,12 @@ export default function LuxuryVilla3D() {
 
     return () => {
       window.cancelAnimationFrame(animFrameId);
+      window.clearTimeout(touchHoldTimer);
+      container.removeEventListener('pointerenter', handlePointerEnter);
       container.removeEventListener('pointermove', handlePointerMove);
+      container.removeEventListener('pointerdown', handlePointerDown);
+      container.removeEventListener('pointerup', handlePointerUp);
+      container.removeEventListener('pointercancel', handlePointerLeave);
       container.removeEventListener('pointerleave', handlePointerLeave);
       if (resizeObserver) resizeObserver.disconnect();
       else window.removeEventListener('resize', updateSize);
@@ -1150,6 +1244,7 @@ export default function LuxuryVilla3D() {
         width: '100%',
         height: '100%',
         minHeight: '300px',
+        cursor: 'grab',
       }}
       aria-label="Interactive 3D Modern European Luxury Villa architectural showcase"
     >
