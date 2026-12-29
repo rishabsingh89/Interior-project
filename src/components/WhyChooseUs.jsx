@@ -1,4 +1,6 @@
-import ArchitecturalArch from './ArchitecturalArch';
+import { Suspense, lazy } from 'react';
+
+const ArchitecturalArch3D = lazy(() => import('./ArchitecturalArch3D'));
 
 const EXPERIENCE_PILLARS = [
   'Architectural Design',
@@ -57,7 +59,9 @@ export default function WhyChooseUs() {
         </div>
 
         <div className="why-us-canvas-wrap">
-          <ArchitecturalArch />
+          <Suspense fallback={null}>
+            <ArchitecturalArch3D />
+          </Suspense>
         </div>
       </div>
     </section>
