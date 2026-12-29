@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 
-const ArchitecturalArch3D = lazy(() => import('./ArchitecturalArch3D'));
+const LuxuryVilla3D = lazy(() => import('./LuxuryVilla3D'));
 
 const EXPERIENCE_PILLARS = [
   'Architectural Design',
@@ -60,7 +60,7 @@ export default function WhyChooseUs() {
 
         <div className="why-us-canvas-wrap">
           <Suspense fallback={null}>
-            <ArchitecturalArch3D />
+            <LuxuryVilla3D />
           </Suspense>
         </div>
       </div>
