@@ -942,7 +942,7 @@ export default function LuxuryVilla3D() {
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.position = 'relative';
     renderer.domElement.style.zIndex = '2';
-    renderer.domElement.style.touchAction = 'pan-y';
+    renderer.domElement.style.touchAction = 'none';
     renderer.domElement.setAttribute('aria-hidden', 'true');
     container.appendChild(renderer.domElement);
 
@@ -951,10 +951,10 @@ export default function LuxuryVilla3D() {
     const camera = new THREE.PerspectiveCamera(34, 1.2, 0.1, 100);
     const lookTarget = new THREE.Vector3(0, 0.08, 0);
 
-    const hemiLight = new THREE.HemisphereLight(0xfff9ee, 0x3b352c, 1.12);
+    const hemiLight = new THREE.HemisphereLight(0xfff9ee, 0x5c5244, 1.22);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.05);
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.0);
     keyLight.position.set(6.5, 11.5, 10.0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(2048, 2048);
@@ -968,17 +968,26 @@ export default function LuxuryVilla3D() {
     keyLight.shadow.normalBias = 0.028;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xdfe8f6, 0.88);
+    const fillLight = new THREE.DirectionalLight(0xdfe8f6, 0.92);
     fillLight.position.set(-8.5, 4.5, 7.5);
     scene.add(fillLight);
 
-    const rimLeftLight = new THREE.DirectionalLight(0xf6dfb8, 0.55);
-    rimLeftLight.position.set(-7.5, 6.0, -5.5);
+    // Full 360-degree rear & underside studio illumination so back/top/low views read cleanly
+    const backFillLight = new THREE.DirectionalLight(0xfff0da, 1.15);
+    backFillLight.position.set(0.5, 7.5, -10.5);
+    scene.add(backFillLight);
+
+    const rimLeftLight = new THREE.DirectionalLight(0xf6dfb8, 0.72);
+    rimLeftLight.position.set(-9.0, 6.0, -5.5);
     scene.add(rimLeftLight);
 
-    const rimRightLight = new THREE.DirectionalLight(0xf4d8ad, 0.52);
-    rimRightLight.position.set(7.5, 5.5, -5.5);
+    const rimRightLight = new THREE.DirectionalLight(0xf4d8ad, 0.70);
+    rimRightLight.position.set(9.0, 5.5, -5.5);
     scene.add(rimRightLight);
+
+    const bottomBounceLight = new THREE.DirectionalLight(0xeadcc7, 0.58);
+    bottomBounceLight.position.set(0, -8.0, 5.0);
+    scene.add(bottomBounceLight);
 
     const porticoWarmLight = new THREE.PointLight(0xffd79e, 1.35, 6.5, 1.8);
     porticoWarmLight.position.set(-0.18, -0.35, 1.45);
@@ -996,8 +1005,9 @@ export default function LuxuryVilla3D() {
     // Elevated three-quarter architectural default camera framing
     const DEFAULT_AZIMUTH = THREE.MathUtils.degToRad(-18);
     const DEFAULT_ELEVATION = THREE.MathUtils.degToRad(21.5);
-    const MIN_ELEVATION = THREE.MathUtils.degToRad(8.0);
-    const MAX_ELEVATION = THREE.MathUtils.degToRad(36.0);
+    // Wide vertical range: -18 deg upward low-angle through +80 deg top-down roof plan view
+    const MIN_ELEVATION = THREE.MathUtils.degToRad(-18.0);
+    const MAX_ELEVATION = THREE.MathUtils.degToRad(80.0);
 
     // Intro cinematic sweep start pose (higher aerial 3/4 gliding into default view)
     const INTRO_DURATION = 1.85;
@@ -1014,7 +1024,12 @@ export default function LuxuryVilla3D() {
       targetAz: DEFAULT_AZIMUTH,
       targetEl: DEFAULT_ELEVATION,
       active: false,
+      dragging: false,
       hasInteracted: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      dragOriginAz: DEFAULT_AZIMUTH,
+      dragOriginEl: DEFAULT_ELEVATION,
     };
 
     let touchHoldTimer = 0;
@@ -1045,12 +1060,12 @@ export default function LuxuryVilla3D() {
       const fovRad = THREE.MathUtils.degToRad(camera.fov);
       const tanHalfFov = Math.tan(fovRad / 2);
 
-      // Reserve clean margin across full azimuth/elevation orbit range without clipping
-      const halfSpanW = 5.05;
-      const halfSpanH = 2.65;
+      // Reserve clean margin across full 360-deg azimuth and -18..+80 deg elevation without clipping
+      const halfSpanW = 5.10;
+      const halfSpanH = 2.75;
       const distForWidth = halfSpanW / (tanHalfFov * aspect);
       const distForHeight = halfSpanH / tanHalfFov;
-      baseCamDistance = Math.max(13.4, distForWidth, distForHeight);
+      baseCamDistance = Math.max(13.6, distForWidth, distForHeight);
 
       applyCameraOrbit();
     };
@@ -1065,9 +1080,10 @@ export default function LuxuryVilla3D() {
       window.addEventListener('resize', updateSize);
     }
 
-    // Map cursor position strictly inside the 3D container to bounded spherical orbit targets
-    const updateTargetFromPointer = (clientX, clientY) => {
-      if (prefersReducedMotion) return;
+    // Hover mode: sweeping cursor across container spans full 360 deg (-180..+180) horizontally
+    // and -14 deg (bottom) to +74 deg (top-down aerial) vertically.
+    const updateTargetFromHover = (clientX, clientY) => {
+      if (prefersReducedMotion || cameraState.dragging) return;
       const rect = container.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -1077,58 +1093,116 @@ export default function LuxuryVilla3D() {
       cameraState.hasInteracted = true;
       cameraState.active = true;
 
-      // Left cursor rotates camera left (-46 deg), right cursor rotates right (+38 deg)
-      cameraState.targetAz =
-        nx < 0
-          ? DEFAULT_AZIMUTH + nx * THREE.MathUtils.degToRad(28)
-          : DEFAULT_AZIMUTH + nx * THREE.MathUtils.degToRad(56);
+      // Full 360-degree horizontal orbit across container width
+      cameraState.targetAz = DEFAULT_AZIMUTH + nx * Math.PI;
 
-      // Up cursor elevates camera higher over roof (36 deg), down cursor lowers toward eye level (8 deg)
-      const elOffset = ny < 0 ? -ny * THREE.MathUtils.degToRad(14.5) : -ny * THREE.MathUtils.degToRad(13.5);
+      // Unmistakable up/down vertical orbit: cursor up -> +74 deg top view; cursor down -> -14 deg upward view
+      const elOffset = ny < 0 ? -ny * THREE.MathUtils.degToRad(52.5) : -ny * THREE.MathUtils.degToRad(35.5);
       cameraState.targetEl = THREE.MathUtils.clamp(DEFAULT_ELEVATION + elOffset, MIN_ELEVATION, MAX_ELEVATION);
     };
 
     const resetToDefaultPose = () => {
       cameraState.active = false;
+      cameraState.dragging = false;
+      container.style.cursor = 'grab';
+
+      // Wrap currentAz nearest to DEFAULT_AZIMUTH so resetting after full 360+ spins never unwinds awkwardly
+      const twoPi = Math.PI * 2;
+      const delta = ((((cameraState.currentAz - DEFAULT_AZIMUTH) % twoPi) + twoPi * 1.5) % twoPi) - Math.PI;
+      cameraState.currentAz = DEFAULT_AZIMUTH + delta;
       cameraState.targetAz = DEFAULT_AZIMUTH;
       cameraState.targetEl = DEFAULT_ELEVATION;
     };
 
     const handlePointerEnter = (e) => {
       window.clearTimeout(touchHoldTimer);
-      updateTargetFromPointer(e.clientX, e.clientY);
-    };
-
-    const handlePointerMove = (e) => {
-      window.clearTimeout(touchHoldTimer);
-      updateTargetFromPointer(e.clientX, e.clientY);
+      if (e.pointerType === 'mouse' && !cameraState.dragging) {
+        updateTargetFromHover(e.clientX, e.clientY);
+      }
     };
 
     const handlePointerDown = (e) => {
+      if (prefersReducedMotion) return;
       window.clearTimeout(touchHoldTimer);
-      if (e.pointerType !== 'mouse') {
-        updateTargetFromPointer(e.clientX, e.clientY);
+      cameraState.hasInteracted = true;
+      cameraState.active = true;
+      cameraState.dragging = true;
+      cameraState.dragStartX = e.clientX;
+      cameraState.dragStartY = e.clientY;
+      cameraState.dragOriginAz = cameraState.targetAz;
+      cameraState.dragOriginEl = cameraState.targetEl;
+      container.style.cursor = 'grabbing';
+      try {
+        container.setPointerCapture(e.pointerId);
+      } catch {}
+    };
+
+    const handlePointerMove = (e) => {
+      if (prefersReducedMotion) return;
+      window.clearTimeout(touchHoldTimer);
+
+      if (cameraState.dragging) {
+        const rect = container.getBoundingClientRect();
+        const w = Math.max(rect.width, 1);
+        const h = Math.max(rect.height, 1);
+        const dx = e.clientX - cameraState.dragStartX;
+        const dy = e.clientY - cameraState.dragStartY;
+
+        // Unbounded full 360+ degree horizontal drag & wide up/down elevation drag
+        cameraState.targetAz = cameraState.dragOriginAz + (dx / w) * (Math.PI * 2.2);
+        cameraState.targetEl = THREE.MathUtils.clamp(
+          cameraState.dragOriginEl - (dy / h) * THREE.MathUtils.degToRad(115),
+          MIN_ELEVATION,
+          MAX_ELEVATION
+        );
+        return;
+      }
+
+      if (e.pointerType === 'mouse') {
+        updateTargetFromHover(e.clientX, e.clientY);
       }
     };
 
     const handlePointerUp = (e) => {
+      if (!cameraState.dragging) return;
+      cameraState.dragging = false;
+      container.style.cursor = 'grab';
+      try {
+        if (container.hasPointerCapture(e.pointerId)) {
+          container.releasePointerCapture(e.pointerId);
+        }
+      } catch {}
+
       if (e.pointerType !== 'mouse') {
         window.clearTimeout(touchHoldTimer);
-        touchHoldTimer = window.setTimeout(resetToDefaultPose, 900);
+        touchHoldTimer = window.setTimeout(resetToDefaultPose, 1200);
       }
     };
 
     const handlePointerLeave = () => {
+      if (cameraState.dragging) return;
+      window.clearTimeout(touchHoldTimer);
+      resetToDefaultPose();
+    };
+
+    const handlePointerCancel = (e) => {
+      cameraState.dragging = false;
+      container.style.cursor = 'grab';
+      try {
+        if (container.hasPointerCapture(e.pointerId)) {
+          container.releasePointerCapture(e.pointerId);
+        }
+      } catch {}
       window.clearTimeout(touchHoldTimer);
       resetToDefaultPose();
     };
 
     // Attach pointer tracking ONLY to the 3D design container (never window, body, or Hero)
     container.addEventListener('pointerenter', handlePointerEnter, { passive: true });
-    container.addEventListener('pointermove', handlePointerMove, { passive: true });
     container.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    container.addEventListener('pointermove', handlePointerMove, { passive: true });
     container.addEventListener('pointerup', handlePointerUp, { passive: true });
-    container.addEventListener('pointercancel', handlePointerLeave, { passive: true });
+    container.addEventListener('pointercancel', handlePointerCancel, { passive: true });
     container.addEventListener('pointerleave', handlePointerLeave, { passive: true });
 
     let isInViewport = true;
@@ -1164,7 +1238,7 @@ export default function LuxuryVilla3D() {
         cameraState.currentEl = THREE.MathUtils.lerp(INTRO_START_ELEVATION, DEFAULT_ELEVATION, ease);
         cameraState.currentDistMult = THREE.MathUtils.lerp(INTRO_START_DIST_MULT, 1.0, ease);
       } else {
-        const dampingRate = cameraState.active ? 6.5 : 3.6;
+        const dampingRate = cameraState.active ? 10.5 : 3.8;
         const damping = 1 - Math.exp(-dampingRate * dt);
         cameraState.currentAz += (cameraState.targetAz - cameraState.currentAz) * damping;
         cameraState.currentEl += (cameraState.targetEl - cameraState.currentEl) * damping;
@@ -1211,10 +1285,10 @@ export default function LuxuryVilla3D() {
       window.cancelAnimationFrame(animFrameId);
       window.clearTimeout(touchHoldTimer);
       container.removeEventListener('pointerenter', handlePointerEnter);
-      container.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('pointerdown', handlePointerDown);
+      container.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('pointerup', handlePointerUp);
-      container.removeEventListener('pointercancel', handlePointerLeave);
+      container.removeEventListener('pointercancel', handlePointerCancel);
       container.removeEventListener('pointerleave', handlePointerLeave);
       if (resizeObserver) resizeObserver.disconnect();
       else window.removeEventListener('resize', updateSize);
