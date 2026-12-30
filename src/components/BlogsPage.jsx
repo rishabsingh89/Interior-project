@@ -35,6 +35,7 @@ export default function BlogsPage({
 }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeArticle, setActiveArticle] = useState(null);
+  const [activeReaderImgIdx, setActiveReaderImgIdx] = useState(0);
   const [copiedSlug, setCopiedSlug] = useState('');
 
   const availableCategories = useMemo(() => {
@@ -46,16 +47,21 @@ export default function BlogsPage({
 
   const resolvedPosts = useMemo(() => {
     const base = Array.isArray(posts) && posts.length > 0 ? posts : BLOG_POSTS;
-    return base.map(resolveRenderableArticle);
+    return base
+      .filter((p) => p && p.status !== 'draft')
+      .map(resolveRenderableArticle);
   }, [posts]);
 
   useEffect(() => {
     if (!activeBlogSlug) {
       setActiveArticle(null);
+      setActiveReaderImgIdx(0);
       return;
     }
-    const matched = resolvedPosts.find((p) => p.id === activeBlogSlug) || null;
+    const matched =
+      resolvedPosts.find((p) => p.slug === activeBlogSlug || p.id === activeBlogSlug) || null;
     setActiveArticle(matched);
+    setActiveReaderImgIdx(0);
   }, [activeBlogSlug, resolvedPosts]);
 
   useEffect(() => {
@@ -66,12 +72,14 @@ export default function BlogsPage({
 
   const openArticle = (post) => {
     setActiveArticle(post);
+    setActiveReaderImgIdx(0);
     setCopiedSlug('');
-    onSelectBlogSlug?.(post?.id || '');
+    onSelectBlogSlug?.(post?.slug || post?.id || '');
   };
 
   const closeArticle = () => {
     setActiveArticle(null);
+    setActiveReaderImgIdx(0);
     setCopiedSlug('');
     onSelectBlogSlug?.('');
   };
@@ -178,7 +186,7 @@ export default function BlogsPage({
                       <span>{post.authorRole}</span>
                     </div>
                     <a
-                      href={`/blogs/${encodeURIComponent(post.id)}`}
+                      href={`/blogs/${encodeURIComponent(post.slug || post.id)}`}
                       className="blog-read-btn"
                       onClick={(e) => {
                         e.preventDefault();
@@ -234,10 +242,10 @@ export default function BlogsPage({
               <button
                 type="button"
                 className="blog-copy-link-btn"
-                onClick={() => void copyArticleUrl(activeArticle.id)}
+                onClick={() => void copyArticleUrl(activeArticle.slug || activeArticle.id)}
               >
-                <i className={`fa ${copiedSlug === activeArticle.id ? 'fa-check' : 'fa-link'}`} />{' '}
-                {copiedSlug === activeArticle.id ? 'Link Copied' : 'Copy Link'}
+                <i className={`fa ${copiedSlug === (activeArticle.slug || activeArticle.id) ? 'fa-check' : 'fa-link'}`} />{' '}
+                {copiedSlug === (activeArticle.slug || activeArticle.id) ? 'Link Copied' : 'Copy Link'}
               </button>
             </div>
             <h3 id="blogModalTitle" className="modal-title">
@@ -247,11 +255,64 @@ export default function BlogsPage({
               By <strong>{activeArticle.author}</strong> ({activeArticle.authorRole}) · {activeArticle.date}
             </p>
 
-            <img
-              className="modal-img blog-reader-cover"
-              src={activeArticle.coverImage}
-              alt={activeArticle.title}
-            />
+            {(() => {
+              const galleryImgs =
+                Array.isArray(activeArticle.images) && activeArticle.images.length > 0
+                  ? activeArticle.images
+                  : [{ id: 'cover', image: activeArticle.coverImage, alt: activeArticle.imageAlt || activeArticle.title }];
+              const currentImg = galleryImgs[activeReaderImgIdx % galleryImgs.length] || galleryImgs[0];
+              return (
+                <>
+                  <img
+                    className="modal-img blog-reader-cover"
+                    src={currentImg.image}
+                    alt={currentImg.alt || activeArticle.imageAlt || activeArticle.title}
+                  />
+                  {currentImg.caption && (
+                    <p style={{ fontSize: '0.84rem', color: '#6b655c', marginTop: '-0.55rem', marginBottom: '0.9rem' }}>
+                      {currentImg.caption}
+                    </p>
+                  )}
+                  {galleryImgs.length > 1 && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '0.6rem',
+                        overflowX: 'auto',
+                        paddingBottom: '0.45rem',
+                        marginBottom: '1rem',
+                      }}
+                    >
+                      {galleryImgs.map((gImg, gIdx) => (
+                        <button
+                          key={gImg.id || gIdx}
+                          type="button"
+                          onClick={() => setActiveReaderImgIdx(gIdx)}
+                          style={{
+                            border: gIdx === activeReaderImgIdx ? '2px solid #c8a96e' : '1px solid rgba(0,0,0,0.12)',
+                            borderRadius: '8px',
+                            padding: 0,
+                            overflow: 'hidden',
+                            width: '84px',
+                            height: '58px',
+                            flexShrink: 0,
+                            cursor: 'pointer',
+                            background: '#111',
+                          }}
+                          aria-label={`View blog image ${gIdx + 1}`}
+                        >
+                          <img
+                            src={gImg.image}
+                            alt={gImg.alt || gImg.title || `Blog gallery ${gIdx + 1}`}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             <p className="blog-reader-lead">{activeArticle.lead || activeArticle.excerpt}</p>
 

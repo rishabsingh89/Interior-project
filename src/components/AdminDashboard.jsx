@@ -32,6 +32,7 @@ export default function AdminDashboard({
   onUpdateProjects,
   onUpdateShowcaseProjects,
   onRefreshShowcaseProjects,
+  onRefreshBlogs,
   onUpdateServiceImages,
   onUpdateBlogs,
   onBackHome,
@@ -40,6 +41,7 @@ export default function AdminDashboard({
   onViewProjectDetail,
   onViewServicesSection,
   onViewBlogsPage,
+  onViewBlogArticle,
 }) {
   const [isVerified, setIsVerified] = useState(() => isAdminSessionActive());
   const [activeTab, setActiveTab] = useState(() => {
@@ -172,6 +174,7 @@ export default function AdminDashboard({
       setIsVerified(true);
       setAuthError('');
       void onRefreshShowcaseProjects?.({ includeDrafts: true, password });
+      void onRefreshBlogs?.({ includeDrafts: true, password, force: true });
     } else {
       setAuthError('Invalid admin email or password. Please verify your credentials.');
     }
@@ -490,7 +493,7 @@ export default function AdminDashboard({
             </h1>
             <p className="calc-hero-sub">
               {activeTab === 'blogs'
-                ? 'Click any blog image below to open it, upload a new photo directly from your files, or edit its description — every image upload syncs live automatically.'
+                ? 'Publish unlimited studio blog articles with cover & gallery photos, editable descriptions, Draft & Live controls — publishing syncs to Vercel, commits directly to GitHub, and updates live at /blogs/<slug>.'
                 : activeTab === 'seo'
                   ? 'Ping IndexNow, copy verified NAP & Sitemap/RSS links, and execute GMB, SMO, SBM, Directory, Image, Classified & Web 2.0 backlinks.'
                   : 'Build organized projects (Project 01, Project 02, Project 05...) — every new project you publish automatically appears FIRST (#1) on screen, shifting earlier projects behind it, with full Project Details and manual arrow & thumbnail controls.'}
@@ -619,9 +622,11 @@ export default function AdminDashboard({
           ) : activeTab === 'blogs' ? (
             <BlogsAdminManager
               blogState={blogState}
+              existingLibrary={projects}
               passwordFallback={password}
               onSaveBlogs={onUpdateBlogs}
               onViewBlogsPage={onViewBlogsPage}
+              onViewBlogArticle={onViewBlogArticle}
               onAuthError={() => {
                 clearStoredAdminSession();
                 setIsVerified(false);

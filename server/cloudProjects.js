@@ -602,20 +602,102 @@ export function normalizeBlogsPayload(input) {
       ? raw.highlights.map((item) => String(item || '').trim()).filter(Boolean)
       : [];
 
+    const rawImages = Array.isArray(raw.images) ? raw.images : [];
+    const seenImgUrls = new Set();
+    let images = [];
+    for (let j = 0; j < rawImages.length; j += 1) {
+      const entry = rawImages[j];
+      const imgUrl = typeof entry === 'string' ? entry.trim() : String(entry?.image || '').trim();
+      if (!imgUrl || seenImgUrls.has(imgUrl)) continue;
+      seenImgUrls.add(imgUrl);
+      const label = String(entry?.label || entry?.title || '').trim();
+      const title = String(entry?.title || entry?.label || '').trim();
+      const caption = String(entry?.caption || '').trim();
+      const alt = String(entry?.alt || '').trim();
+      images.push({
+        id: sanitizeId(entry?.id || `${id}-img-${j + 1}`),
+        image: imgUrl,
+        ...(label ? { label } : {}),
+        ...(title ? { title } : {}),
+        ...(caption ? { caption } : {}),
+        ...(alt ? { alt } : {}),
+      });
+    }
+
+    const explicitCover = String(raw.coverImage || '').trim();
+    if (explicitCover && images.length === 0) {
+      images = [
+        {
+          id: sanitizeId(raw.coverImageId || `${id}-cover`),
+          image: explicitCover,
+          label: 'Cover Image',
+          title: 'Cover Image',
+          alt: String(raw.imageAlt || title).trim(),
+        },
+      ];
+    } else if (images.length === 0) {
+      images = [
+        {
+          id: `${id}-cover`,
+          image: '/hero/hero-1-wide.webp',
+          label: 'Cover Image',
+          title: 'Cover Image',
+          alt: title,
+        },
+      ];
+    } else if (raw.coverImageId || explicitCover) {
+      const coverIdx = images.findIndex(
+        (img) =>
+          (raw.coverImageId && img.id === raw.coverImageId) ||
+          (explicitCover && img.image === explicitCover)
+      );
+      if (coverIdx > 0) {
+        const copy = [...images];
+        const [picked] = copy.splice(coverIdx, 1);
+        copy.unshift(picked);
+        images = copy;
+      }
+    }
+
+    const coverEntry = images[0];
+    const slug =
+      slugifyProjectText(raw.slug) ||
+      slugifyProjectText(id) ||
+      slugifyProjectText(title) ||
+      id;
+    const status = String(raw.status || '').toLowerCase() === 'draft' ? 'draft' : 'published';
+    const nowIso = new Date().toISOString();
+    const createdAt = String(raw.createdAt || nowIso);
+    const updatedAt = String(raw.updatedAt || nowIso);
+    const publishedAt =
+      status === 'published'
+        ? String(raw.publishedAt || raw.createdAt || nowIso)
+        : String(raw.publishedAt || '');
+
     posts.push({
       id,
+      slug,
+      status,
       category,
       title,
       excerpt: String(raw.excerpt || '').trim(),
       description: String(raw.description || '').trim(),
       tip: String(raw.tip || '').trim(),
-      coverImage: String(raw.coverImage || '/hero/hero-1-wide.webp').trim(),
+      coverImage: coverEntry.image,
+      coverImageId: coverEntry.id,
+      seoTitle: String(raw.seoTitle || '').trim(),
+      metaDescription: String(raw.metaDescription || '').trim(),
+      imageAlt: String(raw.imageAlt || coverEntry.alt || title).trim(),
       author: String(raw.author || 'EFive Studio Desk').trim(),
       authorRole: String(raw.authorRole || 'Architecture & Interiors').trim(),
       date: String(raw.date || '').trim(),
       readTime: String(raw.readTime || '3 min read').trim(),
+      createdAt,
+      updatedAt,
+      ...(publishedAt ? { publishedAt } : {}),
       highlights,
       sections,
+      images,
     });
   }
 
@@ -947,6 +1029,215 @@ async function fetchBinaryFromUrl(url) {
   }
 }
 
+export async function syncBlogsCollection({
+  rawPayload = {},
+  writeCloudFn,
+  localDiskSyncFn,
+  blobTokenOverride,
+  githubOptions = {},
+} = {}) {
+  const blobToken = getBlobToken(blobTokenOverride);
+  const gh = getGitHubConfig(githubOptions);
+  const normalizedInput = normalizeBlogsPayload(rawPayload);
+
+  const previewMap = {};
+  const stagedBinaryMap = new Map();
+  const remoteFetchCandidates = new Map();
+
+  const resolveBlogImage = async (rawImage, entryId, fallbackTitle) => {
+    const str = String(rawImage || '').trim();
+    if (!str) return null;
+
+    if (str.startsWith('data:')) {
+      const parsed = parseDataUrl(str);
+      const { pathname, contentType } = buildBlobPathname(entryId, parsed.contentType, fallbackTitle);
+      const publicUrl = `/${pathname}`;
+      const repoPath = `public/${pathname}`;
+      stagedBinaryMap.set(repoPath, { buffer: parsed.buffer, publicUrl });
+
+      if (blobToken) {
+        const uploaded = await uploadImageBufferToCloud({
+          id: entryId,
+          buffer: parsed.buffer,
+          contentType,
+          fileName: fallbackTitle,
+          tokenOverride: blobToken,
+        });
+        return { runtimeUrl: uploaded.url, diskUrl: publicUrl };
+      }
+
+      previewMap[entryId] = str;
+      return { runtimeUrl: publicUrl, diskUrl: publicUrl };
+    }
+
+    const extractedRel = extractProjectPublicPathname(str);
+    if (extractedRel && /^https?:\/\//i.test(str)) {
+      const publicUrl = `/${extractedRel}`;
+      const repoPath = `public/${extractedRel}`;
+      remoteFetchCandidates.set(repoPath, { fetchUrl: str, publicUrl });
+      return { runtimeUrl: str, diskUrl: publicUrl };
+    }
+
+    return { runtimeUrl: str, diskUrl: str };
+  };
+
+  const runtimePosts = [];
+  const diskPosts = [];
+
+  for (const post of normalizedInput.posts) {
+    const runtimeImages = [];
+    const diskImages = [];
+    for (let idx = 0; idx < post.images.length; idx += 1) {
+      const imgEntry = post.images[idx];
+      const entryId = sanitizeId(imgEntry?.id || `${post.id}-img-${idx + 1}`);
+      const resolved = await resolveBlogImage(imgEntry?.image, entryId, imgEntry?.title || post.title);
+      if (!resolved) continue;
+      const meta = {
+        id: entryId,
+        label: String(imgEntry?.label || imgEntry?.title || '').trim(),
+        title: String(imgEntry?.title || imgEntry?.label || '').trim(),
+        caption: String(imgEntry?.caption || '').trim(),
+        alt: String(imgEntry?.alt || post.title).trim(),
+      };
+      runtimeImages.push({ ...meta, image: resolved.runtimeUrl });
+      diskImages.push({ ...meta, image: resolved.diskUrl });
+    }
+
+    const resolvedCoverRuntime = runtimeImages[0]?.image || post.coverImage;
+    const resolvedCoverDisk = diskImages[0]?.image || post.coverImage;
+    runtimePosts.push({
+      ...post,
+      coverImage: resolvedCoverRuntime,
+      coverImageId: runtimeImages[0]?.id || post.coverImageId,
+      images: runtimeImages,
+    });
+    diskPosts.push({
+      ...post,
+      coverImage: resolvedCoverDisk,
+      coverImageId: diskImages[0]?.id || post.coverImageId,
+      images: diskImages,
+    });
+  }
+
+  const runtimePayload = normalizeBlogsPayload({
+    categories: normalizedInput.categories,
+    posts: runtimePosts,
+  });
+  const diskPayload = normalizeBlogsPayload({
+    categories: normalizedInput.categories,
+    posts: diskPosts,
+  });
+
+  let savedCloud = runtimePayload;
+  if (blobToken && typeof writeCloudFn === 'function') {
+    const saved = await writeCloudFn(runtimePayload, blobToken);
+    savedCloud = { categories: saved.categories, posts: saved.posts };
+  }
+
+  if (typeof localDiskSyncFn === 'function') {
+    await localDiskSyncFn({
+      diskPayload,
+      stagedFiles: Array.from(stagedBinaryMap.entries()).map(([repoPath, val]) => ({
+        repoPath,
+        buffer: val.buffer,
+      })),
+    });
+  }
+
+  let githubResult = { attempted: false, synced: false, repo: gh.repo, branch: gh.branch };
+  let deployHooksResult = { configured: getDeployHookUrls(githubOptions).length > 0, triggeredCount: 0 };
+
+  if (gh.configured) {
+    const existingTreePaths = await fetchExistingPublicProjectPaths(gh);
+    const filesToCommit = [];
+
+    for (const [repoPath, entry] of stagedBinaryMap.entries()) {
+      filesToCommit.push({ path: repoPath, buffer: entry.buffer });
+    }
+
+    const missingRemoteEntries = Array.from(remoteFetchCandidates.entries()).filter(
+      ([repoPath]) => !stagedBinaryMap.has(repoPath) && !existingTreePaths.has(repoPath)
+    );
+
+    if (missingRemoteEntries.length > 0) {
+      await mapWithConcurrency(
+        missingRemoteEntries,
+        async ([repoPath, candidate]) => {
+          const buf = await fetchBinaryFromUrl(candidate.fetchUrl);
+          if (buf && buf.length > 0) {
+            filesToCommit.push({ path: repoPath, buffer: buf });
+            existingTreePaths.add(repoPath);
+          }
+        },
+        3
+      );
+    }
+
+    const safeDiskPosts = diskPayload.posts.map((post, pIdx) => {
+      const safeImgs = post.images.map((img, iIdx) => {
+        const rel = extractProjectPublicPathname(img.image);
+        if (rel && !stagedBinaryMap.has(`public/${rel}`) && !existingTreePaths.has(`public/${rel}`)) {
+          return { ...img, image: runtimePayload.posts[pIdx]?.images?.[iIdx]?.image || img.image };
+        }
+        return img;
+      });
+      return {
+        ...post,
+        coverImage: safeImgs[0]?.image || post.coverImage,
+        images: safeImgs,
+      };
+    });
+
+    const safeDiskPayload = {
+      categories: diskPayload.categories,
+      posts: safeDiskPosts,
+    };
+
+    filesToCommit.push({
+      path: 'public/blogs.json',
+      contentUtf8: `${JSON.stringify(safeDiskPayload, null, 2)}\n`,
+    });
+
+    githubResult = await commitFilesToGitHub({
+      ...githubOptions,
+      message: 'Update studio blogs via Admin Dashboard',
+      files: filesToCommit,
+    });
+
+    if (githubResult.synced) {
+      deployHooksResult = await triggerVercelDeployHooks(githubOptions);
+    }
+  }
+
+  const finalPosts = blobToken ? savedCloud.posts : diskPayload.posts;
+  const pingUrls = [
+    `${SITE_BASE_URL}/`,
+    `${SITE_BASE_URL}/blogs`,
+    ...finalPosts
+      .filter((p) => p?.status !== 'draft' && (p?.slug || p?.id))
+      .map((p) => `${SITE_BASE_URL}/blogs/${encodeURIComponent(p.slug || p.id)}`),
+  ];
+  void pingIndexNow(pingUrls);
+
+  return {
+    categories: blobToken ? savedCloud.categories : diskPayload.categories,
+    posts: finalPosts,
+    previewMap,
+    initialized: true,
+    cloudConfigured: Boolean(blobToken),
+    githubConfigured: gh.configured,
+    githubSynced: Boolean(githubResult.synced),
+    githubRepo: gh.repo,
+    githubBranch: gh.branch,
+    githubCommitSha: githubResult.commitSha || '',
+    githubCommitUrl: githubResult.commitUrl || '',
+    githubError: githubResult.error || '',
+    deployHookConfigured: deployHooksResult.configured,
+    vercelDeployTriggered: Boolean(githubResult.synced) || deployHooksResult.triggeredCount > 0,
+    savedLocalOnly: !blobToken && !githubResult.synced && !localDiskSyncFn,
+  };
+}
+
 export async function syncBlogsToGitHub(normalizedPayload, options = {}) {
   const result = await commitFilesToGitHub({
     ...options,
@@ -974,17 +1265,24 @@ export async function handleBlogsRequest({ req, res, expectedPassword }) {
 
     if (req.method === 'GET' || req.method === 'HEAD') {
       const isAdmin = isAdminAuthorized(req, expectedPassword);
-      const result = await readCloudBlogs(undefined, { bypassCache: isAdmin });
-      const cacheHeader = isAdmin ? NO_STORE_CACHE_HEADER : PUBLIC_EDGE_CACHE_HEADER;
+      const includeDrafts = isTruthyQueryParam(req.url, 'includeDrafts') && isAdmin;
+      const result = await readCloudBlogs(undefined, { bypassCache: includeDrafts || isAdmin });
+      const cacheHeader = includeDrafts || isAdmin ? NO_STORE_CACHE_HEADER : PUBLIC_EDGE_CACHE_HEADER;
       if (req.method === 'HEAD') {
         res.statusCode = 200;
         res.setHeader('Cache-Control', cacheHeader);
         res.end();
         return;
       }
+      const allPosts = Array.isArray(result.posts) ? result.posts : [];
+      const filteredPosts = includeDrafts
+        ? allPosts
+        : allPosts.filter((p) => p?.status !== 'draft');
       sendJson(res, 200, {
         ...result,
+        posts: filteredPosts,
         githubConfigured: getGitHubConfig().configured,
+        deployHookConfigured: getDeployHookUrls().length > 0,
       }, cacheHeader);
       return;
     }
@@ -999,27 +1297,21 @@ export async function handleBlogsRequest({ req, res, expectedPassword }) {
         sendJson(res, 400, { error: 'Invalid blogs payload' });
         return;
       }
-      const saved = await writeCloudBlogs(body);
-      const githubResult = await syncBlogsToGitHub({
-        categories: saved.categories,
-        posts: saved.posts,
+      if (!getBlobToken() && !getGitHubConfig().configured) {
+        sendJson(res, 503, {
+          error:
+            'Persistent backend storage is not configured on this server. Add BLOB_READ_WRITE_TOKEN (and optionally GITHUB_TOKEN) in Vercel Environment Variables and redeploy.',
+          code: 'PERSISTENT_STORAGE_NOT_CONFIGURED',
+          cloudConfigured: false,
+          githubConfigured: false,
+        });
+        return;
+      }
+      const result = await syncBlogsCollection({
+        rawPayload: body,
+        writeCloudFn: writeCloudBlogs,
       });
-      const blogUrls = [
-        `${SITE_BASE_URL}/`,
-        `${SITE_BASE_URL}/blogs`,
-        ...saved.posts.map((p) => `${SITE_BASE_URL}/blogs/${encodeURIComponent(p.id)}`),
-      ];
-      void pingIndexNow(blogUrls);
-      sendJson(res, 200, {
-        categories: saved.categories,
-        posts: saved.posts,
-        initialized: true,
-        cloudConfigured: true,
-        githubConfigured: getGitHubConfig().configured,
-        githubSynced: Boolean(githubResult?.synced),
-        githubCommitSha: githubResult?.commitSha || '',
-        githubCommitUrl: githubResult?.commitUrl || '',
-      });
+      sendJson(res, 200, result);
       return;
     }
 
@@ -1536,7 +1828,7 @@ export async function resolveBlogPostsForFeed(tokenOverride) {
   try {
     const cloud = await readCloudBlogs(tokenOverride);
     if (cloud.initialized && Array.isArray(cloud.posts) && cloud.posts.length > 0) {
-      return cloud.posts;
+      return cloud.posts.filter((p) => p?.status !== 'draft');
     }
   } catch {
     // Fall back to bundled public/blogs.json
@@ -1547,7 +1839,7 @@ export async function resolveBlogPostsForFeed(tokenOverride) {
     const raw = await fs.readFile(diskPath, 'utf8');
     const parsed = normalizeBlogsPayload(JSON.parse(raw));
     if (Array.isArray(parsed.posts) && parsed.posts.length > 0) {
-      return parsed.posts;
+      return parsed.posts.filter((p) => p?.status !== 'draft');
     }
   } catch {
     // Ignore disk read error
@@ -1599,13 +1891,13 @@ export function buildSitemapXml(posts = [], showcaseProjects = []) {
     }));
 
   const blogUrls = (Array.isArray(posts) ? posts : [])
-    .filter((p) => p?.id)
+    .filter((p) => p?.status !== 'draft' && (p?.slug || p?.id))
     .map((post) => ({
-      loc: `${SITE_BASE_URL}/blogs/${encodeURIComponent(post.id)}`,
+      loc: `${SITE_BASE_URL}/blogs/${encodeURIComponent(post.slug || post.id)}`,
       changefreq: 'monthly',
       priority: '0.80',
       image: toAbsoluteUrl(post.coverImage),
-      title: post.title || 'Efive Studio Journal',
+      title: post.seoTitle || post.title || 'Efive Studio Journal',
     }));
 
   const entries = [...coreUrls, ...projectUrls, ...blogUrls]
@@ -1633,9 +1925,9 @@ ${entries}
 export function buildRssXml(posts = []) {
   const buildDate = new Date().toUTCString();
   const items = (Array.isArray(posts) ? posts : [])
-    .filter((p) => p?.id && p?.title)
+    .filter((p) => p?.status !== 'draft' && (p?.slug || p?.id) && p?.title)
     .map((post) => {
-      const link = `${SITE_BASE_URL}/blogs/${encodeURIComponent(post.id)}`;
+      const link = `${SITE_BASE_URL}/blogs/${encodeURIComponent(post.slug || post.id)}`;
       const cover = toAbsoluteUrl(post.coverImage);
       return `    <item>
       <title>${escapeXml(post.title)}</title>
@@ -1772,7 +2064,7 @@ export async function handleIndexNowRequest({ req, res, expectedPassword, tokenO
       `${SITE_BASE_URL}/construction-calculator`,
       `${SITE_BASE_URL}/vastu-calculator`,
       ...showcaseProjects.filter((p) => p?.slug).map((p) => `${SITE_BASE_URL}/projects/${encodeURIComponent(p.slug)}`),
-      ...posts.map((p) => `${SITE_BASE_URL}/blogs/${encodeURIComponent(p.id)}`),
+      ...posts.filter((p) => p?.status !== 'draft').map((p) => `${SITE_BASE_URL}/blogs/${encodeURIComponent(p.slug || p.id)}`),
     ];
     const requestedUrls = Array.isArray(body?.urls) && body.urls.length > 0 ? body.urls : defaultUrls;
     const result = await pingIndexNow(requestedUrls);

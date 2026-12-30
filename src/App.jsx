@@ -172,9 +172,22 @@ export default function App() {
     [activePage]
   );
 
+  const handleRefreshBlogs = useCallback(
+    async ({ includeDrafts = activePage === 'admin' && checkAdminSessionFast(), password = '', force = false } = {}) => {
+      const { loadBlogsState } = await import('./data/blogsStore');
+      const loaded = await loadBlogsState({ includeDrafts, password, force });
+      if (loaded?.posts) {
+        setBlogState(loaded);
+      }
+      return loaded;
+    },
+    [activePage]
+  );
+
   // Instant BroadcastChannel sync across tabs + cooldown-gated visibility refresh (avoids redundant polling traffic)
   useEffect(() => {
     let lastRevalidateAt = Date.now();
+    let unsubscribeBlogs = () => {};
     const revalidate = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const now = Date.now();
@@ -186,15 +199,28 @@ export default function App() {
       lastRevalidateAt = Date.now();
       void refreshShowcaseProjects({ force: true });
     });
+    const onBlogsUpdated = (e) => {
+      if (e?.detail?.posts) setBlogState(e.detail);
+    };
+    window.addEventListener('efive-blogs-updated', onBlogsUpdated);
+    if (activePage === 'blogs' || activePage === 'admin') {
+      import('./data/blogsStore').then(({ subscribeBlogsUpdates }) => {
+        unsubscribeBlogs = subscribeBlogsUpdates(() => {
+          void handleRefreshBlogs({ force: true });
+        });
+      });
+    }
     window.addEventListener('focus', revalidate);
     document.addEventListener('visibilitychange', revalidate);
 
     return () => {
       unsubscribeBroadcast();
+      unsubscribeBlogs();
+      window.removeEventListener('efive-blogs-updated', onBlogsUpdated);
       window.removeEventListener('focus', revalidate);
       document.removeEventListener('visibilitychange', revalidate);
     };
-  }, [refreshShowcaseProjects]);
+  }, [activePage, refreshShowcaseProjects, handleRefreshBlogs]);
 
   useEffect(() => {
     let mounted = true;
@@ -204,14 +230,20 @@ export default function App() {
     if (activePage === 'blogs' || activePage === 'admin') {
       import('./data/blogsStore').then(({ readBlogsCacheSync, loadBlogsState }) => {
         if (!mounted) return;
-        const cached = readBlogsCacheSync();
-        if (cached?.posts) setBlogState(cached);
-        loadBlogsState((fastBlogs) => {
-          if (mounted && fastBlogs?.posts) {
-            setBlogState((prev) =>
-              JSON.stringify(prev) === JSON.stringify(fastBlogs) ? prev : fastBlogs
-            );
-          }
+        if (!includeDrafts) {
+          const cached = readBlogsCacheSync();
+          if (cached?.posts) setBlogState(cached);
+        }
+        loadBlogsState({
+          includeDrafts,
+          force: includeDrafts,
+          onFastReady: (fastBlogs) => {
+            if (mounted && fastBlogs?.posts) {
+              setBlogState((prev) =>
+                JSON.stringify(prev) === JSON.stringify(fastBlogs) ? prev : fastBlogs
+              );
+            }
+          },
         }).then((storedBlogs) => {
           if (mounted && storedBlogs?.posts) {
             setBlogState((prev) =>
@@ -277,15 +309,9 @@ export default function App() {
     return saved;
   }, []);
 
-  const handleUpdateBlogs = useCallback(async (nextPayload, passwordOverride) => {
+  const handleUpdateBlogs = useCallback(async (nextPayload, passwordOverride, extraOptions = {}) => {
     const { DEFAULT_BLOG_CATEGORIES, saveCloudBlogs } = await import('./data/blogsStore');
-    if (nextPayload?.posts) {
-      setBlogState({
-        categories: nextPayload.categories || DEFAULT_BLOG_CATEGORIES,
-        posts: nextPayload.posts,
-      });
-    }
-    const saved = await saveCloudBlogs(nextPayload, passwordOverride);
+    const saved = await saveCloudBlogs({ ...nextPayload, ...extraOptions }, passwordOverride);
     if (saved?.posts) {
       setBlogState({
         categories: saved.categories || DEFAULT_BLOG_CATEGORIES,
@@ -298,7 +324,9 @@ export default function App() {
   useEffect(() => {
     const activeBlogPost =
       activePage === 'blogs' && activeBlogSlug
-        ? (blogState.posts || []).find((p) => p.id === activeBlogSlug) || null
+        ? (blogState.posts || []).find(
+            (p) => p?.status !== 'draft' && (p.slug === activeBlogSlug || p.id === activeBlogSlug)
+          ) || null
         : null;
     const activeShowcaseProject =
       activePage === 'project-detail' && activeProjectSlug
@@ -306,7 +334,7 @@ export default function App() {
         : null;
     const activeSlug =
       activePage === 'blogs'
-        ? activeBlogPost?.id || ''
+        ? activeBlogPost?.slug || activeBlogPost?.id || ''
         : activePage === 'project-detail'
           ? activeShowcaseProject?.slug || activeProjectSlug
           : '';
@@ -477,6 +505,7 @@ export default function App() {
               onUpdateProjects={handleUpdateLatestProjects}
               onUpdateShowcaseProjects={handleUpdateShowcaseProjects}
               onRefreshShowcaseProjects={refreshShowcaseProjects}
+              onRefreshBlogs={handleRefreshBlogs}
               onUpdateServiceImages={handleUpdateServiceImages}
               onUpdateBlogs={handleUpdateBlogs}
               onBackHome={() => openPage('home')}
@@ -485,6 +514,7 @@ export default function App() {
               onViewProjectDetail={(proj) => openPage('project-detail', proj?.slug || proj?.id)}
               onViewServicesSection={() => navigateHomeSection('services')}
               onViewBlogsPage={() => openPage('blogs')}
+              onViewBlogArticle={(post) => openPage('blogs', post?.slug || post?.id)}
             />
           )}
 

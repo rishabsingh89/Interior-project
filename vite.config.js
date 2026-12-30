@@ -24,6 +24,7 @@ import {
   readRequestBuffer,
   readRequestJson,
   sendJson,
+  syncBlogsCollection,
   syncBlogsToGitHub,
   syncProjectCollection,
   uploadImageBufferToCloud,
@@ -322,12 +323,31 @@ function createLocalProjectSyncPlugin(env) {
           }
 
           if (pathname === '/api/blogs') {
+            const ghOpts = {
+              githubToken,
+              githubRepo: env.GITHUB_REPO || process.env.GITHUB_REPO,
+              githubBranch: env.GITHUB_BRANCH || process.env.GITHUB_BRANCH,
+              deployHooks: env.VERCEL_DEPLOY_HOOK_URL || process.env.VERCEL_DEPLOY_HOOK_URL,
+            };
+            const ghConfig = getGitHubConfig(ghOpts);
+            const deployHookConfigured = getDeployHookUrls(ghOpts).length > 0;
+            const includeDrafts =
+              req.url.includes('includeDrafts=1') && isAdminAuthorized(req, adminPassword);
+
             if (req.method === 'GET' || req.method === 'HEAD') {
               if (blobToken) {
                 try {
-                  const cloud = await readCloudBlogs(blobToken);
+                  const cloud = await readCloudBlogs(blobToken, { bypassCache: includeDrafts });
                   if (cloud.initialized && Array.isArray(cloud.posts) && cloud.posts.length > 0) {
-                    sendJson(res, 200, cloud);
+                    const posts = includeDrafts
+                      ? cloud.posts
+                      : cloud.posts.filter((p) => p?.status !== 'draft');
+                    sendJson(res, 200, {
+                      ...cloud,
+                      posts,
+                      githubConfigured: ghConfig.configured,
+                      deployHookConfigured,
+                    });
                     return;
                   }
                 } catch {
@@ -337,10 +357,16 @@ function createLocalProjectSyncPlugin(env) {
               try {
                 const raw = await fs.readFile(blogsPath, 'utf8');
                 const diskBlogs = normalizeBlogsPayload(JSON.parse(raw));
+                const posts = includeDrafts
+                  ? diskBlogs.posts
+                  : diskBlogs.posts.filter((p) => p?.status !== 'draft');
                 sendJson(res, 200, {
                   ...diskBlogs,
+                  posts,
                   initialized: diskBlogs.posts.length > 0,
                   cloudConfigured: Boolean(blobToken),
+                  githubConfigured: ghConfig.configured,
+                  deployHookConfigured,
                 });
               } catch {
                 sendJson(res, 200, {
@@ -348,6 +374,8 @@ function createLocalProjectSyncPlugin(env) {
                   posts: [],
                   initialized: false,
                   cloudConfigured: Boolean(blobToken),
+                  githubConfigured: ghConfig.configured,
+                  deployHookConfigured,
                 });
               }
               return;
@@ -363,31 +391,27 @@ function createLocalProjectSyncPlugin(env) {
                 sendJson(res, 400, { error: 'Invalid blogs payload' });
                 return;
               }
-              const normalized = normalizeBlogsPayload(body);
-              await fs.mkdir(publicDir, { recursive: true });
-              await fs.writeFile(blogsPath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
-
-              let finalBlogs = normalized;
-              let cloudConfigured = false;
-              if (blobToken) {
-                const saved = await writeCloudBlogs(normalized, blobToken);
-                finalBlogs = { categories: saved.categories, posts: saved.posts };
-                cloudConfigured = true;
-              }
-
-              const githubResult = await syncBlogsToGitHub(finalBlogs, {
-                githubToken,
-                githubRepo: env.GITHUB_REPO || process.env.GITHUB_REPO,
-                githubBranch: env.GITHUB_BRANCH || process.env.GITHUB_BRANCH,
+              const result = await syncBlogsCollection({
+                rawPayload: body,
+                writeCloudFn: blobToken ? writeCloudBlogs : undefined,
+                blobTokenOverride: blobToken,
+                githubOptions: ghOpts,
+                localDiskSyncFn: async ({ diskPayload, stagedFiles }) => {
+                  if (Array.isArray(stagedFiles) && stagedFiles.length > 0) {
+                    await fs.mkdir(projectsDir, { recursive: true });
+                    await Promise.all(
+                      stagedFiles.map(async (f) => {
+                        const targetPath = path.resolve(process.cwd(), f.repoPath);
+                        await fs.mkdir(path.dirname(targetPath), { recursive: true });
+                        await fs.writeFile(targetPath, f.buffer);
+                      })
+                    );
+                  }
+                  await fs.mkdir(publicDir, { recursive: true });
+                  await fs.writeFile(blogsPath, `${JSON.stringify(diskPayload, null, 2)}\n`, 'utf8');
+                },
               });
-
-              sendJson(res, 200, {
-                categories: finalBlogs.categories,
-                posts: finalBlogs.posts,
-                initialized: true,
-                cloudConfigured,
-                githubSynced: Boolean(githubResult?.synced),
-              });
+              sendJson(res, 200, result);
               return;
             }
           }
