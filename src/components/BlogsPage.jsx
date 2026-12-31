@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { BLOG_CATEGORIES, BLOG_POSTS } from '../data/blogData';
 import { parseSmartBlogDescription } from '../utils/blogFormatter';
+import '../styles/blogs-reader.css';
 
 function resolveRenderableArticle(post) {
   if (!post) return null;
@@ -37,6 +38,7 @@ export default function BlogsPage({
   const [activeArticle, setActiveArticle] = useState(null);
   const [activeReaderImgIdx, setActiveReaderImgIdx] = useState(0);
   const [copiedSlug, setCopiedSlug] = useState('');
+  const readerOverlayRef = useRef(null);
 
   const availableCategories = useMemo(() => {
     const custom = Array.isArray(categories) && categories.length > 0
@@ -109,10 +111,32 @@ export default function BlogsPage({
     };
   }, [activeArticle]);
 
+  useEffect(() => {
+    if (activeArticle && readerOverlayRef.current) {
+      readerOverlayRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [activeArticle?.id, activeArticle?.slug]);
+
   const filteredPosts = useMemo(() => {
     if (selectedCategory === 'All') return resolvedPosts;
     return resolvedPosts.filter((post) => post.category === selectedCategory);
   }, [selectedCategory, resolvedPosts]);
+
+  const activeArticleIndex = useMemo(() => {
+    if (!activeArticle) return -1;
+    return resolvedPosts.findIndex(
+      (p) =>
+        (activeArticle.slug && p.slug === activeArticle.slug) ||
+        p.id === activeArticle.id
+    );
+  }, [activeArticle, resolvedPosts]);
+
+  const prevArticle =
+    activeArticleIndex > 0 ? resolvedPosts[activeArticleIndex - 1] : null;
+  const nextArticle =
+    activeArticleIndex >= 0 && activeArticleIndex < resolvedPosts.length - 1
+      ? resolvedPosts[activeArticleIndex + 1]
+      : null;
 
   return (
     <div className="blogs-page">
@@ -160,7 +184,11 @@ export default function BlogsPage({
         <div className="container">
           <div className="blogs-grid">
             {filteredPosts.map((post) => (
-              <article key={post.id} className="blog-card">
+              <article
+                key={post.id}
+                className="blog-card"
+                onClick={() => openArticle(post)}
+              >
                 <div className="blog-card-media">
                   <img
                     src={post.coverImage}
@@ -190,6 +218,7 @@ export default function BlogsPage({
                       className="blog-read-btn"
                       onClick={(e) => {
                         e.preventDefault();
+                        e.stopPropagation();
                         openArticle(post);
                       }}
                     >
@@ -214,44 +243,56 @@ export default function BlogsPage({
         </div>
       </section>
 
-      {/* ─── ARTICLE READER MODAL ─── */}
+      {/* ─── FULL-SCREEN ARTICLE READER ─── */}
       {activeArticle && (
         <div
-          className="modal-backdrop"
+          ref={readerOverlayRef}
+          className="blog-fullscreen-overlay blog-reader-modal"
           role="dialog"
           aria-modal="true"
           aria-labelledby="blogModalTitle"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeArticle();
-          }}
         >
-          <div className="modal-card blog-reader-modal">
-            <button
-              type="button"
-              className="modal-close"
-              aria-label="Close article"
-              onClick={closeArticle}
-            >
-              &times;
-            </button>
+          <header className="blog-fullscreen-header">
+            <div className="blog-fullscreen-header-inner">
+              <div className="blog-fullscreen-header-left">
+                <button
+                  type="button"
+                  className="blog-fullscreen-back-btn"
+                  onClick={closeArticle}
+                >
+                  <i className="fa fa-arrow-left" aria-hidden="true" /> All Blogs
+                </button>
+                <span className="blog-fullscreen-meta-pill">
+                  {activeArticle.category} · {activeArticle.readTime}
+                </span>
+              </div>
 
-            <div className="blog-reader-topbar">
-              <span className="modal-eyebrow">
-                {activeArticle.category} · {activeArticle.readTime}
-              </span>
-              <button
-                type="button"
-                className="blog-copy-link-btn"
-                onClick={() => void copyArticleUrl(activeArticle.slug || activeArticle.id)}
-              >
-                <i className={`fa ${copiedSlug === (activeArticle.slug || activeArticle.id) ? 'fa-check' : 'fa-link'}`} />{' '}
-                {copiedSlug === (activeArticle.slug || activeArticle.id) ? 'Link Copied' : 'Copy Link'}
-              </button>
+              <div className="blog-fullscreen-header-actions">
+                <button
+                  type="button"
+                  className="blog-copy-link-btn"
+                  onClick={() => void copyArticleUrl(activeArticle.slug || activeArticle.id)}
+                >
+                  <i className={`fa ${copiedSlug === (activeArticle.slug || activeArticle.id) ? 'fa-check' : 'fa-link'}`} />{' '}
+                  {copiedSlug === (activeArticle.slug || activeArticle.id) ? 'Link Copied' : 'Copy Link'}
+                </button>
+                <button
+                  type="button"
+                  className="blog-fullscreen-close-btn"
+                  aria-label="Close article"
+                  onClick={closeArticle}
+                >
+                  &times;
+                </button>
+              </div>
             </div>
-            <h3 id="blogModalTitle" className="modal-title">
+          </header>
+
+          <article className="blog-fullscreen-container">
+            <h1 id="blogModalTitle" className="blog-fullscreen-title">
               {activeArticle.title}
-            </h3>
-            <p className="blog-reader-byline">
+            </h1>
+            <p className="blog-fullscreen-byline">
               By <strong>{activeArticle.author}</strong> ({activeArticle.authorRole}) · {activeArticle.date}
             </p>
 
@@ -260,109 +301,148 @@ export default function BlogsPage({
                 Array.isArray(activeArticle.images) && activeArticle.images.length > 0
                   ? activeArticle.images
                   : [{ id: 'cover', image: activeArticle.coverImage, alt: activeArticle.imageAlt || activeArticle.title }];
-              const currentImg = galleryImgs[activeReaderImgIdx % galleryImgs.length] || galleryImgs[0];
+              const activeIdx = activeReaderImgIdx % galleryImgs.length;
+              const currentImg = galleryImgs[activeIdx] || galleryImgs[0];
               return (
-                <>
-                  <img
-                    className="modal-img blog-reader-cover"
-                    src={currentImg.image}
-                    alt={currentImg.alt || activeArticle.imageAlt || activeArticle.title}
-                  />
+                <div className="blog-fullscreen-media">
+                  <div className="blog-fullscreen-figure">
+                    <img
+                      className="blog-fullscreen-cover"
+                      src={currentImg.image}
+                      alt={currentImg.alt || activeArticle.imageAlt || activeArticle.title}
+                    />
+                    {galleryImgs.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className="blog-fullscreen-nav-arrow prev"
+                          aria-label="Previous blog image"
+                          onClick={() =>
+                            setActiveReaderImgIdx((prev) => (prev - 1 + galleryImgs.length) % galleryImgs.length)
+                          }
+                        >
+                          <i className="fa fa-chevron-left" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          className="blog-fullscreen-nav-arrow next"
+                          aria-label="Next blog image"
+                          onClick={() =>
+                            setActiveReaderImgIdx((prev) => (prev + 1) % galleryImgs.length)
+                          }
+                        >
+                          <i className="fa fa-chevron-right" aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                   {currentImg.caption && (
-                    <p style={{ fontSize: '0.84rem', color: '#6b655c', marginTop: '-0.55rem', marginBottom: '0.9rem' }}>
-                      {currentImg.caption}
-                    </p>
+                    <p className="blog-fullscreen-caption">{currentImg.caption}</p>
                   )}
                   {galleryImgs.length > 1 && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: '0.6rem',
-                        overflowX: 'auto',
-                        paddingBottom: '0.45rem',
-                        marginBottom: '1rem',
-                      }}
-                    >
+                    <div className="blog-fullscreen-thumbs">
                       {galleryImgs.map((gImg, gIdx) => (
                         <button
                           key={gImg.id || gIdx}
                           type="button"
+                          className={`blog-fullscreen-thumb ${gIdx === activeIdx ? 'active' : ''}`}
                           onClick={() => setActiveReaderImgIdx(gIdx)}
-                          style={{
-                            border: gIdx === activeReaderImgIdx ? '2px solid #c8a96e' : '1px solid rgba(0,0,0,0.12)',
-                            borderRadius: '8px',
-                            padding: 0,
-                            overflow: 'hidden',
-                            width: '84px',
-                            height: '58px',
-                            flexShrink: 0,
-                            cursor: 'pointer',
-                            background: '#111',
-                          }}
                           aria-label={`View blog image ${gIdx + 1}`}
                         >
                           <img
                             src={gImg.image}
                             alt={gImg.alt || gImg.title || `Blog gallery ${gIdx + 1}`}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                           />
                         </button>
                       ))}
                     </div>
                   )}
-                </>
+                </div>
               );
             })()}
 
-            <p className="blog-reader-lead">{activeArticle.lead || activeArticle.excerpt}</p>
+            <div className="blog-fullscreen-body">
+              <p className="blog-fullscreen-lead">{activeArticle.lead || activeArticle.excerpt}</p>
 
-            {activeArticle.sections.map((section, idx) => (
-              <div key={`${section.heading}-${idx}`} className="blog-reader-section">
-                {section.heading && <h4>{section.heading}</h4>}
-                {String(section.body || '')
-                  .split('\n\n')
-                  .filter(Boolean)
-                  .map((paragraph, pIdx) => (
-                    <p key={pIdx} className={pIdx > 0 ? 'blog-reader-subpara' : ''}>
-                      {paragraph}
-                    </p>
-                  ))}
-              </div>
-            ))}
+              {activeArticle.sections.map((section, idx) => (
+                <div key={`${section.heading}-${idx}`} className="blog-reader-section">
+                  {section.heading && <h4>{section.heading}</h4>}
+                  {String(section.body || '')
+                    .split('\n\n')
+                    .filter(Boolean)
+                    .map((paragraph, pIdx) => (
+                      <p key={pIdx} className={pIdx > 0 ? 'blog-reader-subpara' : ''}>
+                        {paragraph}
+                      </p>
+                    ))}
+                </div>
+              ))}
 
-            {activeArticle.tip && (
-              <div className="blog-reader-tip">
-                <strong>
-                  <i className="fa fa-lightbulb" /> Studio Tip
-                </strong>
-                <p>{activeArticle.tip}</p>
-              </div>
-            )}
+              {activeArticle.tip && (
+                <div className="blog-reader-tip">
+                  <strong>
+                    <i className="fa fa-lightbulb" /> Studio Tip
+                  </strong>
+                  <p>{activeArticle.tip}</p>
+                </div>
+              )}
 
-            {activeArticle.highlights?.length > 0 && (
-              <div className="blog-reader-takeaways">
-                <strong>Key Studio Takeaways</strong>
-                <ul className="modal-list">
-                  {activeArticle.highlights.map((pt) => (
-                    <li key={pt}>
-                      <i className="fa fa-check" /> {pt}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              {activeArticle.highlights?.length > 0 && (
+                <div className="blog-reader-takeaways">
+                  <strong>Key Studio Takeaways</strong>
+                  <ul className="modal-list">
+                    {activeArticle.highlights.map((pt) => (
+                      <li key={pt}>
+                        <i className="fa fa-check" /> {pt}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-            <button
-              type="button"
-              className="btn btn-dark btn-full"
-              onClick={() => {
-                closeArticle();
-                onStartProject();
-              }}
-            >
-              Discuss Your Project With EFive Studio <i className="fa fa-arrow-right" />
-            </button>
-          </div>
+              {(prevArticle || nextArticle) && (
+                <nav className="blog-fullscreen-article-nav" aria-label="Read adjacent blog articles">
+                  {prevArticle ? (
+                    <button
+                      type="button"
+                      className="blog-fullscreen-step-btn prev"
+                      onClick={() => openArticle(prevArticle)}
+                    >
+                      <span className="blog-fullscreen-step-label">
+                        <i className="fa fa-arrow-left" aria-hidden="true" /> Previous Blog
+                      </span>
+                      <span className="blog-fullscreen-step-title">{prevArticle.title}</span>
+                    </button>
+                  ) : (
+                    <div />
+                  )}
+                  {nextArticle && (
+                    <button
+                      type="button"
+                      className="blog-fullscreen-step-btn next"
+                      onClick={() => openArticle(nextArticle)}
+                    >
+                      <span className="blog-fullscreen-step-label">
+                        Next Blog <i className="fa fa-arrow-right" aria-hidden="true" />
+                      </span>
+                      <span className="blog-fullscreen-step-title">{nextArticle.title}</span>
+                    </button>
+                  )}
+                </nav>
+              )}
+
+              <button
+                type="button"
+                className="btn btn-dark btn-full"
+                onClick={() => {
+                  closeArticle();
+                  onStartProject();
+                }}
+              >
+                Discuss Your Project With EFive Studio <i className="fa fa-arrow-right" />
+              </button>
+            </div>
+          </article>
         </div>
       )}
     </div>
