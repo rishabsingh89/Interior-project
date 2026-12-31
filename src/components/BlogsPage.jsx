@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { BLOG_CATEGORIES, BLOG_POSTS } from '../data/blogData';
 import { parseSmartBlogDescription } from '../utils/blogFormatter';
+import AdaptiveProjectImage, { getAdaptiveStageStyle } from './AdaptiveProjectImage';
 import '../styles/blogs-reader.css';
 
 function resolveRenderableArticle(post) {
@@ -37,6 +38,7 @@ export default function BlogsPage({
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeArticle, setActiveArticle] = useState(null);
   const [activeReaderImgIdx, setActiveReaderImgIdx] = useState(0);
+  const [readerImageRatio, setReaderImageRatio] = useState(16 / 9);
   const [copiedSlug, setCopiedSlug] = useState('');
   const readerOverlayRef = useRef(null);
 
@@ -75,6 +77,7 @@ export default function BlogsPage({
   const openArticle = (post) => {
     setActiveArticle(post);
     setActiveReaderImgIdx(0);
+    setReaderImageRatio(16 / 9);
     setCopiedSlug('');
     onSelectBlogSlug?.(post?.slug || post?.id || '');
   };
@@ -303,13 +306,15 @@ export default function BlogsPage({
                   : [{ id: 'cover', image: activeArticle.coverImage, alt: activeArticle.imageAlt || activeArticle.title }];
               const activeIdx = activeReaderImgIdx % galleryImgs.length;
               const currentImg = galleryImgs[activeIdx] || galleryImgs[0];
+              const figureStageStyle = getAdaptiveStageStyle(readerImageRatio);
               return (
                 <div className="blog-fullscreen-media">
-                  <div className="blog-fullscreen-figure">
-                    <img
+                  <div className="blog-fullscreen-figure" style={figureStageStyle}>
+                    <AdaptiveProjectImage
                       className="blog-fullscreen-cover"
                       src={currentImg.image}
                       alt={currentImg.alt || activeArticle.imageAlt || activeArticle.title}
+                      onNaturalAspect={setReaderImageRatio}
                     />
                     {galleryImgs.length > 1 && (
                       <>

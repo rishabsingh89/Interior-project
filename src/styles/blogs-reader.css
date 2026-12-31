@@ -7,6 +7,28 @@
   cursor: pointer;
 }
 
+.blog-card .blog-card-media {
+  aspect-ratio: auto;
+  width: 100%;
+  background: #071912;
+  overflow: hidden;
+}
+
+.blog-card .blog-card-media img {
+  width: 100%;
+  height: auto;
+  max-height: 440px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+  transform: none;
+  transition: opacity 0.25s ease;
+}
+
+.blog-card:hover .blog-card-media img {
+  transform: none;
+}
+
 .blog-fullscreen-overlay,
 .blog-fullscreen-overlay.blog-reader-modal {
   position: fixed;
@@ -164,6 +186,7 @@
 .blog-fullscreen-figure {
   position: relative;
   width: 100%;
+  margin-inline: auto;
   border-radius: 16px;
   overflow: hidden;
   background: #0d1612;
@@ -173,17 +196,16 @@
 
 .blog-fullscreen-cover {
   width: 100%;
-  height: auto;
-  max-height: 76vh;
+  height: 100%;
   object-fit: contain;
   display: block;
-  margin: 0 auto;
 }
 
 .blog-fullscreen-nav-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 4;
   width: 42px;
   height: 42px;
   border-radius: 999px;
@@ -230,8 +252,8 @@
   border-radius: 10px;
   padding: 0;
   overflow: hidden;
-  width: 104px;
-  height: 68px;
+  width: 112px;
+  height: 63px;
   flex-shrink: 0;
   cursor: pointer;
   background: #0d1612;
@@ -246,7 +268,7 @@
 .blog-fullscreen-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 

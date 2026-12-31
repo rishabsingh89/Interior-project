@@ -194,14 +194,16 @@
 
 .blogs-preview-card-sample .blog-card-media {
   position: relative;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: auto;
   overflow: hidden;
+  background: #071912;
 }
 
 .blogs-preview-card-sample .blog-card-media img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  max-height: 320px;
+  object-fit: contain;
   display: block;
 }
 
@@ -222,8 +224,10 @@
 
 .blogs-preview-reader-box img.blogs-preview-cover {
   width: 100%;
-  max-height: 360px;
-  object-fit: cover;
+  height: auto;
+  max-height: 460px;
+  object-fit: contain;
+  background: #0d1612;
   border-radius: 12px;
   margin: 0.75rem 0 1rem;
   display: block;
@@ -237,9 +241,10 @@
 }
 
 .blogs-preview-gallery-thumbs img {
-  width: 82px;
-  height: 56px;
-  object-fit: cover;
+  width: 96px;
+  height: 54px;
+  object-fit: contain;
+  background: #0d1612;
   border-radius: 8px;
   border: 1px solid rgba(0, 0, 0, 0.14);
 }

@@ -67,7 +67,7 @@ export const BLOG_POSTS = [
     title: 'Layered Lighting & Custom Millwork in Modern Home Interiors',
     excerpt:
       'Moving beyond flat recessed downlights—combining cove illumination, warm veneer joinery, and acoustic textures for calm living spaces.',
-    coverImage: '/services/interior-design.webp',
+    coverImage: '/blogs/interior-design-wide.webp',
     author: 'EFive Studio Interiors',
     authorRole: 'Interior Design Studio',
     date: 'November 2026',
@@ -94,7 +94,7 @@ export const BLOG_POSTS = [
     title: 'Integrating 81-Pada Vastu Seamlessly Into Contemporary Architecture',
     excerpt:
       'Aligning entrances, kitchen fire zones, water bodies, and double-height volumes without compromising clean modern spatial flow.',
-    coverImage: '/services/vastu-design.webp',
+    coverImage: '/blogs/vastu-design-wide.webp',
     author: 'efivestudio',
     authorRole: 'Architect & Vastu Consultant',
     date: 'November 2026',
